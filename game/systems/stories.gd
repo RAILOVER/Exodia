@@ -247,8 +247,9 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 						if _session._check(actor, "technology", def.cable_dc, option).success:
 							context.disconnect = true
 					"break_glass", "attack_cables":
-						if not _session._combat.can_strike(actor): return false
-						var attack: Dictionary = _session._combat.strike(actor, int(def.glass_ac if option == "break_glass" else def.cable_ac), 0, 0, option)
+						var secondary: bool = not _session._combat.can_strike(actor)
+						if secondary and not _session._combat.can_strike(actor, true): return false
+						var attack: Dictionary = _session._combat.strike(actor, int(def.glass_ac if option == "break_glass" else def.cable_ac), 0, 0, option, secondary)
 						if not attack.is_empty():
 							if option == "break_glass":
 								context.glass_hp = maxi(0, int(context.glass_hp) - int(attack.total))

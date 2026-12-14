@@ -286,12 +286,24 @@ func _vat_attacks_spend_ammunition() -> void:
 		session._stories.open_vat(0, "inside")
 		var shooter: Dictionary = session._state.party[2]
 		shooter.items.bolts = 0
+		var secondary: String = shooter.secondary
+		shooter.secondary = ""
 		var before: Dictionary = session.snapshot()
 		_expect(not _send(session, "vat", 2, {"option": option}) and session.snapshot() == before,
-			option + " with no ammunition neither rolls nor uses a turn")
+			option + " with no usable weapon neither rolls nor uses a turn")
+		shooter.secondary = secondary
 		shooter.items.bolts = 1
 		_expect(_send(session, "vat", 2, {"option": option}) and shooter.items.bolts == 0,
 			option + " spends a bolt on the attack roll")
+
+		var fallback: Session = _new(4, [0, 1, 3])
+		fallback._stories.open_vat(0, "inside")
+		var mechanic: Dictionary = fallback._state.party[2]
+		mechanic.items.bolts = 0
+		_expect(_send(fallback, "vat", 2, {"option": option}), option + " falls back to the equipped club")
+		var roll: Dictionary = fallback.snapshot().last_roll
+		_expect(roll.get("label") == option and roll.get("bonuses", {}).get("arme") == Characters.modifier(mechanic.abilities.str)
+			and mechanic.items.bolts == 0, option + " uses melee Strength and spends no ammunition")
 
 func _vat_shards_preserve_one_hp() -> void:
 	var session: Session = _new(4)
