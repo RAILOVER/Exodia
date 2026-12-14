@@ -103,7 +103,7 @@ func _gesture(option: String, cmd: Dictionary, actor: int, speaker: int, context
 			if special:
 				context.engaged = -1
 				for track: String in def.tracks:
-					if def.tracks[track].outcome == "trap": context.tracks[track] = 0
+					if def.tracks[track].outcome in ["trap", "implant"]: context.tracks[track] = 0
 		_session._emit("gesture", {"actor": actor, "kind": option})
 		return true
 	var usage: String = "%d:%s" % [actor, option]

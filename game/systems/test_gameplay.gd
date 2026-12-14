@@ -38,6 +38,7 @@ func _run() -> void:
 	_prepared_brazier_carries_into_battle()
 	_network_gateway()
 	_upper_city()
+	_tollkeeper_interposition()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -570,6 +571,30 @@ func _upper_city() -> void:
 	_expect(state.mode == "map" and state.flags.has("tollkeeper_done") and not state.party[0].dead
 		and state.party[0].implants.get("eyes") == "glass_eyes" and state.party[0].humanism_max == 87,
 		"the forced implant costs 13 Humanism max without killing the hero")
+
+func _seed_for_d20(face: int) -> int:
+	for seed_value in range(1000):
+		if Dice.new(seed_value).die(20) == face: return seed_value
+	return -1
+
+func _tollkeeper_interposition() -> void:
+	var session: Session = _new(4)
+	session._stories.open_special("tollkeeper")
+	session._state.context.actor = 0
+	var success_seed: int = _seed_for_d20(20)
+	session._dice = Dice.new(success_seed)
+	_expect(_send(session, "choose", 0, {"option": "answer"}) and session.snapshot().context.tracks.compliance == 1,
+		"the original speaker accepts the first compliance step")
+	session._dice = Dice.new(success_seed)
+	_expect(_send(session, "gesture", 1, {"option": "interpose"}) and session.snapshot().context.actor == 1,
+		"the witness takes over after a successful interposition")
+	session._dice = Dice.new(success_seed)
+	_expect(_send(session, "choose", 1, {"option": "answer"}), "the new speaker can answer the Péager")
+	var state: Dictionary = session.snapshot()
+	_expect(state.mode == "special" and state.context.get("tracks", {}).get("compliance") == 1
+		and state.party[1].humanism_max == 100, "answering after interposition cannot trigger the implant")
+	_expect(_send(session, "choose", 1, {"option": "submit"}) and session.snapshot().party[1].humanism_max == 87,
+		"the replacement speaker reaches the trap only after accepting examination")
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)
