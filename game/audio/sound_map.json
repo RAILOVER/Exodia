@@ -100,7 +100,28 @@
 
 		"defeat_bell": {"bus": "SFX", "files": ["res://audio/sfx/defeat/funeral_bell.ogg"]},
 		"defeat_toll": {"bus": "SFX", "files": ["res://audio/sfx/defeat/church_bell.ogg"], "volume_db": -6.0},
-		"summary": {"bus": "SFX", "files": ["res://audio/sfx/ui/book_open.ogg"]}
+		"summary": {"bus": "SFX", "files": ["res://audio/sfx/ui/book_open.ogg"]},
+		"music_explore_city": {"bus": "Music", "files": ["res://audio/music/explore_city.ogg"], "volume_db": -6.0},
+		"amb_upper_city": {"bus": "Ambience", "files": ["res://audio/ambience/neon_hum.ogg"], "volume_db": -6.0},
+		"amb_tollkeeper": {"bus": "Ambience", "files": ["res://audio/ambience/extractor_fan.ogg"], "volume_db": -8.0},
+		"detail_clock": {"bus": "Ambience", "files": ["res://audio/ambience/clock_ticking.ogg"], "volume_db": -10.0, "max_seconds": 5.0},
+		"detail_crowd": {"bus": "Ambience", "files": ["res://audio/ambience/crowd_murmur.ogg"], "volume_db": -12.0, "max_seconds": 7.0},
+		"detail_electric": {"bus": "Ambience", "files": ["res://audio/ambience/electric_crackle.ogg"], "volume_db": -10.0, "max_seconds": 3.0},
+		"detail_announce": {"bus": "Voice", "files": ["res://audio/sfx/dialogue/announcement_chime.ogg"], "volume_db": -8.0},
+		"step_upper_city": {"bus": "SFX", "files": ["res://audio/sfx/footsteps/step_wood_00.ogg", "res://audio/sfx/footsteps/step_wood_01.ogg", "res://audio/sfx/footsteps/step_wood_02.ogg", "res://audio/sfx/footsteps/step_wood_03.ogg", "res://audio/sfx/footsteps/step_wood_04.ogg"], "volume_db": -8.0, "pitch_jitter": 0.06, "volume_jitter_db": 2.0},
+		"climb_stairs": {"bus": "SFX", "files": ["res://audio/sfx/footsteps/step_stone_00.ogg", "res://audio/sfx/footsteps/step_stone_01.ogg", "res://audio/sfx/footsteps/step_stone_02.ogg", "res://audio/sfx/footsteps/step_stone_03.ogg", "res://audio/sfx/footsteps/step_stone_04.ogg"], "volume_db": -6.0, "pitch_jitter": 0.1},
+		"tollkeeper_greet": {"bus": "Voice", "files": ["res://audio/sfx/dialogue/announcement_chime.ogg"], "volume_db": -4.0},
+		"tollkeeper_beep": {"bus": "SFX", "files": ["res://audio/sfx/ui/terminal_beep.ogg"], "volume_db": -6.0, "pitch_jitter": 0.04},
+		"tollkeeper_authorized": {"bus": "SFX", "files": ["res://audio/sfx/ui/confirm.ogg"], "volume_db": -6.0},
+		"tollkeeper_failure": {"bus": "SFX", "files": ["res://audio/sfx/ui/terminal_glitch.ogg"], "volume_db": -6.0},
+		"tollkeeper_alarm": {"bus": "SFX", "files": ["res://audio/sfx/ui/terminal_glitch_long.ogg"], "volume_db": -4.0},
+		"tollkeeper_error": {"bus": "SFX", "files": ["res://audio/sfx/ui/error.ogg"], "volume_db": -6.0},
+		"clockwork_appears": {"bus": "SFX", "files": ["res://audio/sfx/combat/impact_metal_heavy.ogg"], "volume_db": -4.0, "pitch_jitter": 0.05},
+		"graft_zap": {"bus": "SFX", "files": ["res://audio/sfx/tanks/electric_zap.ogg"], "volume_db": -4.0, "pitch_jitter": 0.05},
+		"graft_cut": {"bus": "SFX", "files": ["res://audio/sfx/combat/knife_slice.ogg"], "volume_db": -4.0},
+		"graft_glass": {"bus": "SFX", "files": ["res://audio/sfx/tanks/glass_break.ogg"], "volume_db": -10.0, "pitch_jitter": 0.15},
+		"save_failed": {"bus": "SFX", "files": ["res://audio/sfx/ui/error.ogg"], "volume_db": -6.0},
+		"leader_changed": {"bus": "SFX", "files": ["res://audio/sfx/ui/menu_open.ogg"], "volume_db": -8.0}
 	},
 
 	"events": {
@@ -115,7 +136,7 @@
 		"addressed": {"cue": "dialogue_open"},
 		"roll": {"field": "label", "cases": {"oil_explosion": {"cues": ["explosion", "fire_burst"]}}, "default": {"cue": "dice_roll"}},
 		"damage_roll": {"field": "actor", "cases": {"-1": {"cues": ["swing", "enemy_hit"]}}, "default": {"cue": "hero_hit"}},
-		"combat_started": {"field": "id", "cases": {"sentinel": {"cues": ["combat_start", "enemy_appears"]}}, "default": {"cue": "combat_start"}},
+		"combat_started": {"field": "id", "cases": {"sentinel": {"cues": ["combat_start", "enemy_appears"]}, "clockwork_patrol": {"cues": ["combat_start", "clockwork_appears"]}, "obedient_enforcer": {"cues": ["combat_start", "enemy_appears"]}, "tollkeeper": {"cues": ["combat_start", "tollkeeper_alarm"]}}, "default": {"cue": "combat_start"}},
 		"combat_ended": {"field": "outcome", "cases": {"killed": {"cues": ["gore", "combat_victory"]}}, "default": {"cue": "combat_victory"}},
 		"combat_fled": {"cue": "combat_fled"},
 		"telegraph": {"cue": "telegraph"},
@@ -131,26 +152,36 @@
 		"vat_vision": {"cue": "vat_vision"},
 		"vat_resisted": {"cue": "vat_resisted"},
 		"vat_exited": {"sequence": "vat_horror"},
-		"party_defeated": {"sequence": "party_defeat"}
+		"party_defeated": {"sequence": "party_defeat"},
+		"implant_forced": {"sequence": "graft"},
+		"save_failed": {"cue": "save_failed"},
+		"leader_changed": {"cue": "leader_changed"}
 	},
 
 	"tracks": {
 		"lost_beauty:desire": {"cue": "seduction_rise", "phase": "lost_beauty:2_seduction"},
 		"lost_beauty:doubt": {"cue": "doubt_rise"},
-		"lost_beauty:pity": {"cue": "pity_rise"}
+		"lost_beauty:pity": {"cue": "pity_rise"},
+		"tollkeeper:compliance": {"cue": "tollkeeper_beep"},
+		"tollkeeper:authorization": {"cue": "tollkeeper_authorized"},
+		"tollkeeper:failure": {"cue": "tollkeeper_failure"},
+		"tollkeeper:alarm": {"cues": ["tollkeeper_alarm", "tollkeeper_error"]}
 	},
 
 	"enter": {
 		"special:lost_beauty": {"cue": "special_start", "phase": "lost_beauty:1_meeting"},
-		"summary": {"cue": "summary"}
+		"summary": {"cue": "summary"},
+		"special:tollkeeper": {"cues": ["tollkeeper_greet", "tollkeeper_beep"]}
 	},
 
 	"map_transitions": {
 		"outside>guardroom": {"sequence": "enter_castle"},
-		"guardroom>outside": {"sequence": "exit_castle"}
+		"guardroom>outside": {"sequence": "exit_castle"},
+		"guardroom>upper_city": {"sequence": "climb_upper_city"},
+		"upper_city>guardroom": {"sequence": "descend_guardroom"}
 	},
 
-	"footsteps": {"outside": "step_gravel", "guardroom": "step_stone"},
+	"footsteps": {"outside": "step_gravel", "guardroom": "step_stone", "upper_city": "step_upper_city"},
 
 	"music": {
 		"creation": null,
@@ -163,7 +194,9 @@
 		"special:lost_beauty": "music_lost_beauty",
 		"vat": null,
 		"summary": "music_demon",
-		"defeat": "music_defeat"
+		"defeat": "music_defeat",
+		"map:upper_city": "music_explore_city",
+		"combat:tollkeeper": "music_combat_boss"
 	},
 
 	"ambience": {
@@ -176,12 +209,15 @@
 		"vat:call": "amb_vat_call",
 		"vat": "amb_vat",
 		"summary": "amb_summary",
-		"defeat": "amb_defeat"
+		"defeat": "amb_defeat",
+		"map:upper_city": "amb_upper_city",
+		"special:tollkeeper": "amb_tollkeeper"
 	},
 
 	"ambience_details": {
 		"map:outside": {"cues": ["detail_crows", "detail_thunder", "detail_screams"], "interval": [8.0, 20.0]},
-		"map:guardroom": {"cues": ["detail_drip", "detail_creak", "detail_screams"], "interval": [6.0, 16.0]}
+		"map:guardroom": {"cues": ["detail_drip", "detail_creak", "detail_screams"], "interval": [6.0, 16.0]},
+		"map:upper_city": {"cues": ["detail_clock", "detail_crowd", "detail_electric", "detail_announce"], "interval": [7.0, 18.0]}
 	},
 
 	"sequences": {
@@ -218,6 +254,9 @@
 		"party_defeat": {"blocking": true, "steps": [
 			{"at": 0.0, "cue": "defeat_bell"},
 			{"at": 3.0, "cue": "defeat_toll"}
-		]}
+		]},
+		"graft": {"steps": [{"at": 0.0, "cue": "tollkeeper_beep"}, {"at": 0.4, "cue": "graft_zap"}, {"at": 0.9, "cue": "graft_cut"}, {"at": 1.3, "cue": "injury"}, {"at": 1.8, "cue": "graft_glass"}, {"at": 2.4, "cue": "tollkeeper_authorized"}]},
+		"climb_upper_city": {"steps": [{"at": 0.0, "cue": "door_exit_castle"}, {"at": 0.6, "cue": "climb_stairs"}, {"at": 1.0, "cue": "climb_stairs"}, {"at": 1.4, "cue": "climb_stairs"}]},
+		"descend_guardroom": {"steps": [{"at": 0.0, "cue": "climb_stairs"}, {"at": 0.4, "cue": "climb_stairs"}, {"at": 0.9, "cue": "door_enter_castle"}]}
 	}
 }

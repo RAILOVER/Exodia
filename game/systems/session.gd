@@ -7,6 +7,8 @@ const Dice = preload("res://systems/dice.gd")
 const Characters = preload("res://systems/characters.gd")
 const Combat = preload("res://systems/combat.gd")
 const Stories = preload("res://systems/stories.gd")
+const SAVE_VERSION := 1
+const SAVE_PATH := "user://camp-save.json"
 const DELTAS := {"north": [0, -1], "south": [0, 1], "west": [-1, 0], "east": [1, 0]}
 
 var _authority: bool
@@ -14,6 +16,7 @@ var _dice: Dice
 var _state: Dictionary
 var _data: Dictionary = {}
 var _checkpoint: Dictionary
+var _save_path: String = SAVE_PATH
 var _events: Array[Dictionary] = []
 var _dispatching := false
 var _combat: Combat
@@ -76,6 +79,8 @@ func dispatch(command: Dictionary, permitted_slot: int = -1) -> bool:
 		return false
 	if permitted_slot != -1 and permitted_slot != int(actor):
 		return false
+	if kind in ["load", "transfer_leader"] and permitted_slot != -1:
+		return false
 	_dispatching = true
 	_events.clear()
 	var accepted: bool = _execute(command, int(actor))
@@ -88,8 +93,22 @@ func dispatch(command: Dictionary, permitted_slot: int = -1) -> bool:
 	return accepted
 
 func _execute(command: Dictionary, actor: int) -> bool:
+	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0:
+		return false
+	if command.type == "transfer_leader":
+		if _state.mode == "creation" or actor == _state.leader:
+			return false
+		var successor: Dictionary = _state.party[actor]
+		if successor.hp <= 0 or successor.dead:
+			return false
+		_state.leader = actor
+		_checkpoint.leader = actor
+		_emit("leader_changed", {"actor": actor})
+		return true
 	match _state.mode:
 		"creation":
+			if command.type == "load" and actor == 0:
+				return _load_checkpoint()
 			if command.type == "create" and command.get("sheet") is Dictionary:
 				var sheet: Dictionary = Characters.build(command.sheet, actor, _data.characters)
 				if not sheet.is_empty():
@@ -213,12 +232,16 @@ func _move(delta: Array) -> bool:
 	for hero: Dictionary in _state.party:
 		hero.torch_steps = maxi(0, int(hero.torch_steps) - 1)
 		if int(_state.steps) % 25 == 0:
-			hero.satiety = maxi(0, int(hero.satiety) - 5)
+			var loss: int = 5
+			if hero.feat == "iron_stomach":
+				loss = 3 if int(_state.steps) % 100 == 0 else 4
+			hero.satiety = maxi(0, int(hero.satiety) - loss)
 			if hero.satiety == 0:
-				if hero.hp <= 1:
+				if hero.hp == 1:
 					_defeat(hero.slot, "starvation")
 					return true
-				_hurt(hero.slot, 1)
+				_hurt(hero.slot, 1, false, "starvation")
+				if _state.mode == "defeat": return true
 	if _state.map == "outside":
 		if _within("headless") and not _state.flags.has("headless_seen"):
 			_state.flags.headless_seen = true
@@ -231,7 +254,8 @@ func _move(delta: Array) -> bool:
 		if y >= 16 and y <= 23 and not _state.flags.has("bridge_seen"):
 			_state.flags.bridge_seen = true
 			for hero: Dictionary in _state.party:
-				if 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
+				if hero.hp <= 0: continue
+				if hero.feat == "keen_eye" or 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
 					_emit("clue", {"actor": hero.slot, "text": " ! Des pas de métal, de l’autre côté du pont."})
 					break
 		if _state.mode == "map" and _within("sentinel") and not _state.flags.has("sentinel_done") \
@@ -240,30 +264,47 @@ func _move(delta: Array) -> bool:
 			_combat.open("sentinel", "bridge" if int(tile[1]) >= 16 else "esplanade")
 	return true
 
+static func has_two_standing_heroes(party: Array) -> bool:
+	var standing: int = 0
+	for hero: Dictionary in party:
+		if hero.hp > 0:
+			standing += 1
+			if standing == 2: return true
+	return false
+
 func _interact(id: String, actor: int, command: Dictionary) -> bool:
 	var hero: Dictionary = _state.party[actor]
 	var method: Variant = command.get("method")
 	match id:
 		"camp":
-			if method == "anchor":
-				if hero.get("anchor_used", false): return false
-				hero.anchor_used = true
-				_humanism(actor, 5)
-				return true
-			if method == "rest":
-				for member: Dictionary in _state.party:
+			if method == "anchor" and hero.get("anchor_used", false): return false
+			for member: Dictionary in _state.party:
+				var downed: bool = member.hp == 0
+				if downed:
+					member.hp = 1
+					member.carried = false
+					member.death_failures = 0
+					member.death_successes = 0
+				if method == "rest":
 					var fed: bool = _pay(member.slot, {"ration": 1})
 					member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
 					if fed:
 						member.satiety = mini(100, int(member.satiety) + 40)
-						_humanism(member.slot, 10)
+						_humanism(member.slot, 15 if member.feat == "flesh_first" and member.implants.is_empty() else 10)
+					if member.feat == "lucky": member.lucky_uses = 2
 					member.endured = false
 					member.interposed = false
 					member.anchor_used = false
 					member.death_failures = 0
 					member.death_successes = 0
+			if method == "anchor":
+				hero.anchor_used = true
+				_humanism(actor, 5)
+				return true
 			_checkpoint = snapshot()
 			_emit("checkpoint", {"text": "Feu de camp sauvegardé. Mangez, allumez une torche ou contemplez un Ancrage."})
+			if not _save_path.is_empty() and not _write_checkpoint():
+				_emit("save_failed", {"text": "Écriture impossible. Le feu reste un point de reprise pour cette session."})
 		"refugee":
 			if _state.flags.has("refugee_done"): return false
 			_stories.open_dialogue("refugee")
@@ -271,8 +312,10 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if _state.flags.has("sentinel_done"): return false
 			var tile: Array = _state.positions[_state.leader]
 			if method == "stealth":
+				if not has_two_standing_heroes(_state.party): return false
 				var successes: int = 0
 				for member: Dictionary in _state.party:
+					if member.hp <= 0: continue
 					successes += int(_check(member.slot, "stealth", 12, "group_stealth").success)
 				if successes >= 2:
 					_state.flags.sentinel_passed = true
@@ -291,6 +334,7 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if not _party_has("postern_key") and not _check(actor, "sleight", 12, id).success: return true
 			_enter_guardroom()
 		"winch":
+			if method == "assist" and not has_two_standing_heroes(_state.party): return false
 			var skill: String = "athletics" if method in ["athletics", "assist"] else "technology"
 			if _check(actor, skill, 15 if skill == "athletics" else 12, id, 1 if method == "assist" else 0).success:
 				_state.flags.gate_open = true
@@ -320,19 +364,28 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			var implant: Dictionary = _data.characters.implants.armed_arm
 			if _state.flags.has("implant_used"): return false
 			if _check(actor, method, implant.dc, "implant").success:
-				hero.implants[implant.slot] = "armed_arm"
-				hero.chrome += int(implant.cost)
+				var weapons: Dictionary = _data.characters.weapons
+				var previous_bonus: int = Characters.dual_wield_armor(hero, weapons)
+				_install_implant(actor, implant, "armed_arm")
 				hero.injuries.erase(implant.slot)
 				hero.weapon = implant.weapon
+				hero.ac += Characters.dual_wield_armor(hero, weapons) - previous_bonus
 				_state.flags.implant_used = true
-				_humanism(actor, 0)
 		"oil_barrel", "water_barrel", "braziers":
 			if _state.flags.has(id): return false
 			_state.flags[id] = true
 			_emit("terrain", {"text": "Vous préparez le décor avant le combat."})
 		_:
 			var event: Dictionary = _nearby_definition(id)
-			if event.has("dialogue") and not _state.flags.has(event.dialogue + "_done"):
+			if event.has("requires_flag") and not _state.flags.has(event.requires_flag): return false
+			if event.has("destination"):
+				_place(event.destination)
+			elif event.has("fragment"):
+				_state.flags[event.fragment] = true
+				_emit("clue", {"id": event.fragment, "text": event.text})
+			elif event.has("text"):
+				_emit("line", {"text": event.text})
+			elif event.has("dialogue") and not _state.flags.has(event.dialogue + "_done"):
 				_stories.open_dialogue(event.dialogue)
 			elif event.has("enemy") and not _state.flags.has(event.enemy + "_done"):
 				_combat.open(event.enemy, event.get("terrain", "esplanade"), false, event.enemy + "_done")
@@ -348,7 +401,9 @@ func _enter_guardroom() -> void:
 		_stories.open_vat(_choose(_data.encounters.vat.target), "call")
 
 func _choose(rules: Array) -> int:
-	var candidates: Array[int] = [0, 1, 2]
+	var candidates: Array[int] = []
+	for hero: Dictionary in _state.party:
+		if hero.hp > 0: candidates.append(hero.slot)
 	for rule: String in rules:
 		if candidates.size() == 1: break
 		if rule == "random":
@@ -384,7 +439,9 @@ func _emit(kind: String, payload: Dictionary = {}) -> void:
 
 func _roll(actor: int, dc: int, bonuses: Dictionary, label: String, edge: int = 0) -> Dictionary:
 	var lucky: bool = actor >= 0 and _state.party[actor].lineage == "smallfolk"
-	var roll: Dictionary = _dice.check(dc, bonuses, edge, lucky)
+	var retry: bool = actor >= 0 and _state.party[actor].get("lucky_uses", 0) > 0
+	var roll: Dictionary = _dice.check(dc, bonuses, edge, lucky, retry)
+	if roll.retried: _state.party[actor].lucky_uses -= 1
 	roll.merge({"actor": actor, "label": label})
 	if _state.mode == "vat" and label in ["charm", "wake"]:
 		roll.visible_to = [actor]
@@ -403,6 +460,9 @@ func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, ex
 	bonuses[skill] = Characters.skill_bonus(hero, skill, _data.characters)
 	if hero.lineage == "marcher" and skill == "persuasion" and _state.context.get("id") == "refugee":
 		edge -= 1
+	if hero.feat == "ancient_reader" and skill in ["history", "technology"] \
+			and (label in ["winch", "implant", "cut_cables"] or _state.context.get("id") == "tollkeeper"):
+		bonuses["lecteur des anciens"] = 2
 	return _roll(actor, dc, bonuses, label, edge)
 
 func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
@@ -419,8 +479,15 @@ func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 	if label in ["charm", "terror"]:
 		edge -= int(hero.humanism < 50)
 		edge += int(hero.lineage == "elf" and label == "charm")
-	if label == "injury" and hero.feat == "durable": edge += 1
+	if stat == "con" and label in ["injury", "bleeding", "infection"] and hero.feat == "hardy": edge += 1
 	return _roll(actor, dc, bonuses, label, edge)
+
+func _install_implant(actor: int, implant: Dictionary, id: String) -> void:
+	var hero: Dictionary = _state.party[actor]
+	hero.implants[implant.slot] = id
+	var discount: int = 2 if hero.feat == "chrome_tolerance" else 0
+	hero.chrome += maxi(1, int(implant.cost) - discount)
+	_humanism(actor, 0)
 
 func _humanism(actor: int, delta: int, trauma: bool = false) -> void:
 	var hero: Dictionary = _state.party[actor]
@@ -476,15 +543,19 @@ func _available(option: Dictionary, actor: int) -> bool:
 	return (not option.has("class_id") or option.class_id == hero.class_id) \
 		and (not option.has("min_humanism") or hero.humanism >= option.min_humanism) \
 		and (not option.has("max_humanism") or hero.humanism <= option.max_humanism) \
+		and (not option.has("min_chrome") or hero.chrome >= option.min_chrome or hero.implants.values().has("auxiliary_cortex")) \
 		and (not option.has("requires_flag") or _state.flags.has(option.requires_flag)) \
 		and _afford(actor, option.get("cost", {}))
 
-func _hurt(actor: int, amount: int, critical: bool = false) -> void:
+func _hurt(actor: int, amount: int, critical: bool = false, cause: String = "combat") -> void:
 	if amount <= 0: return
 	var hero: Dictionary = _state.party[actor]
 	if hero.hp == 0:
+		if hero.carried:
+			hero.carried = false
+			_emit("downed", {"actor": actor})
 		hero.death_failures += 2 if critical else 1
-		if hero.death_failures >= 3: _defeat(actor, "combat")
+		if hero.death_failures >= 3: _defeat(actor, cause)
 		return
 	hero.hp = maxi(0, int(hero.hp) - amount)
 	if hero.hp != 0: return
@@ -511,6 +582,67 @@ func _defeat(actor: int, cause: String) -> void:
 	_state.context = {"actor": actor, "cause": cause}
 	_emit("party_defeated", _state.context)
 
+func _carry_fleeing_party(actor: int) -> void:
+	for hero: Dictionary in _state.party:
+		if hero.hp != 0: continue
+		hero.carried = true
+		hero.death_successes = 0
+		hero.death_failures = 0
+	var leader: int = _state.leader
+	if _state.party[leader].hp == 0:
+		var front: Array = _state.positions[leader]
+		_state.positions[leader] = _state.positions[actor]
+		_state.positions[actor] = front
+		_state.leader = actor
+
 func _to_map() -> void:
 	_state.mode = "map"
 	_state.context = {}
+
+func _write_checkpoint() -> bool:
+	var temporary: String = _save_path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(JSON.stringify({"version": SAVE_VERSION, "checkpoint": _checkpoint}))
+	var written: bool = file.get_error() == OK
+	file.close()
+	return written and DirAccess.rename_absolute(temporary, _save_path) == OK
+
+func _load_checkpoint() -> bool:
+	if _save_path.is_empty() or not FileAccess.file_exists(_save_path): return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
+	if not parsed is Dictionary or parsed.get("version") != SAVE_VERSION: return false
+	var saved: Variant = parsed.get("checkpoint")
+	if not saved is Dictionary or saved.get("mode") != "map" or not _data.gates.has(saved.get("map")) \
+			or not Characters.is_integer(saved.get("leader")) or saved.leader < 0 or saved.leader >= 3 \
+			or not saved.get("party") is Array or saved.party.size() != 3 \
+			or not saved.get("positions") is Array or saved.positions.size() != 3 \
+			or not saved.get("flags") is Dictionary or not Characters.is_integer(saved.get("steps")):
+		return false
+	var tiles: Array = _data.gates[saved.map].tiles
+	for slot in range(3):
+		var tile: Variant = saved.positions[slot]
+		var hero: Variant = saved.party[slot]
+		if not tile is Array or tile.size() != 2 or not Characters.is_integer(tile[0]) or not Characters.is_integer(tile[1]): return false
+		if tile[1] < 0 or tile[1] >= tiles.size() or tile[0] < 0 or tile[0] >= tiles[int(tile[1])].length(): return false
+		if not hero is Dictionary or hero.get("slot") != slot or not Characters.is_integer(hero.get("hp")) \
+				or not _data.characters.classes.has(hero.get("class_id")) or not hero.get("items") is Dictionary \
+				or not hero.get("abilities") is Dictionary or not hero.get("appearance") is Dictionary:
+			return false
+	saved = _restore_integers(saved)
+	saved.merge({"revision": _state.revision, "context": {}, "last_roll": {}, "last_event": {}}, true)
+	_checkpoint = saved.duplicate(true)
+	_state = saved
+	_emit("restored", {"map": _state.map, "positions": _state.positions})
+	return true
+
+func _restore_integers(value: Variant) -> Variant:
+	if value is Dictionary:
+		for key: Variant in value:
+			value[key] = _restore_integers(value[key])
+	elif value is Array:
+		for index in value.size():
+			value[index] = _restore_integers(value[index])
+	elif value is float and Characters.is_integer(value):
+		return int(value)
+	return value

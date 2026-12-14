@@ -4,6 +4,7 @@ const MODES: Array[String] = [NetTransport.MODE_SOLO, NetTransport.MODE_ENET, Ne
 const ACCENT: Color = Color("#e7ae79")
 const MUTED: Color = Color("#b7a8a1")
 const BACKGROUND: Color = Color("#141113")
+const GATES = preload("res://gameplay/gates.tscn")
 
 @onready var _session: CoopSession = $CoopSession
 
@@ -29,6 +30,8 @@ var _roster: Array[Label] = []
 var _join_key: String = ""
 var _active_address: String = ""
 var _reconnect_tokens: Dictionary = {}
+var _lobby_panels: Array[Control] = []
+var _game_view: Control
 
 
 func _ready() -> void:
@@ -56,10 +59,12 @@ func _build_screen() -> void:
 	background.color = BACKGROUND
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
+	_lobby_panels.append(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	add_child(scroll)
+	_lobby_panels.append(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var padding: MarginContainer = MarginContainer.new()
 	for edge: String in ["left", "right", "top", "bottom"]:
@@ -299,6 +304,12 @@ func _on_connection_failed(error: Error) -> void:
 
 
 func _on_session_ended() -> void:
+	if is_instance_valid(_game_view):
+		_game_view.hide()
+		_game_view.queue_free()
+		_game_view = null
+		for panel: Control in _lobby_panels:
+			panel.show()
 	_write_status("DISCONNECTED // Session closed.")
 	_refresh()
 
@@ -312,18 +323,25 @@ func _on_state_updated(_state: Dictionary) -> void:
 
 
 func _on_game_started() -> void:
-	_write_status("GAME STARTED // Network prototype active.")
-	_refresh()
+	_open_game_view.call_deferred()
+
+
+func _open_game_view() -> void:
+	if not _session.started or is_instance_valid(_game_view):
+		return
+	_game_view = GATES.instantiate()
+	_game_view.bind_coop(_session)
+	for panel: Control in _lobby_panels:
+		panel.hide()
+	add_child(_game_view)
 
 
 func _on_event(event: Dictionary) -> void:
 	match event["type"]:
 		NetProtocol.PLAYER_DISCONNECTED:
-			_write_status("Hero %d switched to AI." % (int(event["slot"]) + 1))
+			_write_status("The host is controlling hero %d." % (int(event["slot"]) + 1))
 		NetProtocol.PLAYER_RECONNECTED:
 			_write_status("Hero %d returned to player control." % (int(event["slot"]) + 1))
-		NetProtocol.PARTY_DEFEATED:
-			_write_status("PARTY DEFEATED // Hero %d died." % (int(event["slot"]) + 1))
 
 
 func _on_invite() -> void:
@@ -377,7 +395,7 @@ func _refresh() -> void:
 	_share.text = _active_address if _share_row.visible else ""
 	_invite.disabled = not online or is_solo
 	_ready_button.disabled = not online or _session.started
-	var leader: int = int(_session.state.get("leader_slot", 0))
+	var leader: int = int(_session.state.get("leader", 0))
 	var local_ready: bool = false
 	var all_ready: bool = online
 	for slot: int in range(NetProtocol.MAX_PLAYERS):
@@ -387,7 +405,7 @@ func _refresh() -> void:
 		var ready: bool = bool(seat.get("ready", false))
 		var role: String = "Leader" if slot == leader else "Follower"
 		var player_name: String = str(seat.get("name", "")) if connected else "-"
-		var control: String = "Human" if connected and not pending else "AI"
+		var control: String = "Human" if connected and not pending else "Host"
 		if is_solo and online:
 			control = "Human"
 			player_name = _name_input.text if slot == 0 else "(shared control)"

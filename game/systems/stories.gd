@@ -25,6 +25,7 @@ func open_special(id: String) -> void:
 	var clues: Dictionary = {}
 	for track: String in def.tracks: tracks[track] = 0
 	for clue: Dictionary in def.clues:
+		if clue.get("initial", false): clues[clue.id] = true
 		if clue.has("map_flag") and _session._state.flags.has(clue.map_flag): clues[clue.id] = true
 	_session._state.mode = "special"
 	_session._state.context = {"id": id, "actor": actor, "engaged": -1, "tracks": tracks, "clues": clues,
@@ -102,7 +103,7 @@ func _gesture(option: String, cmd: Dictionary, actor: int, speaker: int, context
 			if special:
 				context.engaged = -1
 				for track: String in def.tracks:
-					if def.tracks[track].outcome == "trap": context.tracks[track] = 0
+					if def.tracks[track].outcome in ["trap", "implant"]: context.tracks[track] = 0
 		_session._emit("gesture", {"actor": actor, "kind": option})
 		return true
 	var usage: String = "%d:%s" % [actor, option]
@@ -117,7 +118,8 @@ func _support(context: Dictionary) -> Dictionary:
 	for slot: String in context.gestures:
 		var kind: String = context.gestures[slot].kind
 		if kind in ["breath", "restraint"]:
-			bonuses["%s P%d" % [kind, int(slot) + 1]] = _session._dice.die(4) * (-1 if kind == "restraint" else 1)
+			var sides: int = 6 if kind == "breath" and _session._state.party[int(slot)].feat == "silver_tongue" else 4
+			bonuses["%s P%d" % [kind, int(slot) + 1]] = _session._dice.die(sides) * (-1 if kind == "restraint" else 1)
 	context.gestures.clear()
 	return bonuses
 
@@ -142,6 +144,8 @@ func _dialogue(option: String, actor: int, context: Dictionary, def: Dictionary)
 func _special(option: String, actor: int, context: Dictionary, def: Dictionary) -> bool:
 	for verb: Dictionary in def.verbs:
 		if verb.id != option or not _session._available(verb, actor): continue
+		if verb.has("requires_track") and context.get("unlocked_track") != verb.requires_track: return false
+		if context.has("unlocked_track") and not verb.has("requires_track") and verb.get("outcome") != "leave": return false
 		if verb.get("engaged_only", false) and context.engaged != actor: return false
 		if verb.get("engage", false) and context.engaged >= 0: return false
 		_session._pay(actor, verb.get("cost", {}))
@@ -158,11 +162,15 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 		if success and verb.get("engage", false):
 			context.engaged = actor
 			context.actor = actor
-			context.clues.shadow = true
-			var witnesses: Array[int] = []
-			for slot in range(3):
-				if slot != actor: witnesses.append(slot)
-			_session._emit("witness_clue", {"visible_to": witnesses, "text": "Son ombre a trop de bras."})
+			if context.id == "lost_beauty":
+				context.clues.shadow = true
+				var witnesses: Array[int] = []
+				for slot in range(3):
+					if slot != actor: witnesses.append(slot)
+				_session._emit("witness_clue", {"visible_to": witnesses, "text": "Son ombre a trop de bras."})
+		if success and verb.has("outcome_on_success"):
+			_finish_special(verb.outcome_on_success, actor, def, true)
+			return true
 		if not success:
 			if verb.get("engaged_only", false):
 				context.engaged = -1
@@ -171,8 +179,9 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 			context.seduction_bonus += int(verb.get("on_failure_bonus", 0))
 		var advance: Dictionary = verb.get("on_success" if success else "on_failure", {})
 		for track: String in advance:
-			context.tracks[track] += int(advance[track])
-			if context.tracks[track] >= def.tracks[track].length:
+			context.tracks[track] = mini(int(def.tracks[track].length), int(context.tracks[track]) + int(advance[track]))
+			if context.tracks[track] == def.tracks[track].length:
+				if def.tracks[track].outcome == "force_door": context.unlocked_track = track
 				_finish_special(def.tracks[track].outcome, actor, def, true)
 				return true
 		context.round += 1
@@ -188,11 +197,20 @@ func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: boo
 				"beats": ["silhouettes", "blackout", "decapitation"]})
 			_session._defeat(actor, def.trap_scene)
 		"fight":
-			_session._combat.open(def.fight_enemy, "east_trail", not revealed, context.id + "_done")
+			_session._combat.open(def.fight_enemy, def.get("terrain", "east_trail"), not revealed, context.id + "_done")
 		"spared":
 			_session._state.flags[context.id + "_done"] = true
-			_session._effect(actor, {"humanism": 5, "resolve": 1})
-			_session._emit("special_spared", {"id": context.id, "text": "Elle prend la nourriture et s’efface dans le noir."})
+			_session._effect(actor, def.get("spared_effects", {}))
+			_session._emit("special_spared", {"id": context.id, "text": def.spared_text})
+			_session._to_map()
+		"force_door":
+			_session._emit("clue", {"text": def.force_text})
+		"implant":
+			_session._install_implant(actor, _session._data.characters.implants[def.implant], def.implant)
+			_session._state.flags[context.id + "_done"] = true
+			_session._emit("implant_forced", {"actor": actor, "implant": def.implant, "text": def.implant_text})
+			_session._to_map()
+		"leave":
 			_session._to_map()
 		"pass":
 			_session._state.flags[context.id + "_passed"] = true
@@ -203,6 +221,9 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 	var target: int = context.actor
 	var hero: Dictionary = _session._state.party[target]
 	var key: String = str(actor)
+	var active: int = 0
+	for member: Dictionary in _session._state.party:
+		if member.hp > 0: active += 1
 	match context.phase:
 		"call":
 			if actor != target or option != "resist": return false
@@ -228,7 +249,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 					return true
 			elif actor == target or option != "wait": return false
 			context.turn_used[key] = true
-			if context.turn_used.size() == 3:
+			if context.turn_used.size() == active:
 				context.turn_used.clear()
 				context.round += 1
 				if context.round > 2: open_vat(target, "inside")
@@ -278,7 +299,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 					"wait": pass
 					_: return false
 			context.turn_used[key] = true
-			if context.turn_used.size() == 3:
+			if context.turn_used.size() == active:
 				context.turn_used.clear()
 				context.round += 1
 				context.sleep += 1

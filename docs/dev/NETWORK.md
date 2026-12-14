@@ -1,27 +1,27 @@
 # Réseau co-op et distribution PC
 
-Ce document décrit le prototype Godot 4.8 (2D, habillage ASCII), son protocole actuel et la frontière avec le futur gameplay. Le [brief](../BRIEF.md) et le [design co-op](../design/COOP.md) restent les références pour les règles du jeu.
+Ce document décrit le prototype Godot 4.8, son protocole et son branchement aux Portes, le RPG en 2D. Le [brief](../BRIEF.md) et le [design co-op](../design/COOP.md) restent les références pour les règles du jeu.
 
 ## Architecture
 
-- **Trois héros, un hôte faisant autorité.** L'hôte garde l'état, associe chaque connexion à un emplacement, valide les commandes dans l'ordre où il les reçoit et fait tous les tirages. Un invité ne peut ni écrire son état local chez l'hôte, ni agir au nom d'un autre héros. Si le salon n'est pas plein, les héros manquants sont contrôlés par l'IA ; les héros ne sont pas remplacés en cours de partie.
+- **Trois héros, un hôte faisant autorité.** L'hôte garde l'état, associe chaque connexion à un emplacement, valide les commandes dans l'ordre où il les reçoit et fait tous les tirages. Un invité ne peut ni écrire son état local chez l'hôte, ni agir au nom d'un autre héros. L'hôte joue les héros sans joueur.
 - [`NetTransport`](../../game/net/net_transport.gd) expose la même interface pour le salon, les connexions, l'envoi et les invitations. [`SoloTransport`](../../game/net/solo_transport.gd) reste en mémoire, sans socket ni service Steam. [`ENetTransport`](../../game/net/enet_transport.gd) utilise des paquets ENet fiables sur UDP. [`SteamTransport`](../../game/net/steam_transport.gd) appelle dynamiquement GodotSteam : installer l'extension n'est pas nécessaire pour les builds solo et ENet.
-- [`CoopSession`](../../game/net/coop_session.gd) gère les trois places, l'état « prêt », l'admission, la reprise de place, la validation liée au joueur et les vues à diffuser. Le [salon provisoire](../../game/ui/lobby/) affiche les rôles, les contrôleurs, la disponibilité Steam et les événements de connexion. Il ne remplace pas une scène de jeu.
-- [`GameplayCommandAdapter`](../../game/net/gameplay_command_adapter.gd) est un banc d'essai isolé : quelques déplacements sur tuiles, combat, interpellations et défaite. Pour intégrer `game/systems/` et `game/gameplay/`, brancher leurs commandes sérialisables et leurs vues d'état à cette frontière, sans réimplémenter leurs règles dans la session ou le transport. Conserver le filtrage par destinataire. Les cartes, inventaires, transitions de zone, votes, sauvegardes aux feux de camp et autres règles complètes ne sont pas implémentés par ce prototype.
+- [`CoopSession`](../../game/net/coop_session.gd) gère les places, l'état « prêt », l'admission et la reprise de place. **Start game** ouvre `gates.tscn` en mode création chez tous les joueurs ; chacun prépare sa fiche (l'hôte prépare celles des héros sans joueur, ou les trois en solo). L'hôte choisit ensuite le meneur pour lancer la partie.
+- [`GameplayGateway`](../../game/systems/gameplay_gateway.gd) transmet les commandes à la [session faisant autorité](../../game/systems/session.gd) et filtre l'état et les événements pour chaque destinataire. Les invités appliquent les instantanés à une réplique sans autorité. Voir le [contrat gameplay](GAMEPLAY.md#contrat-pour-le-réseau-et-le-rendu) pour les commandes et les champs.
 
 ### Déconnexion et retour
 
-L'invité déconnecté laisse le même héros en place : suivi automatique, IA en combat, nouveau meneur connecté si nécessaire. Si le héros était interpellé, le prototype cherche un autre héros connecté dans l'ordre du groupe ; faute de candidat, l'hôte peut choisir pour lui. Le retour utilise un jeton opaque de 24 octets encodé en hexadécimal. Le salon provisoire le garde en mémoire tant que l'application reste ouverte. Une fois admis, le joueur reprend immédiatement son héros hors combat ; en combat, il reçoit l'état mais l'IA garde le contrôle jusqu'au début du round suivant (ou à la fin du combat). Un nouvel invité peut prendre un héros IA ; si toutes les places libres sont d'anciennes places déconnectées, cela peut rendre l'ancien jeton inutilisable. Il n'y a pas de migration de l'hôte : s'il part, la session s'arrête pour tous. La reprise au dernier feu relève de la sauvegarde gameplay à intégrer.
+L'invité déconnecté laisse le même héros en place : l'hôte peut jouer ses actions, et la direction de la cordée passe à un joueur connecté si nécessaire. Le retour utilise un jeton opaque de 24 octets encodé en hexadécimal, conservé par le salon tant que l'application reste ouverte. Hors combat, le joueur reprend immédiatement son héros. En combat, l'hôte garde le contrôle jusqu'au round suivant ou à la fin du combat ; entre-temps, l'invité ne reçoit aucune vue privée. Un nouvel invité peut occuper une place libre, ce qui peut invalider le jeton d'un ancien occupant. Il n'y a pas de migration de l'hôte : s'il part, la session s'arrête pour tous.
 
 ### Interpellations et défaite
 
-Dans une interpellation ordinaire, seul le héros ciblé choisit. Les témoins voient les options, le survol et le dé tiré par l'hôte ; ils peuvent relayer leurs gestes autorisés. Pour une interpellation `isolated`, les témoins ne reçoivent ni texte, ni options, ni indices de survol, ni jet privé. Cette restriction vaut pour le message d'interpellation **et** les instantanés, y compris à la reconnexion. Les conséquences visibles sont communes. En solo, la même personne contrôle les trois héros et peut voir l'intégralité de l'interpellation.
+Dans une interpellation ordinaire, seul le héros ciblé choisit. Les témoins voient les options et les dés tirés par l'hôte ; ils peuvent effectuer les gestes autorisés. Au Murmure isolé de la cuve, les témoins ne reçoivent ni texte privé, ni options, ni jet privé. Cette restriction vaut pour les événements **et** les instantanés, y compris à la reconnexion. Les conséquences visibles sont communes. En solo, la même personne contrôle les trois héros et reçoit la vue complète.
 
-La mort d'un seul héros déclenche `party_defeated` et arrête les commandes de jeu pour les trois. Le prototype diffuse le héros concerné et la cause. La présentation de la mort, le dernier jet décisif et le retour au feu de camp restent à intégrer avec le gameplay.
+La mort d'un seul héros déclenche `party_defeated` et place les trois joueurs en mode `defeat`. Le meneur peut envoyer `restore` pour revenir au dernier feu de camp, sans remettre la révision à zéro.
 
 ## Protocole et messages
 
-[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **1** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
+[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **2** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
 
 ### Invité → hôte
 
@@ -29,17 +29,7 @@ La mort d'un seul héros déclenche `party_defeated` et arrête les commandes de
 | --- | --- |
 | `hello` | Version, code ou ID de salon Steam, nom, jeton et indicateur de reprise ; obligatoire avant toute commande. |
 | `player_ready` | Booléen `ready` tant que la partie n'est pas lancée. |
-| `request_move` | `path`, cases adjacentes ; les suiveurs avancent à la suite du meneur par défaut, avec une cordée de 8 cases pour le mouvement manuel. |
-| `request_action` | Action de combat du héros actif ; le design prévoit aussi la cible et la zone visée. Le factice accepte `attack` et `guard`. |
-| `request_interact` | Identifiant `object` ; le design prévoit aussi le verbe. Le factice reconnaît le suivi et les rencontres d'essai. |
-| `request_pass_leader`, `request_leader` | Offre du meneur (cible), demande d'un suiveur ou réponse `accept`, hors combat et dialogue. |
-| `vote` | Décision et choix selon le §9 ; identifiant réservé, non traité par l'adaptateur actuel. |
-| `callout_hover` | Option survolée par la cible, limitée à 10 mises à jour par seconde et par emplacement. |
-| `callout_choose` | Option choisie par le héros ciblé. |
-| `callout_advice` | Option proposée par un témoin. |
-| `callout_whisper_bonus`, `callout_restraint` | Souffle (+1d4) et Retenue (−1d4, voir [rencontres spéciales](../design/SPECIAL_ENCOUNTERS.md)), validés et tirés chez l'hôte. |
-| `callout_interpose` | Compétence choisie par le témoin pour s'interposer. |
-| `ping` | Position proche du héros ; réémise aux joueurs par l'hôte après validation. |
+| `gameplay_command` | Enveloppe `{"type":"gameplay_command","command":{"type":"move","actor":0,"revision":8,"option":"north"}}`. Le siège vient de la connexion, pas du paquet. Les commandes obsolètes sont rejetées ; `start` est réservé à l'hôte local. |
 
 ### Hôte → clients
 
@@ -48,14 +38,8 @@ La mort d'un seul héros déclenche `party_defeated` et arrête les commandes de
 | `welcome`, `join_rejected` | Admission : emplacement, partie lancée ou non et éventuelle attente du prochain round ; ou code d'erreur. Au seul demandeur. |
 | `lobby_state` | Trois emplacements : nom, connexion, statut prêt et reprise en attente. Aucun jeton envoyé. |
 | `start_game` | Départ lancé par l'hôte, pas par un invité. Le salon attend que les joueurs connectés soient prêts. |
-| `player_disconnected`, `player_reconnected` | Emplacement passé à l'IA ou revenu sous le contrôle du joueur. |
-| `state_snapshot` | Vue par destinataire : positions, PV, Humanisme, contrôleurs, chef, combat, dialogue et défaite. Envoyée au départ, aux changements et à la reprise ; surfaces, alerte et entrées de zone relèvent de l'intégration prévue au §9. |
-| `leader_changed` | Emplacement du nouveau meneur ; `request_pass_leader` et `request_leader` peuvent aussi être diffusés comme notifications de proposition ou de refus. |
-| `callout_started`, `callout_node` | Cible et drapeau `isolated` ; le nœud contient le délai et uniquement le texte et les options autorisés pour le destinataire. |
-| `callout_hover`, `callout_advice`, `callout_whisper_bonus`, `callout_restraint` | Relais des gestes validés, limité aux destinataires autorisés. |
-| `dice_rolled`, `callout_ended` | Dé, total des bonus, DD et résultat ; puis conséquence visible. Le détail des bonus relève du futur gameplay. |
-| `turn_started`, `action_resolved`, `combat_ended` | Tour et round actifs, action et résultat factice, fin du combat. |
-| `party_defeated` | Héros mort et cause, pour toute l'équipe. |
+| `player_disconnected`, `player_reconnected` | Emplacement passé sous le contrôle de l'hôte ou rendu au joueur. |
+| `state_snapshot` | Un paquet fiable par destinataire : `state` (révision, groupe, positions, mode, contexte) et `events` (liste filtrée dans l'ordre d'émission pour cette révision). Envoyé au départ, après chaque commande acceptée, et à la reconnexion avec une liste vide, sans rejouer les événements passés. Les événements comme `roll`, `leader_changed`, `party_defeated` et `restored` voyagent dans cette liste. |
 
 ## Connexion sur PC
 
@@ -86,7 +70,7 @@ bash tools/build/run_net_tests.sh
 bash tools/build/run_net_tests.sh --godot /chemin/vers/godot --port 17779
 ```
 
-Le lanceur importe le projet, vérifie le solo, puis démarre un hôte et deux invités **dans trois processus headless distincts**. Le chemin Steam indisponible est vérifié quand l'extension est absente. La partie ENet couvre le mauvais code, le suivi, une interpellation ordinaire et une isolée, un tour de combat, la reprise de l'emplacement au round suivant, la défaite commune et l'arrêt de la session quand l'hôte part. Les quatre codes de sortie et le dossier des journaux sont affichés.
+Le lanceur importe le projet, vérifie le solo, puis démarre un hôte et deux invités **dans trois processus headless distincts**. Le chemin Steam indisponible est vérifié quand l'extension est absente. La partie ENet couvre le mauvais code, la création des fiches, la cordée, la Belle égarée, la défaite commune et le retour au feu, le dialogue du réfugié, un round de combat avec reprise d'une place au round suivant et le filtrage du Murmure de la cuve. Les quatre codes de sortie et le dossier des journaux sont affichés.
 
 Pour tester manuellement le **salon**, importer puis ouvrir trois fois la scène principale (une commande de lancement dans trois terminaux) :
 
@@ -97,7 +81,7 @@ godot --path game
 
 1. Dans la première fenêtre, choisir **Co-op ENet / itch.io**, nommer l'hôte, conserver `127.0.0.1:7777`, créer le salon et copier l'adresse.
 2. Dans chacune des deux autres fenêtres, sélectionner ENet, saisir un autre nom, coller l'adresse et rejoindre. Vérifier les trois emplacements, puis cliquer **Ready** dans chaque fenêtre et **Start game** chez l'hôte.
-3. Quitter depuis un invité : son siège passe à l'IA. Sans fermer cette fenêtre, rejoindre avec la même adresse pour retrouver l'emplacement. Quitter depuis l'hôte : les invités sont déconnectés. Pour les scénarios de mouvement, combat et interpellation, utiliser le test headless : le salon ne fournit pas de commandes de gameplay.
+3. Préparer les fiches, puis choisir le meneur chez l'hôte pour marcher, combattre et dialoguer aux Portes. **Quitter la partie** ramène au salon. Pour reprendre une place, rejoindre avec la même adresse sans fermer le jeu. Si l'hôte quitte, tous reviennent au salon.
 
 ## Export et distribution PC
 

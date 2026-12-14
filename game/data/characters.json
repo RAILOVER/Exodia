@@ -315,15 +315,136 @@
       "fixed": [
         "technology"
       ]
+    },
+    "berserker": {
+      "name": "Forcené",
+      "hit_die": 12,
+      "saves": [
+        "str",
+        "con"
+      ],
+      "choices": 2,
+      "skills": [
+        "athletics",
+        "intimidation",
+        "perception",
+        "survival"
+      ],
+      "kits": [
+        {
+          "weapon": "battleaxe",
+          "armor": 11,
+          "heavy": true
+        },
+        {
+          "weapon": "hatchet",
+          "secondary": "hatchet",
+          "armor": 11
+        }
+      ]
+    },
+    "huntsman": {
+      "name": "Veneur",
+      "hit_die": 10,
+      "saves": [
+        "str",
+        "dex"
+      ],
+      "choices": 3,
+      "skills": [
+        "survival",
+        "perception",
+        "stealth",
+        "athletics",
+        "medicine",
+        "investigation"
+      ],
+      "kits": [
+        {
+          "weapon": "shortbow",
+          "secondary": "shortsword",
+          "armor": 12,
+          "items": {
+            "arrows": 20
+          }
+        }
+      ]
+    },
+    "occultist": {
+      "name": "Occultiste",
+      "hit_die": 6,
+      "saves": [
+        "int",
+        "wis"
+      ],
+      "choices": 2,
+      "skills": [
+        "arcana",
+        "history",
+        "investigation",
+        "insight",
+        "deception"
+      ],
+      "kits": [
+        {
+          "weapon": "club",
+          "secondary": "dagger",
+          "armor": 10,
+          "items": {
+            "oil": 1
+          }
+        }
+      ]
+    },
+    "surgeon": {
+      "name": "Chirurgien",
+      "hit_die": 8,
+      "saves": [
+        "con",
+        "wis"
+      ],
+      "choices": 2,
+      "skills": [
+        "investigation",
+        "insight",
+        "survival",
+        "intimidation",
+        "persuasion"
+      ],
+      "fixed": [
+        "medicine"
+      ],
+      "kits": [
+        {
+          "weapon": "bone_saw",
+          "secondary": "dagger",
+          "armor": 11,
+          "items": {
+            "bandage": 2
+          }
+        }
+      ]
     }
   },
   "feats": {
     "tough": "Robuste",
     "alert": "Vigilant",
     "iron_will": "Volonté de fer",
-    "healer": "Secouriste",
+    "field_medic": "Secouriste",
     "silver_tongue": "Beau parleur",
-    "durable": "Coriace"
+    "hardy": "Coriace",
+    "great_weapon_master": "Maître des armes lourdes",
+    "sharpshooter": "Tireur d’élite",
+    "brawler": "Bagarreur",
+    "mobile": "Mobile",
+    "sentinel": "Sentinelle",
+    "dual_wielder": "Ambidextre",
+    "flesh_first": "Chair avant tout",
+    "chrome_tolerance": "Tolérance au chrome",
+    "iron_stomach": "Estomac de fer",
+    "keen_eye": "Œil de lynx",
+    "lucky": "Chanceux",
+    "ancient_reader": "Lecteur des Anciens"
   },
   "anchors": {
     "letter": "Lettre",
@@ -359,7 +480,8 @@
       "die": 8
     },
     "battleaxe": {
-      "die": 12
+      "die": 12,
+      "two_handed": true
     },
     "shortsword": {
       "die": 6,
@@ -385,9 +507,26 @@
     },
     "armed_arm": {
       "die": 10
+    },
+    "hatchet": {
+      "die": 6
+    },
+    "shortbow": {
+      "die": 6,
+      "ranged": true,
+      "two_handed": true,
+      "ammo": "arrows"
+    },
+    "bone_saw": {
+      "die": 6
     }
   },
   "implants": {
+    "glass_eyes": {
+      "name": "Yeux de verre",
+      "slot": "eyes",
+      "cost": 13
+    },
     "armed_arm": {
       "name": "Bras armé",
       "slot": "right_arm",
@@ -473,7 +612,7 @@
         "medicine",
         "persuasion"
       ],
-      "feat": "healer",
+      "feat": "field_medic",
       "rank": "front",
       "loadout": 0,
       "anchor": "letter",
