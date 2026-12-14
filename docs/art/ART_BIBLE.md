@@ -1,178 +1,204 @@
-# Bible artistique — rendu ASCII
+# Bible artistique — RPG 2D en rendu ASCII
 
-Document de référence pour tout ce qui s'affiche à l'écran. Chaque règle est vérifiable dans `game/` (scène `scenes/render_reference.tscn`, touche F1 pour comparer avec le rendu 3D brut).
+Document de référence pour tout ce qui s'affiche à l'écran. Chaque règle est vérifiable dans `game/` (scène `scenes/main.tscn`). En jeu, **F1** fait défiler trois vues : rendu final, image 2D brute, masque des classes de glyphes.
 
-Sources : `docs/BRIEF.md`, `docs/references/REFERENCES.md` (reels Dokkaebi 4, 5, 6), `docs/references/demon_reference.png`, et les références de `docs/art/REFERENCES.md`.
+Sources : `docs/BRIEF.md` (dont la « Correction du créateur » : jeu 2D type RPG, pas de scène 3D), `docs/references/REFERENCES.md` (reels Dokkaebi 4, 5, 6), `docs/references/demon_reference.png`, et `docs/art/REFERENCES.md`.
 
 ## 1. Principe
 
-1. Le monde est une vraie scène 3D (modèles, lumières, ombres, animations).
-2. Elle est dessinée dans une image minuscule : **un pixel par cellule de texte**.
-3. Un shader plein écran (`game/ascii/ascii_post.gdshader`) remplace chaque cellule par un glyphe.
-4. Le joueur ne voit jamais la 3D brute : uniquement des glyphes colorés sur fond noir.
+1. Le jeu est un **RPG 2D** : cartes en tuiles vues de dessus, sprites animés, écran de combat séparé.
+2. La scène 2D (tuiles, sprites, lumières 2D) est dessinée dans une petite image : **un pixel par cellule de texte**.
+3. Un shader plein écran (`game/ascii/ascii_post.gdshader`) remplace chaque cellule par un glyphe coloré.
+4. Le joueur ne voit jamais la 2D brute : uniquement des glyphes sur fond noir, plus l'interface.
+5. L'impression de relief (« fausse 3D ») ne vient d'aucune géométrie 3D : ombrage des glyphes, lumières 2D dynamiques avec ombres portées, normal maps, couches de profondeur et parallaxe, ombres au sol.
 
 Règles fixes :
 
-- Le fond est noir pur `#000000`. Une cellule sans lumière ne dessine rien.
-- Le glyphe est choisi par la **luminosité** de la cellule : plus c'est clair, plus le glyphe est « plein ».
-- La **couleur d'origine** de la cellule est conservée (teinte du modèle + teinte des lumières).
-- Aucun contour, aucun aplat, aucune texture visible : seuls les glyphes et les lueurs existent.
+- Fond noir pur `#000000`. Une cellule trop sombre ne dessine rien.
+- Glyphe choisi par la **luminosité** de la cellule, dans la rampe de sa classe (§3).
+- **Couleur d'origine** conservée mais désaturée selon la classe (§4) : la couleur vive est réservée aux lueurs.
+- Silhouettes des personnages et monstres soulignées par des **glyphes de contour orientés** (`|`, `/`, `-`, `\`).
 
 ## 2. Grille et taille de cellule
 
 | Élément | Valeur | Où |
 |---|---|---|
-| Lignes de cellules fines | 108 (réglable de 60 à 270, Page préc. / Page suiv.) | `AsciiView.rows` |
-| Cellule fine en 1080p | 10 × 10 px | calculé |
-| Cellule fine en 720p | ~6,7 × 6,7 px | calculé |
-| Cellule de décor | 2 × 2 cellules fines (20 px en 1080p) | `AsciiView.coarse_factor` |
-| Cellules carrées | oui, le glyphe est centré dans sa case | atlas |
+| Lignes de cellules | 150 par défaut (réglable de 60 à 240, Page préc. / Page suiv.) | `AsciiView.rows` |
+| Cellule en 1080p | 7,2 × 7,2 px | calculé |
+| Cellule en 720p | 4,8 × 4,8 px | calculé |
+| Cellules | carrées, glyphe centré | atlas 48 px par case |
+| Hauteur visible de la carte | 6,5 tuiles de 32 px | `Exploration.VISIBLE_TILES_Y` |
+| Héros sur la carte | environ 35 cellules de haut | planches `*_map.png` |
+| Monstre en combat | environ 110 cellules de haut | planche `monster_battle.png` |
 
-Deux tailles cohabitent, comme dans Dokkaebi : le **décor** est en gros glyphes espacés, les **personnages, monstres et lumières** en glyphes fins et denses. C'est ce contraste qui détache les silhouettes.
+La grille est fixe à l'écran : les glyphes ne bougent pas, c'est le monde qui « passe dessous ». Les tuiles sont plus petites que les sprites en cellules : un pavé fait environ 23 cellules, une silhouette en fait 35, ce qui donne la lecture « personnage dense, décor espacé » des reels.
 
-La grille est fixe à l'écran : les glyphes ne bougent pas, c'est la scène qui « passe dessous ».
+## 3. Classes et jeux de glyphes
 
-## 3. Jeux de glyphes
+Chaque sprite peut porter une classe : `AsciiView.tag(sprite, AsciiView.GlyphClass.X)`. Une copie du sprite en aplat est dessinée dans un second rendu (le **masque**), qui dit au shader quelle rampe utiliser. Ce qui n'est pas marqué est du décor.
 
-Cinq rampes, de la plus sombre à la plus claire. Chaque objet 3D porte une classe (`AsciiView.tag(node, classe)`), le décor étant la classe par défaut.
-
-| Classe | Rampe | Usage |
+| Classe | Rampe (sombre → clair) | Usage |
 |---|---|---|
-| `ENVIRONMENT` | `` .,:;-~+=<>[]`` | sols, murs, mobilier : ponctuation, traits, crochets |
-| `CHARACTER` | `` .:+=szSZNG#WM`` | héros et PNJ humains : lettres pleines |
-| `MONSTER` | `` .'^x%XYVK&$@`` | monstres : formes anguleuses, croix, symboles |
-| `LIGHT` | `` .'"^*!|)(}{#`` | flammes, étincelles, magie |
-| `CORRUPTION` | `` .:|\/1#0`` | démon, cuves, tout ce que le démon ou Exodia a touché : chiffres et barres |
+| `ENVIRONMENT` | `` .,:;-~=+icuoaenx`` | sols, murs, colonnes : ponctuation et minuscules légères |
+| `CHARACTER` | `` .:-=+szSZNGHM#W`` | héros et PNJ : lettres pleines, denses |
+| `MONSTER` | `` .'^xYVX%K&$@`` | monstres : formes anguleuses et symboles |
+| `LIGHT` | `` .'"!^*|(){}#`` | flammes, étincelles, magie |
+| `CORRUPTION` | `` .:|\/1#0`` | démon, cuves, tout ce qu'Exodia a touché |
+| Contours | `` |/-\ `` | bord des silhouettes, choisi selon la direction du bord |
 
-- Police : JetBrains Mono Bold (licence OFL), ASCII imprimable uniquement (codes 32 à 126).
-- 16 niveaux de luminosité par rampe. L'atlas est généré par `game/tools/build_glyph_atlas.py` ; on ne le retouche jamais à la main.
-- Un léger décalage aléatoire par cellule mélange deux glyphes voisins de la rampe, pour éviter les aplats d'un seul caractère.
-- Une classe = une rampe. On ne mélange pas deux rampes sur un même objet.
+- Police : JetBrains Mono Bold (OFL), ASCII imprimable uniquement.
+- 16 niveaux par rampe. L'atlas est généré par `game/tools/build_glyph_atlas.py` ; on ne le retouche jamais à la main.
+- Un léger bruit par cellule mélange deux niveaux voisins pour éviter les aplats d'un seul caractère.
+- Les personnages et monstres ont une luminosité plancher (`entity_floor` = 0,55) : une silhouette se lit même dans l'ombre.
+- Les murs du décor portent aussi une copie de masque `ENVIRONMENT` : elle cache ce qui passe derrière eux.
 
 ## 4. Palette
 
-Les couleurs viennent des lumières, pas des textures. Les modèles gardent leurs teintes d'origine mais la scène est sous-exposée : ce qui n'est pas éclairé disparaît.
+Les couleurs viennent des lumières. Les tuiles et sprites gardent leur teinte, puis le shader la désature selon la classe.
+
+| Classe | Saturation conservée |
+|---|---|
+| Décor | 35 % |
+| Personnages | 12 % (blanc/gris) |
+| Monstres | 8 % (blanc/gris), sauf le rouge |
+| Lueurs | 125 % |
+| Corruption | 100 % |
 
 | Rôle | Couleur | Réglage |
 |---|---|---|
 | Fond | `#000000` | toujours |
-| Nuit / lune | bleu froid `#7380CC` | lumière directionnelle faible |
-| Ambiance | bleu-violet `#384066` | lumière ambiante |
-| Feu (torches, bougies) | orange `#FF8C2E`, cœur `#FFE68C` | énergie qui vacille |
-| Sang / menace | rouge `#FF0F0A` | yeux et lueur des monstres |
-| Lanterne du héros | blanc froid `#BFCCFF` | faible, suit le meneur |
-| Corruption (démon, Exodia) | vert acide `#39FF6A` et rouge sang | réservé, voir §7 et §8 |
+| Ambiance carte | gris-bleu `#333340` | `CanvasModulate` de la carte |
+| Feu (torches) | orange `#FF9E4D` | `PointLight2D` qui vacille |
+| Torche du meneur | orange pâle `#FFB36B` | suit le meneur |
+| Sang / yeux du monstre | rouge `#FF140A` | lumière portée par le monstre ; le rouge garde toute sa saturation (`blood_keep`) |
+| Combat | gris froid + deux torches | `CanvasModulate` et lumières de `battle.gd` |
+| Corruption (démon, Exodia) | vert acide `#39FF6A` et rouge sang | réservé, voir §8 et §9 |
 | Interface | blanc cassé `#C7C7B8` | texte |
 
 Règles :
 
-- Au moins **60 % des cellules noires ou presque** sur un plan d'exploration normal.
-- Le rouge saturé est réservé au sang, aux monstres et au démon. Jamais pour du décor neutre.
-- Le vert acide est réservé à la corruption et à la technologie d'Exodia/Medusa. Jamais ailleurs.
-- Deux sources chaudes maximum visibles en même temps dans un intérieur, pour garder l'obscurité.
+- Au moins **50 % des cellules noires ou presque** sur un plan d'exploration (vérifier avec une capture).
+- Le rouge saturé est réservé au sang, aux yeux et attaques des monstres, au démon.
+- Le vert acide est réservé à la corruption et à la technologie d'Exodia. Jamais ailleurs.
+- Les sols restent plus sombres que les silhouettes (dalles à 50 % de luminosité) ; les sommets de murs sont presque noirs.
 
-## 5. Lueurs
+## 5. Relief sans 3D
 
-| Lueur | Technique | Vérification |
+| Procédé | Technique | Où |
 |---|---|---|
-| Halo | les cellules très claires débordent en lumière douce derrière les glyphes voisins (`halo_strength`, `halo_radius`) | autour des torches |
-| Feu | lumière orange dont l'intensité vacille + particules en classe `LIGHT` | `scripts/torch.gd` |
-| Rouge sang | lumière rouge portée par le monstre + yeux émissifs | `scripts/monster.gd` |
+| Lumières dynamiques | `PointLight2D` (torches murales, torche du meneur, yeux du monstre) qui vacillent | `exploration.gd`, `monster.gd`, `battle.gd` |
+| Ombres portées des murs | `LightOccluder2D` sur chaque mur : la lumière ne traverse pas | `exploration.gd` |
+| Normal maps | chaque tuile et planche a sa normal map (`*_n.png`), réunies dans un `CanvasTexture` : la lumière glisse sur les reliefs | `SpriteBank` |
+| Ombres au sol | tache sombre sous chaque personnage | `PartyMember.add_blob_shadow` |
+| Façades de murs | rangée de façade sous chaque mur, sommet du mur presque noir : effet « vue de trois quarts » | `exploration.gd` |
+| Couches et parallaxe | brume en `Parallax2D` au-dessus de la carte ; en combat, fond de maçonnerie, sol en bandes de perspective, monstre devant | `exploration.gd`, `battle.gd` |
+| Tri en profondeur | les sprites sont triés par leur position verticale (`y_sort`) | calque des entités |
 
-Le halo est la seule chose qui ne soit pas un glyphe. Il reste discret : on doit toujours lire les caractères à travers.
+## 6. Carte d'exploration
 
-## 6. Personnages et monstres
+- Vue de dessus, tuiles de 32 px, déplacement case par case (0,24 s par pas, 0,15 s en courant).
+- Le meneur est suivi de deux compagnons en file, qui reprennent ses cases précédentes.
+- Collisions : murs, colonnes, torches murales et membres du groupe bloquent la case.
+- Les cartes sont écrites en texte dans le script (une lettre par tuile), voir la légende en tête de `exploration.gd`.
+- Leçon tirée de la consultation des fichiers de Fear & Hunger (sans rien en reprendre) : cartes de 17 à 30 tuiles de large, beaucoup de noir autour des zones jouables, peu de sources de lumière, sprites de 48 × 64 avec quatre rangées de directions, ennemis de combat dessinés en grand sur un fond fixe.
+
+## 7. Personnages et monstres
 
 Personnages :
 
-- Glyphes fins, rampe `CHARACTER`, exposition plus forte que le décor : le héros se lit toujours.
-- Vus de dos en troisième personne ; la caméra se replace derrière le meneur quand il marche.
-- Silhouette avant détail : capuche, cape, arme doivent se reconnaître en 40 cellules de haut.
+- Proportions adultes (modèles Quaternius, voir §12).
+- Classe `CHARACTER` : blancs et gris, denses, avec contour.
+- Planches carte : 4 rangées (bas, gauche, droite, haut), 8 images de marche puis 4 d'attente, 48 × 64 px.
+- Planches combat : vue de dos, 128 × 160 px, attente, attaque, coup reçu.
 
 Monstres :
 
-- Rampe `MONSTER`, jamais la rampe des humains : on sent qu'ils ne sont « pas faits de la même matière ».
-- Toujours une source rouge (yeux, plaie, lueur au sol) visible avant la silhouette.
-- Immobiles et presque invisibles tant que le groupe est loin, puis réveil animé.
-- Leçon tirée de la consultation des fichiers de Fear & Hunger (sans rien en reprendre) : chairs pâles et désaturées, rouge uniquement sur les plaies, corps pensés membre par membre. Chez nous : monstres peu saturés, rouge localisé, et modèles découpables par membre (voir questions ouvertes).
+- Classe `MONSTER`, jamais la rampe des humains.
+- Corps humain déformé : cou deux fois plus long, bras étirés, mains agrandies, tête écrasée, posture accroupie sur la carte.
+- Toujours une source rouge (yeux) visible avant la silhouette.
+- Sur la carte, il poursuit le meneur quand il le voit ; au contact, le combat commence.
+- Leçon tirée de Fear & Hunger (consultation) : chairs pâles et désaturées, rouge seulement sur les plaies et les yeux.
 
-## 7. Le démon
+## 8. Écran de combat
+
+- Écran séparé, rendu par le même shader ASCII. Fondu au noir à l'entrée et à la sortie.
+- Monstre grand format au centre, face aux trois héros vus de dos au premier plan.
+- Menu : Attaquer, Se défendre, Fuir. Journal de combat en haut, jauges de PV en caractères (`[#####.....]`).
+- Coups : le héros avance, le monstre clignote en blanc, l'écran tremble ; attaque du monstre en rouge.
+- **La mort d'un seul héros fait perdre les trois** (brief) : défaite immédiate.
+- Rencontres « spéciales » façon Undertale : prévues par le brief, pas encore dans le prototype.
+
+## 9. Le démon
 
 D'après `docs/references/demon_reference.png` : silhouette noire, cornes, grand sourire fendu, yeux allongés, langue tirée, aura sombre.
 
-- Corps en classe `CORRUPTION`, **presque noir** : il se lit en creux, par les glyphes qu'il éteint autour de lui.
-- Seuls éléments lumineux : les **yeux** et le **sourire**, en rouge sang, dessinés en glyphes fins et pleins (`#`, `0`).
-- Les cornes sont le signe distinctif de la silhouette ; elles doivent se lire même en isométrique.
-- Aura : autour de lui, les glyphes du décor sont remplacés par ceux de la rampe `CORRUPTION` et tremblent.
-- Sous l'apparence de la fille : rampe `CHARACTER` normale, puis les yeux passent au rouge et le sourire s'élargit cellule par cellule. C'est le seul personnage autorisé à changer de rampe.
-- Le personnage de référence vient d'un manga existant : on en garde les principes (silhouette, sourire, yeux), pas le dessin. Voir questions ouvertes.
+- Classe `CORRUPTION`, corps **presque noir** : il se lit en creux.
+- Seuls éléments lumineux : les **yeux** et le **sourire**, en rouge sang.
+- Les cornes doivent se lire en silhouette, sur la carte comme en combat.
+- Aura : autour de lui, le décor passe dans la rampe `CORRUPTION` et tremble.
+- Sous l'apparence de la fille : classe `CHARACTER`, puis les yeux rougissent et le sourire s'élargit. C'est le seul personnage autorisé à changer de classe.
+- On garde les principes du personnage de référence, pas son dessin (voir questions ouvertes).
 
-## 8. Les cuves
+## 10. Les cuves et la scène de séduction
 
 Cadre fixé dans le brief : suggestion, puis bascule dans l'horreur, **aucune scène sexuelle explicite**.
 
-- Cuve éteinte : cylindre en glyphes de décor, liquide en vert acide très sombre, classe `CORRUPTION`.
-- Vision de plaisir : l'écran se réchauffe (rose-orangé), les glyphes deviennent ronds et lents, on ne voit que des **silhouettes floues en glyphes**, jamais d'anatomie lisible. Le reste passe par le son.
-- Bascule : les glyphes passent d'un coup à la rampe `CORRUPTION`, la teinte vire au rouge sang, les silhouettes se déforment en monstre.
-- Retour : l'écran se vide en noir cellule par cellule.
+- Cuve : cylindre en glyphes de décor, liquide vert acide très sombre, classe `CORRUPTION`.
+- Vision ou séduction : l'écran se réchauffe, les glyphes s'arrondissent, on ne voit que des **silhouettes floues en glyphes**, jamais d'anatomie. Le reste passe par le son et la coupe.
+- Bascule : passage d'un coup à la rampe `CORRUPTION`, teinte rouge sang ; la décapitation est montrée (brief), en glyphes rouges.
 
-## 9. Interface et texte
+## 11. Interface et texte
 
-- Le texte d'interface n'est **pas** passé dans le shader : il est dessiné net, par-dessus, dans la même police (JetBrains Mono Bold).
-- Taille : un multiple de la cellule fine, au minimum 2 cellules de haut (20 px en 1080p).
-- Couleur : blanc cassé `#C7C7B8` ; rouge sang uniquement pour le danger et la jauge d'Humanisme basse.
-- Cadres en caractères ASCII (`+`, `-`, `|`), fond noir, aucun dégradé ni icône bitmap.
-- Les dialogues s'affichent caractère par caractère.
-- Tout texte doit rester lisible en 1280 × 720.
+- Le texte d'interface n'est **pas** passé dans le shader : il est dessiné net par-dessus, en JetBrains Mono Bold.
+- Taille minimale 16 px en 1080p ; couleur blanc cassé ; rouge uniquement pour le danger.
+- Cadres en caractères ASCII, fond noir, aucune icône bitmap.
+- Tout texte reste lisible en 1280 × 720.
 
-## 10. Caméras
+## 12. Ajouter un asset
 
-| Mode | Réglage | Usage |
-|---|---|---|
-| Troisième personne | perspective, 55°, derrière et au-dessus du meneur, évite les murs | exploration |
-| Isométrique | orthographique, 45° / 35,26° | tactique, lecture du groupe |
+**Tuile**
 
-Touche C pour basculer. Les deux modes utilisent la même grille et les mêmes rampes.
+1. Prendre la tuile dans un pack libre (CC0 de préférence), noter source et licence dans `game/CREDITS.md`.
+2. La copier dans `game/art_source/tiles/dcss/` (dossier ignoré par Godot ; le script prend toutes les PNG de ce dossier).
+3. Depuis `game/`, relancer `python3 tools/build_tile_atlas.py` : l'atlas, sa normal map et l'index sont régénérés.
+4. L'utiliser par son nom : `SpriteBank.tile("nom")`.
 
-## 11. Performance
+**Personnage ou monstre**
 
-- Objectif : 60 images/seconde sur un PC modeste.
-- La 3D est dessinée en 192 × 108 pixels ; le shader fait une douzaine de lectures de texture par pixel d'écran. Moteur de rendu Godot « Compatibilité » (OpenGL 3.3), qui tourne aussi sur cartes graphiques intégrées.
-- Mesure disponible : 27 images/seconde en 1280 × 720 **sans carte graphique** (rendu logiciel sur processeur). Il n'y a pas encore de mesure sur une vraie carte graphique : à faire sur le PC cible (voir questions ouvertes).
-- Garde-fous : 4 lumières ponctuelles par salle dont 2 avec ombres, pas d'anticrénelage, pas d'effets d'écran supplémentaires.
+1. Modèle `.glb`/`.gltf` libre, de préférence sur le squelette de l'Universal Animation Library de Quaternius (les animations s'appliquent alors directement). Le copier dans `game/art_source/models/<pack>/` avec sa licence.
+2. Ajouter une ligne aux tâches de `game/tools/bake_sprites.gd` : nom de planche, modèle, taille d'image, angle de caméra, directions, animations et nombre d'images.
+3. Depuis `game/`, lancer `godot --path . --script tools/bake_sprites.gd` : la planche et sa normal map arrivent dans `assets/sprites/`.
+4. En jeu : `SpriteBank.sheet("nom")`, puis `AsciiView.tag(sprite, classe)`.
+5. Vérifier avec F1 : silhouette lisible, rien de coupé en bas des images, classe correcte dans la vue masque.
 
-## 12. Ajouter un modèle ou une animation
-
-1. Choisir un modèle dans un pack retenu (§13), format `.glb`, licence CC0. Tout autre pack : vérifier la licence et l'ajouter à `game/CREDITS.md` avant de copier le fichier.
-2. Copier le `.glb` dans `game/assets/models/<pack>/` avec le fichier de licence du pack.
-3. Ouvrir le projet dans Godot : l'import est automatique.
-4. Instancier le modèle sous `AsciiView/World` et lui donner sa classe : `AsciiView.tag(model, AsciiView.GlyphClass.MONSTER)`.
-5. Animation : les `.glb` KayKit contiennent leurs animations ; jouer par nom avec l'`AnimationPlayer` du modèle (exemple dans `scripts/player.gd`). Pour une animation venue d'ailleurs, le squelette doit être le même que celui du modèle.
-6. Vérifier en jeu : silhouette lisible en 40 cellules de haut, en troisième personne et en isométrique, avec F1 pour comparer au rendu brut.
-7. Nouvelle rampe ou nouveau glyphe : modifier `RAMPS` dans `tools/build_glyph_atlas.py`, relancer le script, mettre à jour le §3.
+**Glyphes** : modifier `RAMPS` ou `EDGES` dans `tools/build_glyph_atlas.py`, relancer le script, mettre à jour le §3.
 
 ## 13. Packs libres retenus
 
 | Pack | Auteur | Licence | Usage |
 |---|---|---|---|
-| KayKit Dungeon Remastered | Kay Lousberg | CC0 | château : sols, murs, torches, mobilier |
-| KayKit Adventurers | Kay Lousberg | CC0 | héros (76 animations par personnage) |
-| KayKit Skeletons | Kay Lousberg | CC0 | monstres (95 animations) |
-| Quaternius | Quaternius | CC0 | réserve : monstres et créatures supplémentaires |
-| Kenney | Kenney | CC0 | réserve : accessoires et décors |
+| Dungeon Crawl 32x32 tiles | contributeurs DCSS / Project Utumno | CC0 | tuiles du château |
+| Universal Base Characters | Quaternius | CC0 | corps du monstre |
+| Modular Character Outfits – Fantasy | Quaternius | CC0 | héros |
+| Universal Animation Library | Quaternius | CC0 | animations |
 | JetBrains Mono | JetBrains | OFL 1.1 | police des glyphes et de l'interface |
 
-Mixamo n'est pas retenu pour l'instant : ses conditions de redistribution des fichiers dans un dépôt public n'ont pas été vérifiées, et les packs CC0 suffisent au prototype.
+Les anciens packs 3D KayKit du premier prototype ont été retirés.
+
+## 14. Performance
+
+- Objectif : 60 images/seconde sur un PC modeste. Moteur de rendu « Compatibilité » (OpenGL 3.3).
+- La scène 2D est dessinée en environ 267 × 150 pixels, deux fois (image et masque) ; le shader fait une vingtaine de lectures par pixel d'écran.
+- **Non mesuré sur une vraie carte graphique** : la machine de développement n'en a pas (rendu logiciel). À mesurer sur le PC cible.
+- Garde-fous : une dizaine de lumières 2D au plus à l'écran, ombres seulement sur les torches.
 
 ## Questions ouvertes
 
 Décisions qui reviennent au créateur :
 
-1. **Style des modèles.** Les packs KayKit sont « mignons » (grosses têtes). Le rendu ASCII l'atténue mais ne l'efface pas. On garde, ou on cherche des modèles aux proportions réalistes (plus rares en CC0) ?
-2. **Démon.** Jusqu'où coller au personnage de référence ? Un dessin trop proche d'un manga existant pose un risque de droits pour une sortie Steam.
-3. **Densité de la grille.** 108 lignes par défaut : plus fin (plus lisible, moins « ASCII ») ou plus gros (plus stylisé) ?
-4. **Couleur des héros.** Dokkaebi montre un héros presque blanc. Ici le héros garde les couleurs du modèle. Faut-il blanchir les héros ?
-5. **Vert acide pour la corruption et la technologie.** Proposé ici, à valider.
-6. **Démembrement.** Faut-il des monstres découpables par membre dès le premier jalon (demande des modèles préparés pour) ?
-7. **PC cible.** Quelle machine sert de « PC modeste » de référence pour mesurer les 60 images/seconde ?
-8. **Cuves.** Le niveau de suggestion décrit au §8 convient-il ?
+1. **Démon.** Jusqu'où coller au personnage de référence ? Un dessin trop proche d'un manga existant pose un risque de droits pour Steam.
+2. **Densité de la grille.** 150 lignes par défaut : plus fin (plus lisible) ou plus gros (plus « ASCII ») ?
+3. **Sprites rendus depuis des modèles 3D libres** (images fixes, aucune 3D en jeu) ou sprites 2D dessinés ? Les packs 2D libres aux proportions adultes et en 4 directions sont rares ; le rendu de modèles CC0 donne des planches cohérentes et faciles à étendre.
+4. **Vert acide** pour la corruption et la technologie : à valider.
+5. **PC cible** pour mesurer les 60 images/seconde.
+6. **Cuves et séduction** : le niveau de suggestion du §10 convient-il ?

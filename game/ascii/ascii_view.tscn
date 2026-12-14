@@ -12,9 +12,14 @@ shader_parameter/glyph_atlas = ExtResource("3")
 script = ExtResource("1")
 
 [node name="World" type="SubViewport" parent="."]
-transparent_bg = true
 handle_input_locally = false
-size = Vector2i(240, 134)
+canvas_item_default_texture_filter = 1
+size = Vector2i(214, 120)
+render_target_update_mode = 4
+
+[node name="Mask" type="SubViewport" parent="."]
+handle_input_locally = false
+size = Vector2i(214, 120)
 render_target_update_mode = 4
 
 [node name="Layer" type="CanvasLayer" parent="."]

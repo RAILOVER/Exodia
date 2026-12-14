@@ -1,69 +1,107 @@
 class_name AsciiView
 extends Node
-## Renders every 3D node placed under `World` as coloured ASCII glyphs.
+## Renders the 2D world placed under `World` as coloured ASCII glyphs.
 ##
-## The 3D scene is drawn in a tiny SubViewport (one texel per fine cell), then
-## `Screen` converts it to glyphs with ascii_post.gdshader. Use `AsciiView.tag()`
-## to give a node its glyph class; untagged geometry is environment.
+## `World` draws the lit 2D scene at one texel per glyph cell. `Mask` shares the
+## same World2D but only draws visibility layer 2, where AsciiView.tag() puts a
+## flat-colour copy of each tagged sprite: that copy tells the shader which glyph
+## ramp to use. Untagged items are environment. Culling is hierarchical, so plain
+## Node2D containers under World are put on both layers automatically.
 
 enum GlyphClass { ENVIRONMENT, CHARACTER, MONSTER, LIGHT, CORRUPTION }
 
 const MASK_SHADER := preload("res://ascii/ascii_mask.gdshader")
-const CLASS_ALPHA := [1.0, 0.8, 0.6, 0.4, 0.2]
+const DRAW_LAYER := 1
+const MASK_LAYER := 2
+const BOTH_LAYERS := 3
 
-## Number of fine cell rows on screen; columns follow the window aspect ratio.
-@export_range(60, 270) var rows: int = 108:
+## Number of cell rows on screen; columns follow the window aspect ratio.
+@export_range(60, 240) var rows: int = 150:
 	set(value):
-		rows = clampi(value, 60, 270)
+		rows = clampi(value, 60, 240)
 		_resize()
-## Environment cells are this many fine cells wide (1 = same size everywhere).
-@export_range(1, 4) var coarse_factor: int = 2:
-	set(value):
-		coarse_factor = clampi(value, 1, 4)
-		_resize()
-@export var ascii_enabled: bool = true:
-	set(value):
-		ascii_enabled = value
-		if is_node_ready():
-			_material.set_shader_parameter("bypass", 0.0 if value else 1.0)
 
 static var _mask_materials: Dictionary = {}
 
 @onready var world: SubViewport = $World
+@onready var mask: SubViewport = $Mask
 @onready var screen: ColorRect = $Layer/Screen
-@onready var _material: ShaderMaterial = screen.material
+@onready var material: ShaderMaterial = screen.material
 
 
 func _ready() -> void:
-	_material.set_shader_parameter("scene_tex", world.get_texture())
+	process_priority = 1000  # after the cameras moved
+	mask.world_2d = world.world_2d
+	world.canvas_cull_mask = DRAW_LAYER
+	mask.canvas_cull_mask = MASK_LAYER
+	material.set_shader_parameter("scene_tex", world.get_texture())
+	material.set_shader_parameter("mask_tex", mask.get_texture())
+	material.set_shader_parameter("fade", 1.0)
+	material.set_shader_parameter("debug_view", 0)
 	get_window().size_changed.connect(_resize)
+	get_tree().node_added.connect(_on_node_added)
 	_resize()
 
 
-## Gives every mesh under `node` the glyph ramp and cell size of `glyph_class`.
-static func tag(node: Node, glyph_class: GlyphClass) -> void:
+func _on_node_added(node: Node) -> void:
+	if node.get_class() == "Node2D" and world.is_ancestor_of(node):
+		(node as Node2D).visibility_layer = BOTH_LAYERS
+
+
+func _process(_delta: float) -> void:
+	mask.canvas_transform = world.canvas_transform
+
+
+## Gives `item` (Sprite2D, already parented) the glyph ramp of `glyph_class` by
+## adding a mask copy as its next sibling, so it keeps the same y-sort slot.
+## ENVIRONMENT copies are useful for scenery that must hide entities behind it.
+## The copy follows the item's transform, frame, z_index and alpha.
+static func tag(item: Sprite2D, glyph_class: GlyphClass) -> Sprite2D:
 	if not _mask_materials.has(glyph_class):
-		var material := ShaderMaterial.new()
-		material.shader = MASK_SHADER
-		material.set_shader_parameter("class_alpha", CLASS_ALPHA[glyph_class])
-		_mask_materials[glyph_class] = material
-	if node is GeometryInstance3D:
-		node.material_overlay = null if glyph_class == GlyphClass.ENVIRONMENT else _mask_materials[glyph_class]
-	for child in node.get_children():
-		tag(child, glyph_class)
+		var mat := ShaderMaterial.new()
+		mat.shader = MASK_SHADER
+		mat.set_shader_parameter("class_value", float(glyph_class) / 8.0)
+		_mask_materials[glyph_class] = mat
+	item.visibility_layer = DRAW_LAYER
+	var copy := Sprite2D.new()
+	copy.name = "Mask"
+	copy.visibility_layer = MASK_LAYER
+	copy.material = _mask_materials[glyph_class]
+	var parent := item.get_parent()
+	parent.add_child(copy)
+	parent.move_child(copy, item.get_index() + 1)
+	var follow := RemoteTransform2D.new()
+	follow.update_scale = true
+	item.add_child(follow)
+	follow.remote_path = follow.get_path_to(copy)
+	item.set_meta("ascii_mask", copy)
+	var sync := func() -> void:
+		copy.texture = item.texture
+		copy.hframes = item.hframes
+		copy.vframes = item.vframes
+		copy.frame = item.frame
+		copy.centered = item.centered
+		copy.offset = item.offset
+		copy.flip_h = item.flip_h
+		copy.region_enabled = item.region_enabled
+		copy.region_rect = item.region_rect
+		copy.z_index = item.z_index
+		copy.visible = item.visible and item.modulate.a > 0.35
+	sync.call()
+	item.frame_changed.connect(sync)
+	item.texture_changed.connect(sync)
+	item.draw.connect(sync)
+	return copy
 
 
 func _resize() -> void:
 	if not is_node_ready():
 		return
 	var window_size := Vector2(get_window().size)
-	# Keep the fine grid a multiple of the coarse factor so cells never straddle.
-	var grid_rows := rows - rows % coarse_factor
-	var cell_px := window_size.y / float(grid_rows)
-	var grid_cols := int(ceil(window_size.x / cell_px / coarse_factor)) * coarse_factor
-	world.size = Vector2i(grid_cols, grid_rows)
-	_material.set_shader_parameter("grid", Vector2(grid_cols, grid_rows))
-	_material.set_shader_parameter("cell_px", cell_px)
-	_material.set_shader_parameter("coarse_factor", float(coarse_factor))
-	# The grid may be slightly wider than the window: scale the rect to match.
-	screen.size = Vector2(grid_cols * cell_px, window_size.y)
+	var cell_px := window_size.y / float(rows)
+	var cols := int(ceil(window_size.x / cell_px))
+	world.size = Vector2i(cols, rows)
+	mask.size = world.size
+	material.set_shader_parameter("grid", Vector2(cols, rows))
+	material.set_shader_parameter("cell_px", cell_px)
+	screen.size = Vector2(cols * cell_px, window_size.y)

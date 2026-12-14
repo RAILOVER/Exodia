@@ -1,79 +1,54 @@
-extends CharacterBody3D
-## Reference monster: wakes up, stalks the player slowly, stops at arm's length.
-## Tagged MONSTER (own glyph ramp), red emissive eyes and a blood-red light.
+class_name Monster
+extends PartyMember
+## The pale thing on the map: creeps towards the party when it sees it.
 
-const MODEL := preload("res://assets/models/kaykit_skeletons/Skeleton_Warrior.glb")
-const SPEED := 1.1
-const WAKE_DISTANCE := 13.0
-const STOP_DISTANCE := 2.4
-const MONSTER_LAYER := 2
+const SIGHT := 7
+const STEP_EVERY := 0.55
 
-var target: Node3D
-
-var _model: Node3D
-var _animation: AnimationPlayer
-var _awake := false
-var _busy := false
+var map: Exploration
+var _think := 0.0
 
 
-func _ready() -> void:
-	var shape := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.45
-	capsule.height = 2.0
-	shape.shape = capsule
-	shape.position.y = 1.0
-	add_child(shape)
-	# Own layer: walls stop the monster, but it never blocks the leader's way
-	# (no combat in this rendering reference) nor the camera ray.
-	collision_layer = MONSTER_LAYER
-
-	_model = MODEL.instantiate()
-	add_child(_model)
-	_animation = _model.get_node("AnimationPlayer")
-	_animation.animation_finished.connect(func(_clip: StringName) -> void: _busy = false)
-	for clip in ["Idle", "Walking_D_Skeletons"]:
-		_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	AsciiView.tag(_model, AsciiView.GlyphClass.MONSTER)
-
-	var eyes := _model.find_child("Skeleton_Warrior_Eyes", true, false) as MeshInstance3D
-	if eyes:
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Color(1.0, 0.05, 0.05)
-		eyes.material_override = glow
-
-	var blood_light := OmniLight3D.new()
-	blood_light.position = Vector3(0.0, 1.6, 0.6)
-	blood_light.light_color = Color(1.0, 0.06, 0.04)
-	blood_light.light_energy = 2.2
-	blood_light.omni_range = 6.0
-	add_child(blood_light)
-	_animation.play("Skeletons_Inactive_Floor_Pose")
+func setup_monster(owner_map: Exploration, start: Vector2i) -> void:
+	map = owner_map
+	setup("monster_map", start)
+	facing = Vector2i.DOWN
+	var eyes := PointLight2D.new()
+	eyes.texture = SpriteBank.radial(64, Color.WHITE, Color(1, 1, 1, 0))
+	eyes.texture_scale = 0.5
+	eyes.color = Color(1.0, 0.08, 0.04)
+	eyes.energy = 2.5
+	eyes.height = 20.0
+	eyes.position = Vector2(0, -52)
+	add_child(eyes)
 
 
-func _physics_process(delta: float) -> void:
-	if target == null or _busy:
+func _glyph_class() -> AsciiView.GlyphClass:
+	return AsciiView.GlyphClass.MONSTER
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if map == null or map.input_locked:
 		return
-	var offset := target.global_position - global_position
-	offset.y = 0.0
-	var distance := offset.length()
-	if not _awake:
-		if distance < WAKE_DISTANCE:
-			_awake = true
-			_busy = true
-			_animation.play("Skeletons_Awaken_Floor")
+	_think -= delta
+	if _think > 0.0:
 		return
-	rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), 4.0 * delta)
-	if distance > STOP_DISTANCE:
-		velocity = offset.normalized() * SPEED
-		move_and_slide()
-		_play("Walking_D_Skeletons")
-	else:
-		_busy = true
-		_animation.play("Taunt", 0.2)
-
-
-func _play(clip: String) -> void:
-	if _animation.current_animation != clip:
-		_animation.play(clip, 0.3)
+	_think = STEP_EVERY
+	var leader := map.party[0]
+	var to := leader.cell - cell
+	if absi(to.x) + absi(to.y) > SIGHT:
+		return
+	if absi(to.x) + absi(to.y) == 1:
+		facing = to
+		map.encounter.emit(self)
+		return
+	var dir := Vector2i(signi(to.x), 0) if absi(to.x) > absi(to.y) else Vector2i(0, signi(to.y))
+	var alt := Vector2i(0, signi(to.y)) if dir.x != 0 else Vector2i(signi(to.x), 0)
+	for d in [dir, alt]:
+		if d != Vector2i.ZERO and map.is_free(cell + d):
+			map.blocked.erase(cell)
+			walk_to(cell + d, STEP_EVERY * 0.9)
+			map.blocked[cell] = true
+			return
+	facing = dir
