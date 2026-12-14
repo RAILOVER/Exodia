@@ -415,8 +415,8 @@ func _render_vat() -> void:
 	_title.text = "La cuve — " + hero.name
 	match c.phase:
 		"call":
-			_view.text = "[Murmure isolé : %s]\nUne voix promet de rendre ce que tu as perdu.\n\nLes témoins te voient fixer le verre." % hero.name
-			_action("Résister à l’appel", "vat", c.actor, {"option": "resist"})
+			_view.text = "[Murmure isolé : %s]\n%s\n\nLes témoins te voient fixer le verre." % [hero.name, c.prompt]
+			_action(c.options.resist, "vat", c.actor, {"option": "resist"})
 		"charmed":
 			_view.text = "La main de %s s’approche de la vitre.\nRound %d / 2" % [hero.name, c.round]
 			if not c.turn_used.has(str(c.actor)):
@@ -428,9 +428,9 @@ func _render_vat() -> void:
 		"inside":
 			var description: String = "Témoins : le verre est froid. Derrière, un sourire immobile.\nSommeil : %d · Verre : %d PV · Câbles : %d" % [c.sleep, c.glass_hp, c.cables]
 			if not c.turn_used.has(str(c.actor)):
-				_view.text = "[Vision : %s]\nPrès de ton Ancrage, une présence te tend la main." % hero.name
-				_action("Se réveiller", "vat", c.actor, {"option": "wake"})
-				_action("Rester", "vat", c.actor, {"option": "stay"})
+				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
+				_action(c.options.wake, "vat", c.actor, {"option": "wake"})
+				_action(c.options.stay, "vat", c.actor, {"option": "stay"})
 			else:
 				_view.text = description
 				for ally: Dictionary in _state.party:

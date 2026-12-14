@@ -32,11 +32,21 @@ func open_special(id: String) -> void:
 	_session._emit("addressed", {"actor": actor, "text": def.prompt})
 
 func open_vat(actor: int, phase: String) -> void:
+	var hero: Dictionary = _session._state.party[actor]
+	var anchor: String = _session._data.characters.anchors[hero.anchor]
 	_session._state.mode = "vat"
 	_session._state.context = {"id": "vat", "actor": actor, "phase": phase, "round": 1, "sleep": 0,
 		"glass_hp": int(_session._data.encounters.vat.glass_hp), "cables": int(_session._data.encounters.vat.cables),
 		"cable_damage": 0, "wake_failures": 0, "advantage": false, "disconnect": false,
-		"turn_used": {}, "humanism_loss": 0, "start_hp": int(_session._state.party[actor].hp)}
+		"turn_used": {}, "humanism_loss": 0, "start_hp": int(hero.hp)}
+	var context: Dictionary = _session._state.context
+	if phase == "call":
+		context.isolated = true
+		context.prompt = "Une voix promet de rendre ce que tu as perdu : %s." % anchor
+		context.options = {"resist": "Résister à l’appel"}
+	elif phase == "inside":
+		context.prompt = "Près de ton Ancrage (%s), une présence te tend la main." % anchor
+		context.options = {"wake": "Se réveiller", "stay": "Rester"}
 	_session._emit("vat_phase", {"actor": actor, "phase": phase})
 
 func command(cmd: Dictionary, actor: int) -> bool:
@@ -201,6 +211,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 				_session._to_map()
 			else:
 				context.phase = "charmed"
+				for field: String in ["isolated", "prompt", "options"]: context.erase(field)
 				_session._emit("vat_phase", {"actor": actor, "phase": "charmed"})
 			return true
 		"charmed":

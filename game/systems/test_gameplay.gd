@@ -3,6 +3,7 @@ extends SceneTree
 const Session = preload("res://systems/session.gd")
 const Characters = preload("res://systems/characters.gd")
 const Dice = preload("res://systems/dice.gd")
+const Gateway = preload("res://systems/gameplay_gateway.gd")
 
 var _failures := 0
 var _checks := 0
@@ -29,6 +30,7 @@ func _run() -> void:
 	_vat_attacks_spend_ammunition()
 	_vat_shards_preserve_one_hp()
 	_prepared_brazier_carries_into_battle()
+	_network_gateway()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -330,3 +332,36 @@ func _prepared_brazier_carries_into_battle() -> void:
 			return event.type == "roll" and event.label == "oil_explosion")
 		_expect(context.fire == (terrain == "esplanade") and exploded == (terrain == "esplanade"),
 			"the prepared brazier lights the esplanade and ignites prepared oil, but does not reach the bridge")
+
+func _network_gateway() -> void:
+	var session: Session = _new(4)
+	var gateway := Gateway.new(session)
+	session._stories.open_vat(1, "call")
+	var revision: int = session.snapshot().revision
+	var command := {"type": "vat", "option": "resist", "revision": revision, "die": 20}
+	_expect(not gateway.apply_command(2, command.merged({"actor": 1})).accepted,
+		"an authenticated witness cannot impersonate the called hero")
+	_expect(not gateway.apply_command(2, command).accepted, "only the called hero can resist")
+	_expect(not gateway.apply_command(0, {"type": "start", "revision": revision}).accepted,
+		"starting the party is not a client gameplay command")
+	for viewer: int in [0, 2, -1]:
+		var context: Dictionary = gateway.snapshot(viewer).context
+		_expect(context.isolated and int(context.actor) == 1 and not context.has("prompt") and not context.has("options"),
+			"isolated prompt and options are absent for witnesses and pending reconnects")
+	_expect(gateway.snapshot(1).context.options.has("resist") and gateway.snapshot(2, true).context.has("prompt"),
+		"the intended recipient and trusted solo receive the prompt")
+	_events.clear()
+	var accepted: Dictionary = gateway.apply_command(1, JSON.parse_string(JSON.stringify(command)))
+	_expect(accepted.accepted and accepted.revision == revision + 1, "authenticated JSON command advances authority revision")
+	var roll: Dictionary = session.snapshot().last_roll
+	_expect(roll.get("label") == "charm" and roll.get("natural") != 20,
+		"the supplied die is ignored; the authority rolls using its RNG")
+	for event: Dictionary in _events:
+		if event.type != "roll": continue
+		_expect(gateway.event_view(event, 2).is_empty() and gateway.event_view(event, -1).is_empty(),
+			"isolated save event is not sent to witnesses or pending reconnects")
+		_expect(gateway.event_view(event, 1).natural == roll.natural, "target receives the rolled die")
+	_expect(gateway.snapshot(2).last_roll.is_empty() and gateway.snapshot(-1).last_roll.is_empty(),
+		"the private roll is still absent after resolution and on reconnect")
+	_expect(gateway.snapshot(1).last_roll.natural == roll.natural, "the target retains the roll in their snapshot")
+	_expect(not gateway.apply_command(1, command).accepted, "a replayed revision is rejected")

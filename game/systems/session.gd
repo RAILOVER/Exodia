@@ -37,18 +37,22 @@ func view_for(slot: int) -> Dictionary:
 	var view: Dictionary = snapshot()
 	var context: Dictionary = view.get("context", {})
 	if view.mode == "vat":
-		if context.actor == slot and context.phase == "inside":
+		if context.actor != slot:
+			for key: String in ["prompt", "options", "wake_failures", "advantage"]:
+				context.erase(key)
+			if context.phase == "inside": context.turn_used.erase(str(context.actor))
+		elif context.phase == "inside":
 			for key: String in ["sleep", "glass_hp", "cables", "cable_damage", "disconnect", "humanism_loss", "start_hp"]:
 				context.erase(key)
-		elif context.actor != slot:
-			context.erase("wake_failures")
-			context.erase("advantage")
+			context.turn_used = {str(slot): true} if context.turn_used.has(str(slot)) else {}
 	if view.mode == "special" and context.engaged == slot:
 		context.clues.erase("shadow")
 	for key: String in ["last_event", "last_roll"]:
 		var event: Dictionary = view.get(key, {})
 		if event.has("visible_to") and slot not in event.visible_to:
 			view[key] = {}
+		else:
+			event.erase("visible_to")
 	return view
 
 func catalog() -> Dictionary:
@@ -382,7 +386,7 @@ func _roll(actor: int, dc: int, bonuses: Dictionary, label: String, edge: int = 
 	var lucky: bool = actor >= 0 and _state.party[actor].lineage == "smallfolk"
 	var roll: Dictionary = _dice.check(dc, bonuses, edge, lucky)
 	roll.merge({"actor": actor, "label": label})
-	if _state.mode == "vat" and label == "wake":
+	if _state.mode == "vat" and label in ["charm", "wake"]:
 		roll.visible_to = [actor]
 	elif _state.mode == "vat" and _state.context.phase == "inside":
 		var witnesses: Array[int] = []

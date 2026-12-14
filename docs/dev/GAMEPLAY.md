@@ -7,11 +7,11 @@ Cette tranche est un RPG **2D** : deux cartes en tuiles vues de dessus, une cord
 Depuis la racine du dépôt, avec Godot 4.8 stable (`godot` ci-dessous ; sur la VM, `~/godot/Godot_v4.8-stable_linux.x86_64`) :
 
 ```sh
-godot --path game
+godot --path game res://gameplay/gates.tscn
 godot --headless --path game --script res://systems/test_gameplay.gd
 ```
 
-Après fusion avec le projet de rendu, on peut lancer explicitement `godot --path game res://gameplay/gates.tscn`. Les données JSON doivent être incluses dans le filtre d'export Godot (`data/*.json`).
+Sans scène explicite, `godot --path game` lance le salon réseau de la branche principale (après import du projet). Les données JSON doivent être incluses dans le filtre d'export Godot (`data/*.json`).
 
 En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. Flèches ou boutons pour marcher ; les deux autres prennent les anciennes tuiles de la cordée. Interagir près d'un glyphe avec les boutons à droite. On peut suivre la chaussée jusqu'au camp et au réfugié, explorer le sentier est, ou traverser le pont. Une fois au corps de garde, la table n'oblige personne à se greffer ; après la cuve, ouvrir le bilan. Le feu sauvegarde l'avancée de la **session** ; le prototype n'écrit pas de fichier de sauvegarde.
 
@@ -20,6 +20,7 @@ En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. F
 | Fichier | Responsabilité |
 |---|---|
 | `systems/session.gd` | Réducteur des commandes de l'hôte, carte et cordée, inventaire et Humanisme, choix de l'interpellé, checkpoint et défaite commune. |
+| `systems/gameplay_gateway.gd` | Interface à brancher au transport pour accepter les commandes d'un siège authentifié et produire les vues et événements par destinataire. |
 | `systems/dice.gd` | d20, avantage/désavantage, critiques et dés de dégâts. Le générateur est privé à l'hôte ; la graine du constructeur est prévue pour les tests. |
 | `systems/characters.gd` | Validation de la fiche, achat par points et calcul des valeurs dérivées. |
 | `systems/combat.gd` | Initiative, rangs, portée, zones et désarmement, annonces et attaques ennemies, décor, mises à terre et jets contre la mort. |
@@ -33,6 +34,8 @@ En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. F
 - Exemple : `{"type":"move","actor":0,"revision":8,"option":"north"}`. Création : `create` avec objet `sheet` ; `start` choisit le meneur après les trois fiches. Carte : `move`, `interact` (identifiant d'événement et `method` facultative), `use`, `rank`. Combat : `combat` (option et cible). Dialogue/rencontre : `choose`, `gesture`, `read`. Cuve : `vat`. Défaite : seul le meneur peut demander `restore`.
 - Sur acceptation : `event_emitted(event)` dans l'ordre des conséquences, puis `state_changed(snapshot)`. Tous portent la révision résultante. Répliquer les instantanés avec `apply_snapshot` et transmettre les événements de cette révision dans le même paquet fiable ; le rendu peut afficher les effets dans l'ordre avant de montrer le nouvel état. `roll` expose les faces, relances, dé retenu, bonus, total et DD ; `damage_roll` expose les dés de dégâts. Les événements sont nécessaires pour animer **tous** les jets d'une commande ; `last_roll` n'en contient que le dernier.
 - Le flux d'autorité brut doit rester côté hôte. Pour le rendu par pair, utiliser `view_for(slot)` et limiter les événements portant `visible_to` à ces destinataires. En particulier, ne pas envoyer le Sommeil et les actions extérieures au héros plongé. Le prototype solo alterne ces interfaces devant la même personne.
+- **Branchement au salon** ([contrat réseau](NETWORK.md)) : après la validation du salon et des trois fiches, l'hôte lance `start` localement. Pour remplacer le banc d'essai de `CoopSession`, envelopper la commande gameplay JSON dans un message de jeu, en conservant sa révision, puis appeler `GameplayGateway.apply_command(slot, command)` avec le siège authentifié (l'acteur peut être omis ; s'il est fourni, il doit correspondre). La passerelle refuse `start` à cette frontière. Pour chaque pair, envoyer `gateway.snapshot(slot)` comme charge utile de `state_snapshot` et passer chaque événement autoritaire par `gateway.event_view(event, slot)` ; ignorer les dictionnaires vides. Utiliser le siège `-1` pour une place en attente de reprise, et ne passer `see_all = true` que pour le solo local. Les vues ont le schéma gameplay (`party`, `leader`, `mode`, `context`), pas celui du banc d'essai ; le salon conserve ses propres sièges, délais et contrôleurs. Le câblage dans `game/net/` et la traduction des anciens messages factices ne sont pas effectués ici.
+- Au Murmure de la cuve, les témoins reçoivent la cible et `isolated`, mais ni le texte lié à l'Ancrage, ni le menu privé, ni le jet. Les conséquences visibles (l'appel cesse ou la cible est charmée) restent communes. Le filtrage vaut aussi pour `last_roll` et `last_event`, même après la sortie du mode.
 - Toute mort passe par `_defeat`. L'état `defeat` bloque toute continuation à deux. La restauration remet les positions, fiches et marqueurs au dernier camp, sans rembobiner la révision ni le générateur de dés. Avant la première visite, un point de retour initial au feu évite un état insoluble.
 
 ## Ajouter du contenu
