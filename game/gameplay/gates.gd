@@ -297,7 +297,7 @@ func _render_map() -> void:
 	for direction: String in Session.DELTAS:
 		_action(directions[direction], "move", leader, {"option": direction})
 	for id: String in nearby:
-		_action(nearby[id], "interact", leader, {"option": id})
+		if id != "table": _action(nearby[id], "interact", leader, {"option": id})
 		match id:
 			"winch":
 				_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
@@ -309,6 +309,8 @@ func _render_map() -> void:
 			"bridge":
 				_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
 			"table":
+				_heading(nearby[id])
+				if _state.flags.has("implant_used"): continue
 				for hero: Dictionary in _state.party:
 					for skill: String in ["medicine", "technology"]:
 						_action(hero.name + " : poser le Bras armé (" + _data.characters.skills[skill].name + ")", "interact", hero.slot, {"option": id, "method": skill})

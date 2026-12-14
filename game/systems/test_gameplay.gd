@@ -23,6 +23,7 @@ func _run() -> void:
 	_dialogue_vat()
 	_special()
 	_combat()
+	_implant_requires_explicit_choice()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -230,3 +231,15 @@ func _combat() -> void:
 		_send(mortality, "combat", actor, {"option":"guard"})
 	_expect(mortality.snapshot().mode == "defeat", "combat also uses shared defeat")
 	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "roll" and event.label == "death"), "death saving throws visible")
+
+func _implant_requires_explicit_choice() -> void:
+	var session: Session = _new(4)
+	session._place("guardroom")
+	session._state.positions[0] = [2, 6]
+	var before: Dictionary = session.snapshot()
+	_expect(not _send(session, "interact", 0, {"option": "table"}), "the table requires an explicit technique")
+	_expect(not _send(session, "interact", 0, {"option": "table", "method": "unknown"}), "the table rejects an unknown technique")
+	_expect(session.snapshot() == before, "an unspecified operation does not consume the implant or roll")
+	_expect(_send(session, "interact", 0, {"option": "table", "method": "technology"}), "explicit operation still rolls")
+	_expect(session.snapshot().party[0].humanism_max == 85 and session.snapshot().flags.has("implant_used"),
+		"successful explicit operation installs the implant")

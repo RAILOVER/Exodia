@@ -312,10 +312,10 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			else:
 				_stories.open_vat(actor, "inside")
 		"table":
+			if method not in ["medicine", "technology"]: return false
 			var implant: Dictionary = _data.characters.implants.armed_arm
 			if _state.flags.has("implant_used"): return false
-			var skill: String = "medicine" if method == "medicine" else "technology"
-			if _check(actor, skill, implant.dc, "implant").success:
+			if _check(actor, method, implant.dc, "implant").success:
 				hero.implants[implant.slot] = "armed_arm"
 				hero.chrome += int(implant.cost)
 				hero.injuries.erase(implant.slot)
