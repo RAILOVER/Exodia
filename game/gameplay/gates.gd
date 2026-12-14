@@ -81,7 +81,7 @@ func _render(snapshot: Dictionary) -> void:
 		return
 	_view.add_theme_font_size_override("font_size", 15)
 	_view.remove_theme_font_override("font")
-	_title.text = "Les Portes — " + _data.gates[_state.map].name
+	_title.text = _data.gates[_state.map].name
 	match _state.mode:
 		"map": _render_map()
 		"combat": _render_combat()
@@ -285,6 +285,10 @@ func _render_map() -> void:
 	var nearby: Dictionary = {}
 	for event: Dictionary in map.events:
 		var id: String = event.id
+		if event.has("requires_flag") and not _state.flags.has(event.requires_flag): continue
+		if event.has("enemy") and _state.flags.has(event.enemy + "_done"): continue
+		if event.has("encounter") and _state.flags.has(event.encounter + "_done"): continue
+		if event.has("dialogue") and _state.flags.has(event.dialogue + "_done"): continue
 		if (id == "sentinel" and _state.flags.has("sentinel_done")) or (id == "lost_beauty" and _state.flags.has("lost_beauty_done")): continue
 		rows[int(event.y)][int(event.x)] = event.glyph
 		if absi(int(position[0]) - int(event.x)) + absi(int(position[1]) - int(event.y)) <= int(event.range):
@@ -402,6 +406,9 @@ func _render_story() -> void:
 		_heading(hero.name)
 		for row: Dictionary in options:
 			var allowed: bool = (not row.has("class_id") or row.class_id == hero.class_id) and (not row.has("min_humanism") or hero.humanism >= row.min_humanism) and (not row.has("max_humanism") or hero.humanism <= row.max_humanism) and (not row.has("requires_flag") or _state.flags.has(row.requires_flag))
+			if row.has("min_chrome") and hero.chrome < row.min_chrome and not hero.implants.values().has("auxiliary_cortex"): continue
+			if row.has("requires_track") and c.get("unlocked_track") != row.requires_track: continue
+			if c.has("unlocked_track") and not row.has("requires_track") and row.get("outcome") != "leave": continue
 			if not allowed: continue
 			if not special and c.options_used.has(row.id): continue
 			if special and ((row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue

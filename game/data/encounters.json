@@ -1,5 +1,181 @@
 {
+  "tollkeeper": {
+    "name": "Le Péager",
+    "target": [
+      "most_chrome",
+      "least_addressed",
+      "random"
+    ],
+    "prompt": "« Bonjour. Veuillez présenter votre laissez-passer. »",
+    "interpose_dc": 12,
+    "fight_enemy": "tollkeeper",
+    "terrain": "upper_city",
+    "tracks": {
+      "compliance": {
+        "name": "Conformité",
+        "length": 2,
+        "outcome": "implant"
+      },
+      "authorization": {
+        "name": "Autorisation",
+        "length": 2,
+        "outcome": "spared"
+      },
+      "failure": {
+        "name": "Panne",
+        "length": 3,
+        "outcome": "force_door"
+      },
+      "alarm": {
+        "name": "Alarme",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "implant": "glass_eyes",
+    "spared_text": "« Autorisation accordée. » La porte s’ouvre.",
+    "implant_text": "La machine pose des yeux de verre. La porte s’ouvre.",
+    "force_text": "La machine s’éteint. On peut maintenant forcer la porte.",
+    "verbs": [
+      {
+        "id": "answer",
+        "label": "Répondre aux questions",
+        "skill": "persuasion",
+        "dc": 10,
+        "engage": true,
+        "on_success": {
+          "compliance": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "submit",
+        "label": "Accepter l’examen : risque de greffe",
+        "engaged_only": true,
+        "on_success": {
+          "compliance": 1
+        }
+      },
+      {
+        "id": "forge",
+        "label": "Présenter un faux laissez-passer",
+        "skill": "deception",
+        "dc": 14,
+        "on_success": {
+          "authorization": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "fabricate",
+        "label": "Fabriquer un laissez-passer",
+        "skill": "technology",
+        "dc": 13,
+        "cost": {
+          "scrap": 1
+        },
+        "on_success": {
+          "authorization": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "machine",
+        "label": "[Machine] Parler sa langue",
+        "min_chrome": 40,
+        "on_success": {
+          "authorization": 2
+        }
+      },
+      {
+        "id": "rules",
+        "label": "Citer le règlement",
+        "skill": "history",
+        "dc": 13,
+        "on_success": {
+          "authorization": 1
+        }
+      },
+      {
+        "id": "unplug",
+        "label": "Débrancher",
+        "skill": "technology",
+        "dc": 13,
+        "on_success": {
+          "failure": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "pick",
+        "label": "Défaire le verrou",
+        "skill": "sleight",
+        "dc": 15,
+        "on_success": {
+          "failure": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "scrap",
+        "label": "Lui donner de la ferraille",
+        "cost": {
+          "scrap": 1
+        },
+        "on_success": {
+          "failure": 1
+        }
+      },
+      {
+        "id": "force",
+        "label": "Forcer la porte hors tension",
+        "requires_track": "failure",
+        "skill": "athletics",
+        "dc": 12,
+        "outcome_on_success": "spared"
+      },
+      {
+        "id": "leave",
+        "label": "Reculer",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "table",
+        "initial": true,
+        "text": "Une table d’opération est repliée dans le socle.",
+        "names_track": "compliance"
+      },
+      {
+        "id": "wires",
+        "skill": "technology",
+        "dc": 12,
+        "text": "« Mise en conformité » signifie greffe.",
+        "names_track": "failure"
+      },
+      {
+        "id": "eyes",
+        "skill": "investigation",
+        "dc": 12,
+        "text": "Les corps ont tous les mêmes yeux de verre.",
+        "names_track": "authorization"
+      }
+    ]
+  },
   "lost_beauty": {
+    "spared_text": "Elle prend la nourriture et s’efface dans le noir.",
+    "spared_effects": {"humanism": 5, "resolve": 1},
     "name": "La Belle égarée",
     "target": [
       "highest:cha",

@@ -364,7 +364,15 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			_emit("terrain", {"text": "Vous préparez le décor avant le combat."})
 		_:
 			var event: Dictionary = _nearby_definition(id)
-			if event.has("dialogue") and not _state.flags.has(event.dialogue + "_done"):
+			if event.has("requires_flag") and not _state.flags.has(event.requires_flag): return false
+			if event.has("destination"):
+				_place(event.destination)
+			elif event.has("fragment"):
+				_state.flags[event.fragment] = true
+				_emit("clue", {"id": event.fragment, "text": event.text})
+			elif event.has("text"):
+				_emit("line", {"text": event.text})
+			elif event.has("dialogue") and not _state.flags.has(event.dialogue + "_done"):
 				_stories.open_dialogue(event.dialogue)
 			elif event.has("enemy") and not _state.flags.has(event.enemy + "_done"):
 				_combat.open(event.enemy, event.get("terrain", "esplanade"), false, event.enemy + "_done")
@@ -522,6 +530,7 @@ func _available(option: Dictionary, actor: int) -> bool:
 	return (not option.has("class_id") or option.class_id == hero.class_id) \
 		and (not option.has("min_humanism") or hero.humanism >= option.min_humanism) \
 		and (not option.has("max_humanism") or hero.humanism <= option.max_humanism) \
+		and (not option.has("min_chrome") or hero.chrome >= option.min_chrome or hero.implants.values().has("auxiliary_cortex")) \
 		and (not option.has("requires_flag") or _state.flags.has(option.requires_flag)) \
 		and _afford(actor, option.get("cost", {}))
 

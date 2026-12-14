@@ -522,6 +522,11 @@
     }
   },
   "implants": {
+    "glass_eyes": {
+      "name": "Yeux de verre",
+      "slot": "eyes",
+      "cost": 13
+    },
     "armed_arm": {
       "name": "Bras armé",
       "slot": "right_arm",
