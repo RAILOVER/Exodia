@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Session = preload("res://systems/session.gd")
+const Dice = preload("res://systems/dice.gd")
 
 var _checks := 0
 var _failures := 0
@@ -38,6 +39,8 @@ func _run() -> void:
 	_spared_and_fight()
 	_sentinel_combat()
 	await _lost_beauty_trap()
+	await _upper_city_audio()
+	await _tollkeeper_outcomes()
 	_check_observed_events()
 	_director.shutdown()
 	await create_timer(0.2).timeout
@@ -417,6 +420,165 @@ func _lost_beauty_trap() -> void:
 	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "restored"),
 		"restore event is emitted after the sequence")
 
+func _upper_city_audio() -> void:
+	var session: Session = _new_session(914)
+	session._place("guardroom")
+	session._state.positions[0] = [5, 2]
+	session._state.flags.vat_done = true
+	_director.unbind_session()
+	_director.bind_session(session)
+	_director.on_state(session.snapshot())
+	_director.played_cues.clear()
+	_expect(_send(session, "interact", 0, {"option": "upper_city_gate"}),
+		"open the passage from the guardroom to the upper city")
+	_expect(session.snapshot().map == "upper_city", "arrive in the upper city")
+	await create_timer(1.8).timeout
+	_expect(_contains_in_order(_director.played_cues,
+		["door_exit_castle", "climb_stairs", "climb_stairs", "climb_stairs"]),
+		"the climb_upper_city transition sequence plays: " + str(_director.played_cues))
+	_expect(_send(session, "move", 0, {"option": "north"}), "walk in the upper city")
+	_expect(_director.played_cues.has("step_upper_city"), "upper-city footsteps play")
+	var music: Array = _director.lookup("music", session.snapshot())
+	var ambience: Array = _director.lookup("ambience", session.snapshot())
+	_expect(bool(music[0]) and music[1] == "music_explore_city"
+		and _director.played_cues.has("music_explore_city"), "upper-city exploration music is selected")
+	_expect(bool(ambience[0]) and ambience[1] == "amb_upper_city"
+		and _director.played_cues.has("amb_upper_city"), "upper-city ambience is selected")
+
+	var save_directory := "user://test-audio-save-failure-%d" % OS.get_process_id()
+	var save_directory_access := DirAccess.open("user://")
+	var mkdir_error: int = save_directory_access.make_dir_recursive(save_directory) \
+		if save_directory_access != null else ERR_CANT_OPEN
+	_expect(mkdir_error == OK, "create the unwritable save target directory")
+	if mkdir_error == OK:
+		session._save_path = save_directory
+		session._state.positions[0] = [8, 13]
+		var camp_event_start := _events.size()
+		_expect(_send(session, "interact", 0, {"option": "camp"}), "camp at the arcades fire")
+		var camp_events: Array = _events.slice(camp_event_start)
+		_expect(camp_events.any(func(event: Dictionary) -> bool: return event.type == "checkpoint"),
+			"camp emits checkpoint")
+		_expect(camp_events.any(func(event: Dictionary) -> bool: return event.type == "save_failed"),
+			"an unwritable camp save emits save_failed")
+		var temporary_save := ProjectSettings.globalize_path(save_directory + ".tmp")
+		if FileAccess.file_exists(save_directory + ".tmp"):
+			DirAccess.remove_absolute(temporary_save)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_directory))
+	session._save_path = ""
+	var leader_event_start := _events.size()
+	_expect(_send(session, "transfer_leader", 1), "transfer leadership to another envoy")
+	_expect(_events.slice(leader_event_start).any(
+		func(event: Dictionary) -> bool: return event.type == "leader_changed")
+		and _director.played_cues.has("leader_changed"), "leader_changed plays its cue")
+
+	for row: Array in [["patrol", [4, 10], "clockwork_patrol"], ["enforcer", [16, 8], "obedient_enforcer"]]:
+		session._state.positions[1] = row[1]
+		var combat_event_start := _events.size()
+		_expect(_send(session, "interact", 1, {"option": row[0]}), "start the " + str(row[2]) + " combat")
+		var state: Dictionary = session.snapshot()
+		_expect(state.mode == "combat" and state.context.id == row[2],
+			"combat starts with " + str(row[2]))
+		if state.mode != "combat" or state.context.id != row[2]:
+			break
+		session._state.context.foe.hp = 1
+		var actor: int = int(state.context.order[int(state.context.index)])
+		session._state.party[actor].rank = "front"
+		session._dice = Dice.new(_seed_for_d20(20))
+		var attack_accepted := _send(session, "combat", actor, {"option": "attack", "target": "torso"})
+		_expect(attack_accepted,
+			"win the " + str(row[2]) + " combat through Session dispatch (turn=%d actor=%d weapon=%s rank=%s can_strike=%s)" % [
+				int(state.context.order[int(state.context.index)]), actor, str(state.party[actor].weapon),
+				str(state.party[actor].rank), str(session._combat.can_strike(actor))])
+		_expect(session.snapshot().mode == "map", "end the " + str(row[2]) + " combat")
+		var combat_events: Array = _events.slice(combat_event_start)
+		_expect(combat_events.any(func(event: Dictionary) -> bool:
+			return event.type == "combat_started" and event.get("id") == row[2]),
+			"combat_started observed for " + str(row[2]))
+		_expect(combat_events.any(func(event: Dictionary) -> bool: return event.type == "combat_ended"),
+			"combat_ended observed for " + str(row[2]))
+		if session.snapshot().mode != "map":
+			break
+
+func _tollkeeper_outcomes() -> void:
+	var implant: Session = _open_tollkeeper(241)
+	var implant_event_start := _events.size()
+	implant._dice = Dice.new(_seed_for_d20(20))
+	_expect(_send(implant, "choose", 0, {"option": "answer"})
+		and implant.snapshot().context.tracks.compliance == 1, "raise Péager compliance")
+	implant._dice = Dice.new(_seed_for_d20(20))
+	_expect(_send(implant, "choose", 0, {"option": "submit"}), "accept the Péager implant")
+	_expect(_events.slice(implant_event_start).any(
+		func(event: Dictionary) -> bool: return event.type == "implant_forced"),
+		"implant_forced starts the graft sequence")
+	await create_timer(2.8).timeout
+	_expect(_contains_in_order(_director.played_cues,
+		["tollkeeper_beep", "graft_zap", "graft_cut", "injury", "graft_glass", "tollkeeper_authorized"]),
+		"the graft sequence cues play in order: " + str(_director.played_cues))
+
+	var authorized: Session = _open_tollkeeper(242)
+	var authorized_event_start := _events.size()
+	authorized._dice = Dice.new(_seed_for_d20(20))
+	_expect(_send(authorized, "choose", 0, {"option": "forge"})
+		and authorized.snapshot().context.tracks.authorization == 1
+		and _director.played_cues.has("tollkeeper_authorized"),
+		"the authorization track plays its cue when it increases")
+	authorized._dice = Dice.new(_seed_for_d20(20))
+	_expect(_send(authorized, "choose", 0, {"option": "rules"}), "present the Péager's authorization")
+	_expect(_events.slice(authorized_event_start).any(
+		func(event: Dictionary) -> bool: return event.type == "special_spared" and event.get("id") == "tollkeeper"),
+		"authorization resolves with special_spared")
+
+	var failed: Session = _open_tollkeeper(243)
+	var failure_event_start := _events.size()
+	for index in range(3):
+		failed._dice = Dice.new(_seed_for_d20(20))
+		_expect(_send(failed, "choose", 0, {"option": "unplug"}), "advance the Péager failure track")
+	_expect(failed.snapshot().mode == "special" and failed.snapshot().context.unlocked_track == "failure"
+		and _director.played_cues.has("tollkeeper_failure"), "the failure track cue plays and unlocks force_door")
+	_expect(_events.slice(failure_event_start).any(func(event: Dictionary) -> bool:
+		return event.type == "clue" and str(event.get("text", "")).contains("La machine s’éteint")),
+		"the force_door outcome emits its clue")
+
+	var alarm: Session = _open_tollkeeper(244)
+	var alarm_event_start := _events.size()
+	alarm._dice = Dice.new(_seed_for_d20(1))
+	_expect(_send(alarm, "choose", 0, {"option": "answer"})
+		and alarm.snapshot().context.tracks.alarm == 1
+		and _director.played_cues.has("tollkeeper_alarm")
+		and _director.played_cues.has("tollkeeper_error"), "the alarm track plays its cues")
+	alarm._dice = Dice.new(_seed_for_d20(1))
+	_expect(_send(alarm, "choose", 0, {"option": "forge"}), "trigger the Péager alarm")
+	var alarm_state: Dictionary = alarm.snapshot()
+	_expect(alarm_state.mode == "combat" and alarm_state.context.id == "tollkeeper",
+		"the alarm starts tollkeeper combat")
+	var boss_music: Array = _director.lookup("music", alarm_state)
+	_expect(bool(boss_music[0]) and boss_music[1] == "music_combat_boss",
+		"tollkeeper combat selects boss music")
+	_expect(_events.slice(alarm_event_start).any(func(event: Dictionary) -> bool:
+		return event.type == "combat_started" and event.get("id") == "tollkeeper"),
+		"combat_started observed for the tollkeeper")
+
+func _open_tollkeeper(seed_value: int) -> Session:
+	var session: Session = _new_session(seed_value)
+	session._place("upper_city")
+	session._state.positions[0] = [10, 3]
+	_director.unbind_session()
+	_director.bind_session(session)
+	_director.on_state(session.snapshot())
+	_director.played_cues.clear()
+	_expect(_send(session, "interact", 0, {"option": "inner_checkpoint"}), "open the Péager encounter")
+	_expect(session.snapshot().mode == "special" and session.snapshot().context.id == "tollkeeper",
+		"enter special:tollkeeper")
+	_expect(_director.played_cues.has("tollkeeper_greet")
+		and _director.played_cues.has("tollkeeper_beep"), "enter cue plays for special:tollkeeper")
+	return session
+
+func _seed_for_d20(face: int) -> int:
+	for seed_value in range(1000):
+		if Dice.new(seed_value).die(20) == face:
+			return seed_value
+	return -1
+
 func _contains_subsequence(actual: Array[String], expected: Array[String]) -> bool:
 	for start in range(actual.size() - expected.size() + 1):
 		var matches := true
@@ -426,6 +588,15 @@ func _contains_subsequence(actual: Array[String], expected: Array[String]) -> bo
 				break
 		if matches:
 			return true
+	return false
+
+func _contains_in_order(actual: Array[String], expected: Array[String]) -> bool:
+	var next := 0
+	for cue: String in actual:
+		if cue == expected[next]:
+			next += 1
+			if next == expected.size():
+				return true
 	return false
 
 func _check_observed_events() -> void:
@@ -439,6 +610,7 @@ func _check_observed_events() -> void:
 		"party_defeated", "restored", "vat_phase", "vat_round", "vat_vision",
 		"vat_exited", "humanism_tier", "gesture",
 		"zone_broken", "combat_fled", "special_spared",
+		"implant_forced", "save_failed", "leader_changed",
 	]
 	for event_type: String in required_types:
 		_expect(_events.any(func(event: Dictionary) -> bool: return event.type == event_type),
