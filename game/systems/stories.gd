@@ -203,6 +203,9 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 	var target: int = context.actor
 	var hero: Dictionary = _session._state.party[target]
 	var key: String = str(actor)
+	var active: int = 0
+	for member: Dictionary in _session._state.party:
+		if member.hp > 0: active += 1
 	match context.phase:
 		"call":
 			if actor != target or option != "resist": return false
@@ -228,7 +231,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 					return true
 			elif actor == target or option != "wait": return false
 			context.turn_used[key] = true
-			if context.turn_used.size() == 3:
+			if context.turn_used.size() == active:
 				context.turn_used.clear()
 				context.round += 1
 				if context.round > 2: open_vat(target, "inside")
@@ -278,7 +281,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 					"wait": pass
 					_: return false
 			context.turn_used[key] = true
-			if context.turn_used.size() == 3:
+			if context.turn_used.size() == active:
 				context.turn_used.clear()
 				context.round += 1
 				context.sleep += 1

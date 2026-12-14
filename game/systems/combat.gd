@@ -13,6 +13,8 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	var def: Dictionary = _session._data.enemies[id]
 	var party: Array = _session._state.party
 	var foe: Dictionary = {"hp": int(def.hp), "rank": def.rank, "zones": {}, "stun": false}
+	for hero: Dictionary in party:
+		hero.carried = false
 	for zone: String in def.zones: foe.zones[zone] = int(def.zones[zone].hp)
 	var initiatives: Array[Dictionary] = []
 	for slot in range(4):
@@ -161,6 +163,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			_session._emit("terrain", {"surface": option})
 		"flee":
 			if _session._check(actor, "acrobatics", 12, "flee", int(hero.lineage == "smallfolk")).success:
+				_session._carry_fleeing_party(actor)
 				_session._emit("combat_fled", {"id": c.id})
 				_session._to_map()
 				if c.id == "sentinel":

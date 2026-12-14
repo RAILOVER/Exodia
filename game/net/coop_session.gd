@@ -270,7 +270,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 			for offset: int in range(1, NetProtocol.MAX_PLAYERS):
 				var successor: int = (slot + offset) % NetProtocol.MAX_PLAYERS
 				var seat: Dictionary = _seats[successor]
-				if int(seat["peer"]) != 0 and not seat["pending"] and not snapshot["party"][successor]["dead"]:
+				if int(seat["peer"]) != 0 and not seat["pending"]:
 					if _dispatch_trusted({"type": "transfer_leader", "actor": successor, "revision": snapshot["revision"]}):
 						return
 		_publish_local_gameplay([])
