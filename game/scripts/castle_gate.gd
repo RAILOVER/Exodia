@@ -96,6 +96,8 @@ func _place_wall(model: String, at: Vector3, yaw_degrees: float, solid: bool) ->
 func _place_torch(at: Vector3, yaw_degrees: float, casts_shadow: bool) -> void:
 	var torch := _place("torch_mounted", at, yaw_degrees)
 	torch.set_script(TORCH_SCRIPT)
+	# The script is attached after the node entered the tree: enable _process by hand.
+	torch.set_process(true)
 	torch.casts_shadow = casts_shadow
 	torch.build()
 

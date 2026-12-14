@@ -7,6 +7,7 @@ const THIRD_PERSON_DISTANCE := 4.6
 const THIRD_PERSON_HEIGHT := 3.1
 const THIRD_PERSON_PITCH := -22.0
 const CAMERA_MARGIN := 0.3
+const HEAD_HEIGHT := 1.6
 const ISO_PITCH := -35.264
 const ISO_YAW := 45.0
 const ISO_DISTANCE := 16.0
@@ -58,7 +59,11 @@ func _process(delta: float) -> void:
 	if mode == Mode.THIRD_PERSON:
 		_yaw -= turn * ROTATE_SPEED * delta
 		# Drift back behind the leader while they walk, so we keep seeing their back.
-		if target.velocity.length() > 0.5 and absf(turn) < 0.01:
+		# Only when walking away from the camera: strafing must not steer the view.
+		var forward := -Vector3(sin(_yaw), 0.0, cos(_yaw))
+		var walking_forward: bool = target.velocity.length() > 0.5 \
+				and target.velocity.normalized().dot(forward) > 0.7
+		if walking_forward and absf(turn) < 0.01:
 			_yaw = lerp_angle(_yaw, target.facing_yaw() + PI, REALIGN_SPEED * delta)
 	else:
 		_yaw -= turn * ROTATE_SPEED * delta
@@ -77,18 +82,18 @@ func _update_camera(weight: float) -> void:
 		_camera.look_at(global_position + Vector3.UP, Vector3.UP)
 	else:
 		var offset := back * THIRD_PERSON_DISTANCE + Vector3.UP * THIRD_PERSON_HEIGHT
-		_camera.position = offset * _free_fraction(offset)
+		_camera.global_position = _clear_position(global_position + offset)
 		_camera.rotation = Vector3(deg_to_rad(THIRD_PERSON_PITCH), _yaw, 0.0)
 
 
-## Returns how far along `offset` the camera can sit before hitting a wall (0..1).
-func _free_fraction(offset: Vector3) -> float:
-	var head := global_position + Vector3.UP * 1.6
-	var query := PhysicsRayQueryParameters3D.create(head, global_position + offset)
+## Pulls `wanted` back toward the leader's head until no wall is in between.
+func _clear_position(wanted: Vector3) -> Vector3:
+	var head := global_position + Vector3.UP * HEAD_HEIGHT
+	var query := PhysicsRayQueryParameters3D.create(head, wanted)
 	if target is CollisionObject3D:
 		query.exclude = [target.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return 1.0
-	var free_length: float = head.distance_to(hit.position) - CAMERA_MARGIN
-	return clampf(free_length / head.distance_to(global_position + offset), 0.25, 1.0)
+		return wanted
+	var free_length: float = maxf(head.distance_to(hit.position) - CAMERA_MARGIN, 0.0)
+	return head + head.direction_to(wanted) * free_length
