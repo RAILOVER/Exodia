@@ -88,7 +88,9 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 			items[item] = int(items.get(item, 0)) + int(pack[item])
 	var hero := {
 		"slot": slot, "name": hero_name.strip_edges(), "lineage": lineage, "background": background,
-		"class_id": class_id, "feat": feat, "anchor": anchor, "bond": int(bond), "temperament": temperament,
+		"class_id": class_id, "feat": feat, "feats": [feat], "level": 1, "advancements": [],
+		"dex_cap": int(kit.get("dex_cap", 10)), "anchor": anchor, "bond": int(bond), "temperament": temperament,
+		"states": {}, "technique_uses": {}, "spent_slots": [0, 0, 0],
 		"rank": rank, "appearance": look, "abilities": scores, "skills": known, "saves": job.saves.duplicate(),
 		"weapon": kit.weapon, "secondary": kit.get("secondary", ""), "shield": kit.get("shield", false),
 		"ac": int(kit.armor) + mini(modifier(scores.dex), int(kit.get("dex_cap", 10))) + (2 if kit.get("shield", false) else 0),
@@ -100,11 +102,28 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 	hero.ac += dual_wield_armor(hero, data.weapons)
 	return hero
 
+static func has_feat(hero: Dictionary, feat: String) -> bool:
+	if feat == "flesh_first" and not hero.get("implants", {}).is_empty(): return false
+	return hero.feat == feat or feat in hero.get("feats", [])
+
+static func proficiency(hero: Dictionary) -> int:
+	return 2 + int(hero.get("level", 1) >= 5) + int(hero.get("level", 1) >= 9)
+
+static func technique_limit(hero: Dictionary, rule: Dictionary) -> int:
+	match rule.get("limit", 0):
+		"proficiency": return proficiency(hero)
+		"kit": return maxi(0, 3 + modifier(hero.abilities.wis))
+		var limit: return int(limit)
+
+static func hp_gain(hero: Dictionary, job: Dictionary) -> int:
+	return maxi(1, ceili((int(job.hit_die) + 1) / 2.0) + modifier(hero.abilities.con)
+		+ int(hero.lineage == "dwarf") + 2 * int(has_feat(hero, "tough")))
+
 static func dual_wield_armor(hero: Dictionary, weapons: Dictionary) -> int:
-	if hero.feat != "dual_wielder" or hero.injuries.get("right_arm") == "lost" or hero.injuries.get("left_arm") == "lost":
+	if not has_feat(hero, "dual_wielder") or hero.injuries.get("right_arm") == "lost" or hero.injuries.get("left_arm") == "lost":
 		return 0
 	return int(weapons.has(hero.weapon) and weapons.has(hero.secondary)
 		and not weapons[hero.weapon].get("two_handed", false) and not weapons[hero.secondary].get("two_handed", false))
 
 static func skill_bonus(hero: Dictionary, skill: String, data: Dictionary) -> int:
-	return modifier(hero.abilities[data.skills[skill].ability]) + (2 if skill in hero.skills else 0)
+	return modifier(hero.abilities[data.skills[skill].ability]) + (proficiency(hero) if skill in hero.skills else 0)

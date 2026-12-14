@@ -1,4 +1,47 @@
 {
+  "progression": {
+    "xp_thresholds": [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000],
+    "advancements": [4, 8],
+    "rewards": {"combat": 100, "dialogue": 50, "discovery": 50, "encounter": 100},
+    "paths": {
+      "sworn_blade": {"breaker": "Briseur", "bulwark": "Rempart"},
+      "berserker": {"flayed": "Écorché", "scourge": "Fléau"},
+      "shade": {"assassin": "Assassin", "climber": "Monte-en-l’air"},
+      "huntsman": {"monster_tracker": "Traqueur de monstres", "houndmaster": "Maître-chien"},
+      "confessor": {"mercy": "Miséricorde", "inquisition": "Inquisition"},
+      "occultist": {"hemomancer": "Hémomancien", "machine_speaker": "Parle-machine"},
+      "mechanist": {"artillerist": "Artilleur", "grafter": "Greffeur"},
+      "surgeon": {"watcher": "Veilleur", "vivisector": "Vivisecteur"}
+    }
+  },
+  "techniques": {
+    "sacred_flame": {"name":"Flamme sacrée","class_id":"confessor","rank":0,"stat":"wis","die":8,"save":"dex"},
+    "cure_wounds": {"name":"Soin des plaies","class_id":"confessor","rank":1,"stat":"wis","die":8,"effect":"heal","contact":true},
+    "healing_word": {"name":"Parole de réconfort","class_id":"confessor","rank":1,"stat":"wis","die":4,"effect":"heal","bonus":true},
+    "lesser_restoration": {"name":"Restauration partielle","class_id":"confessor","rank":2,"stat":"wis","effect":"restore"},
+    "fire_bolt": {"name":"Trait de feu","class_id":"occultist","rank":0,"stat":"int","die":10,"hit":true,"ignite":true},
+    "shocking_grasp": {"name":"Poigne électrique","class_id":"occultist","rank":0,"stat":"int","die":8,"hit":true,"contact":true},
+    "shards": {"name":"Échardes","class_id":"occultist","rank":1,"stat":"int","die":4,"dice":3,"damage_bonus":3},
+    "oil_slick": {"name":"Nappe d’huile","class_id":"occultist","rank":1,"stat":"int","oil":true,"save":"dex","status":"prone","rounds":1},
+    "shockwave": {"name":"Onde de choc","class_id":"occultist","rank":1,"stat":"int","die":8,"dice":2,"save":"con","half":true,"push":true,"front":true},
+    "shatter": {"name":"Fracassement","class_id":"occultist","rank":2,"stat":"int","die":8,"dice":3,"save":"con","half":true},
+    "misty_step": {"name":"Pas brumeux","class_id":"occultist","rank":2,"stat":"int","effect":"step","bonus":true},
+    "smoke_bomb": {"name":"Fumigène","gadget":true,"status":"blinded","rounds":3},
+    "oil_bomb": {"name":"Bombe à huile","gadget":true,"oil":true},
+    "fire_vial": {"name":"Fiole incendiaire","gadget":true,"die":6,"ignite":true},
+    "voltaic_cell": {"name":"Pile voltaïque","gadget":true,"die":8,"electric":true},
+    "flare": {"name":"Fusée éclairante","gadget":true,"effect":"light"},
+    "jaw_trap": {"name":"Mâchoire","gadget":true,"die":8,"status":"restrained","rounds":3,"save":"dex","dc":13},
+    "second_wind": {"name":"Second souffle","class_id":"sworn_blade","limit":1,"effect":"self_heal","die":10,"bonus":true},
+    "action_surge": {"name":"Sursaut","class_id":"sworn_blade","level":2,"limit":1,"effect":"surge","bonus":true},
+    "rage": {"name":"Rage","class_id":"berserker","limit":2,"effect":"rage","bonus":true},
+    "reckless": {"name":"Témérité","class_id":"berserker","level":2,"effect":"reckless","bonus":true},
+    "quarry": {"name":"Proie","class_id":"huntsman","limit":"proficiency","effect":"mark","bonus":true},
+    "snare": {"name":"Collet","class_id":"huntsman","level":2,"limit":2,"die":8,"status":"restrained","rounds":3,"save":"dex","dc":13},
+    "kit": {"name":"Trousse","class_id":"surgeon","limit":"kit","stat":"wis","die":6,"effect":"heal","contact":true},
+    "stimulant": {"name":"Stimulant","class_id":"surgeon","level":2,"limit":2,"effect":"stimulant","bonus":true}
+  },
+  "rite_slots": [[2,0,0],[3,0,0],[4,2,0],[4,3,0],[4,3,2]],
   "skills": {
     "athletics": {
       "name": "Athlétisme",

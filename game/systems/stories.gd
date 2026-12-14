@@ -118,7 +118,7 @@ func _support(context: Dictionary) -> Dictionary:
 	for slot: String in context.gestures:
 		var kind: String = context.gestures[slot].kind
 		if kind in ["breath", "restraint"]:
-			var sides: int = 6 if kind == "breath" and _session._state.party[int(slot)].feat == "silver_tongue" else 4
+			var sides: int = 6 if kind == "breath" and Characters.has_feat(_session._state.party[int(slot)], "silver_tongue") else 4
 			bonuses["%s P%d" % [kind, int(slot) + 1]] = _session._dice.die(sides) * (-1 if kind == "restraint" else 1)
 	context.gestures.clear()
 	return bonuses
@@ -133,6 +133,7 @@ func _dialogue(option: String, actor: int, context: Dictionary, def: Dictionary)
 		var next: String = row.get("next", "") if success or not row.has("on_fail_next") else row.on_fail_next
 		if next.is_empty():
 			_session._state.flags[context.id + "_done"] = true
+			_session._award_xp("dialogue", context.id, int(def.get("xp", -1)))
 			_session._to_map()
 		elif next != context.node:
 			context.node = next
@@ -200,6 +201,7 @@ func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: boo
 			_session._combat.open(def.fight_enemy, def.get("terrain", "east_trail"), not revealed, context.id + "_done")
 		"spared":
 			_session._state.flags[context.id + "_done"] = true
+			_session._award_xp("encounter", context.id, int(def.get("xp", -1)))
 			_session._effect(actor, def.get("spared_effects", {}))
 			_session._emit("special_spared", {"id": context.id, "text": def.spared_text})
 			_session._to_map()
@@ -208,6 +210,7 @@ func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: boo
 		"implant":
 			_session._install_implant(actor, _session._data.characters.implants[def.implant], def.implant)
 			_session._state.flags[context.id + "_done"] = true
+			_session._award_xp("encounter", context.id, int(def.get("xp", -1)))
 			_session._emit("implant_forced", {"actor": actor, "implant": def.implant, "text": def.implant_text})
 			_session._to_map()
 		"leave":
@@ -260,7 +263,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 				if option not in ["wake", "stay"]: return false
 				if option == "wake":
 					var bonuses: Dictionary = {"sagesse": Characters.modifier(hero.abilities.wis),
-						"maîtrise": 2 if "wis" in hero.saves else 0, "humanisme": int(hero.tier == "whole")}
+						"maîtrise": Characters.proficiency(hero) if "wis" in hero.saves else 0, "humanisme": int(hero.tier == "whole")}
 					if _session._roll(actor, int(def.wake_dc) + int(def.wake_increment) * int(context.wake_failures),
 							bonuses, "wake", int(context.advantage)).success:
 						_exit_vat(context, def, "wake")

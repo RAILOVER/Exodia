@@ -380,6 +380,16 @@ func _render_map() -> void:
 				_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"})
 			"camp":
 				_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"})
+				_action("Repos court", "interact", leader, {"option": id, "method": "short_rest"})
+				for member: Dictionary in _state.party:
+					if member.class_id == "mechanist" and member.get("crafts_left", 0) > 0:
+						for technique: String in _data.characters.techniques:
+							var rule: Dictionary = _data.characters.techniques[technique]
+							if rule.get("gadget", false):
+								_action("Fabriquer : " + rule.name, "craft", member.slot, {"option": technique})
+					if member.class_id == "confessor" and not member.get("absolution_used", false):
+						for ally: Dictionary in _state.party:
+							_action("Absolution : " + ally.name, "interact", member.slot, {"option": id, "method": "absolution", "target": ally.slot})
 				for hero: Dictionary in _state.party: _action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"})
 			"bridge":
 				if has_help:
@@ -395,6 +405,17 @@ func _render_map() -> void:
 			if int(hero.items.get(item, 0)) > 0:
 				_action("%s : %s (%d)" % [hero.name, item, hero.items[item]], "use", hero.slot, {"option": item})
 		_action("%s : changer de rang" % hero.name, "rank", hero.slot, {"option": "back" if hero.rank == "front" else "front"})
+		if hero.get("level", 1) >= 3 and not hero.has("path"):
+			var paths: Dictionary = _data.characters.progression.paths[hero.class_id]
+			for path: String in paths:
+				_action(hero.name + " : " + paths[path], "advance", hero.slot, {"option": "path", "value": path})
+		if not hero.get("advancements", []).is_empty():
+			for ability: String in Characters.ABILITIES:
+				if hero.abilities[ability] <= 18:
+					_action(hero.name + " : +2 " + ability.to_upper(), "advance", hero.slot, {"option": "ability", "value": ability})
+			for feat: String in _data.characters.feats:
+				if feat not in hero.feats and (feat != "flesh_first" or hero.implants.is_empty()):
+					_action(hero.name + " : " + _data.characters.feats[feat], "advance", hero.slot, {"option": "feat", "value": feat})
 	if _state.flags.has("vat_done"): _action("Bilan", "summary", leader)
 
 func _input(event: InputEvent) -> void:
@@ -427,18 +448,36 @@ func _render_combat() -> void:
 		if option != "torso" and int(c.foe.zones[option]) == 0: continue
 		var zone: String = "Torse" if option == "torso" else enemy.zones[option].name
 		_action("Attaquer : " + zone, "combat", actor, {"option": "attack", "target": option})
-		if hero.feat == "great_weapon_master" and _data.characters.weapons[hero.weapon].get("two_handed", false):
+		if Characters.has_feat(hero, "great_weapon_master") and _data.characters.weapons[hero.weapon].get("two_handed", false):
 			_action("Attaque puissante : " + zone, "combat", actor, {"option": "attack", "target": option, "power": true})
 		if not hero.secondary.is_empty(): _action("Arme secondaire : " + zone, "combat", actor, {"option": "attack", "target": option, "secondary": true})
 	for option: Array in [["swap", "Changer de rang"], ["guard", "Se protéger"], ["flee", "Fuir"]]:
 		_action(option[1], "combat", actor, {"option": option[0]})
-	if hero.feat == "brawler": _action("Frapper du poing", "combat", actor, {"option": "brawl"})
+	if Characters.has_feat(hero, "brawler"): _action("Frapper du poing", "combat", actor, {"option": "brawl"})
+	for id: String in _data.characters.techniques:
+		var rule: Dictionary = _data.characters.techniques[id]
+		if rule.get("gadget", false):
+			if hero.items.get(id, 0) <= 0: continue
+		elif rule.class_id != hero.class_id or hero.get("level", 1) < int(rule.get("level", 1)):
+			continue
+		var rank: int = int(rule.get("rank", 0))
+		if rank > 0 and int(_data.characters.rite_slots[mini(5, int(hero.level)) - 1][rank - 1]) == 0: continue
+		if rule.get("effect") in ["heal", "restore", "stimulant"]:
+			for ally: Dictionary in _state.party:
+				_action(rule.name + " : " + ally.name, "combat", actor, {"option":"technique", "id":id, "target":ally.slot})
+		else:
+			_action(rule.name, "combat", actor, {"option":"technique", "id":id})
+			if rank > 0 and hero.class_id == "occultist":
+				_action(rule.name + " (Saignée)", "combat", actor, {"option":"technique", "id":id, "blood":true})
+	for status: String in ["prone", "restrained", "burning"]:
+		if hero.get("states", {}).has(status):
+			_action("Se dégager : " + status, "combat", actor, {"option":"recover", "target":status})
 	for member: Dictionary in _state.party:
 		if member.slot == actor or member.rank != hero.rank: continue
 		_action("Bandage : " + member.name, "combat", actor, {"option": "heal", "target": member.slot})
 		var action: String = "aid" if member.hp == 0 else "assist"
 		_action(("Relever : " if action == "aid" else "Aider : ") + member.name, "combat", actor, {"option": action, "target": member.slot})
-		if hero.feat == "field_medic" and member.hp == 0 and member.death_successes < 3 and not c.get("medic_used", false):
+		if Characters.has_feat(hero, "field_medic") and member.hp == 0 and member.death_successes < 3 and not c.get("medic_used", false):
 			_action("Stabiliser : " + member.name, "combat", actor, {"option": "stabilize", "target": member.slot})
 	for row: Dictionary in enemy.get("talk", []):
 		if not c.talked.has(row.id) and (not row.has("class_id") or row.class_id == hero.class_id):

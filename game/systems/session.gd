@@ -140,7 +140,7 @@ func _execute(command: Dictionary, actor: int) -> bool:
 	return false
 
 func _start(leader: int) -> void:
-	_state.merge({"mode": "map", "leader": leader, "flags": {}, "steps": 0,
+	_state.merge({"mode": "map", "leader": leader, "flags": {}, "steps": 0, "xp": 0, "xp_awards": {},
 		"map": "outside", "positions": [], "context": {}, "last_roll": {}, "last_event": {}}, true)
 	_place("outside")
 	_checkpoint = snapshot()
@@ -184,6 +184,18 @@ func _map_command(command: Dictionary, actor: int) -> bool:
 	var option: Variant = command.get("option")
 	var hero: Dictionary = _state.party[actor]
 	match command.type:
+		"advance":
+			return _advance_hero(hero, command)
+		"craft":
+			if not _within("camp") or hero.class_id != "mechanist" or not option is String: return false
+			var technique: Dictionary = _data.characters.techniques.get(option, {})
+			var limit: int = maxi(0, Characters.modifier(hero.abilities.int) + 1)
+			if not technique.get("gadget", false) or hero.get("crafts_left", 0) <= 0 or limit == 0 \
+					or not _pay(actor, {"scrap": 1}): return false
+			hero.crafts_left -= 1
+			_items(actor, {option: 1})
+			_emit("gadget_crafted", {"actor": actor, "id": option})
+			return true
 		"move":
 			if actor != _state.leader or option not in DELTAS:
 				return false
@@ -233,7 +245,7 @@ func _move(delta: Array) -> bool:
 		hero.torch_steps = maxi(0, int(hero.torch_steps) - 1)
 		if int(_state.steps) % 25 == 0:
 			var loss: int = 5
-			if hero.feat == "iron_stomach":
+			if Characters.has_feat(hero, "iron_stomach"):
 				loss = 3 if int(_state.steps) % 100 == 0 else 4
 			hero.satiety = maxi(0, int(hero.satiety) - loss)
 			if hero.satiety == 0:
@@ -255,7 +267,7 @@ func _move(delta: Array) -> bool:
 			_state.flags.bridge_seen = true
 			for hero: Dictionary in _state.party:
 				if hero.hp <= 0: continue
-				if hero.feat == "keen_eye" or 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
+				if Characters.has_feat(hero, "keen_eye") or 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
 					_emit("clue", {"actor": hero.slot, "text": " ! Des pas de métal, de l’autre côté du pont."})
 					break
 		if _state.mode == "map" and _within("sentinel") and not _state.flags.has("sentinel_done") \
@@ -278,6 +290,19 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 	match id:
 		"camp":
 			if method == "anchor" and hero.get("anchor_used", false): return false
+			if method == "absolution":
+				var target: Variant = command.get("target")
+				if hero.class_id != "confessor" or hero.get("absolution_used", false) or not Characters.is_integer(target) or target < 0 or target > 2:
+					return false
+				hero.absolution_used = true
+				_humanism(int(target), maxi(0, _dice.die(8) + Characters.modifier(hero.abilities.wis)))
+				_emit("technique", {"actor": actor, "id": "absolution", "target": int(target)})
+				return true
+			if method == "short_rest":
+				for member: Dictionary in _state.party:
+					for technique: String in ["second_wind", "action_surge", "stimulant"]: member.technique_uses.erase(technique)
+				_emit("short_rest", {"actor": actor})
+				return true
 			for member: Dictionary in _state.party:
 				var downed: bool = member.hp == 0
 				if downed:
@@ -286,12 +311,18 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 					member.death_failures = 0
 					member.death_successes = 0
 				if method == "rest":
+					member.technique_uses.clear()
+					member.spent_slots = [0, 0, 0]
+					member.states.clear()
+					member.absolution_used = false
+					if member.class_id == "mechanist":
+						member.crafts_left = maxi(0, Characters.modifier(member.abilities.int) + 1)
 					var fed: bool = _pay(member.slot, {"ration": 1})
 					member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
 					if fed:
 						member.satiety = mini(100, int(member.satiety) + 40)
-						_humanism(member.slot, 15 if member.feat == "flesh_first" and member.implants.is_empty() else 10)
-					if member.feat == "lucky": member.lucky_uses = 2
+						_humanism(member.slot, 15 if Characters.has_feat(member, "flesh_first") and member.implants.is_empty() else 10)
+					if Characters.has_feat(member, "lucky"): member.lucky_uses = 2
 					member.endured = false
 					member.interposed = false
 					member.anchor_used = false
@@ -381,8 +412,7 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if event.has("destination"):
 				_place(event.destination)
 			elif event.has("fragment"):
-				_state.flags[event.fragment] = true
-				_emit("clue", {"id": event.fragment, "text": event.text})
+				_discover(event.fragment, event.text)
 			elif event.has("text"):
 				_emit("line", {"text": event.text})
 			elif event.has("dialogue") and not _state.flags.has(event.dialogue + "_done"):
@@ -392,6 +422,66 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			elif event.has("encounter") and not _state.flags.has(event.encounter + "_done"):
 				_stories.open_special(event.encounter)
 			else: return false
+	return true
+
+func _discover(id: String, text: String) -> void:
+	_state.flags[id] = true
+	_emit("clue", {"id": id, "text": text})
+	_award_xp("discovery", id)
+
+func _award_xp(kind: String, id: String, amount: int = -1) -> void:
+	var key: String = kind + ":" + id
+	if _state.xp_awards.has(key): return
+	if amount < 0: amount = int(_data.characters.progression.rewards[kind])
+	if amount <= 0: return
+	_state.xp_awards[key] = true
+	_state.xp += amount
+	_emit("xp_gained", {"source": kind, "id": id, "amount": amount, "xp": _state.xp})
+	var rules: Dictionary = _data.characters.progression
+	for hero: Dictionary in _state.party:
+		while hero.level < rules.xp_thresholds.size() and _state.xp >= rules.xp_thresholds[hero.level]:
+			hero.level += 1
+			var gain: int = Characters.hp_gain(hero, _data.characters.classes[hero.class_id])
+			hero.hp_max += gain
+			if hero.hp > 0: hero.hp += gain
+			for milestone: float in rules.advancements:
+				if hero.level == int(milestone): hero.advancements.append(hero.level)
+			_emit("level_up", {"actor": hero.slot, "level": hero.level, "hp_gain": gain})
+
+func _advance_hero(hero: Dictionary, command: Dictionary) -> bool:
+	var choice: Variant = command.get("option")
+	var value: Variant = command.get("value")
+	if choice == "path":
+		if hero.level < 3 or hero.has("path") or not value is String \
+				or not _data.characters.progression.paths[hero.class_id].has(value): return false
+		hero.path = value
+		_emit("advancement_chosen", {"actor": hero.slot, "level": 3, "choice": choice, "value": value})
+		return true
+	if hero.advancements.is_empty(): return false
+	if choice == "ability":
+		if value not in Characters.ABILITIES or hero.abilities[value] > 18: return false
+		if value == "dex":
+			var cap: int = hero.dex_cap
+			hero.ac += mini(cap, Characters.modifier(hero.abilities.dex + 2)) - mini(cap, Characters.modifier(hero.abilities.dex))
+		elif value == "con":
+			hero.hp_max += hero.level
+			hero.hp += hero.level
+		hero.abilities[value] += 2
+	elif choice == "feat":
+		if not value is String or not _data.characters.feats.has(value) or value in hero.feats: return false
+		if value == "flesh_first" and not hero.implants.is_empty(): return false
+		if value == "silver_tongue" and hero.abilities.cha >= 20: return false
+		hero.feats.append(value)
+		match value:
+			"tough":
+				hero.hp_max += 2 * hero.level
+				hero.hp += 2 * hero.level
+			"dual_wielder": hero.ac += Characters.dual_wield_armor(hero, _data.characters.weapons)
+			"silver_tongue": hero.abilities.cha += 1
+			"lucky": hero.lucky_uses = 2
+	else: return false
+	var level: int = hero.advancements.pop_front()
+	_emit("advancement_chosen", {"actor": hero.slot, "level": level, "choice": choice, "value": value})
 	return true
 
 func _enter_guardroom() -> void:
@@ -460,14 +550,14 @@ func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, ex
 	bonuses[skill] = Characters.skill_bonus(hero, skill, _data.characters)
 	if hero.lineage == "marcher" and skill == "persuasion" and _state.context.get("id") == "refugee":
 		edge -= 1
-	if hero.feat == "ancient_reader" and skill in ["history", "technology"] \
+	if Characters.has_feat(hero, "ancient_reader") and skill in ["history", "technology"] \
 			and (label in ["winch", "implant", "cut_cables"] or _state.context.get("id") == "tollkeeper"):
 		bonuses["lecteur des anciens"] = 2
 	return _roll(actor, dc, bonuses, label, edge)
 
 func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 	var hero: Dictionary = _state.party[actor]
-	var bonuses: Dictionary = {stat: Characters.modifier(hero.abilities[stat]), "maîtrise": 2 if stat in hero.saves else 0}
+	var bonuses: Dictionary = {stat: Characters.modifier(hero.abilities[stat]), "maîtrise": Characters.proficiency(hero) if stat in hero.saves else 0}
 	if stat == "wis":
 		var bonded: Dictionary = _state.party[hero.bond]
 		var a: Array = _state.positions[actor]
@@ -479,13 +569,15 @@ func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 	if label in ["charm", "terror"]:
 		edge -= int(hero.humanism < 50)
 		edge += int(hero.lineage == "elf" and label == "charm")
-	if stat == "con" and label in ["injury", "bleeding", "infection"] and hero.feat == "hardy": edge += 1
+	if stat == "con" and label in ["injury", "bleeding", "infection"] and Characters.has_feat(hero, "hardy"): edge += 1
+	if stat == "dex" and hero.states.has("restrained"): edge -= 1
+	if stat == "str" and hero.states.has("rage"): edge += 1
 	return _roll(actor, dc, bonuses, label, edge)
 
 func _install_implant(actor: int, implant: Dictionary, id: String) -> void:
 	var hero: Dictionary = _state.party[actor]
 	hero.implants[implant.slot] = id
-	var discount: int = 2 if hero.feat == "chrome_tolerance" else 0
+	var discount: int = 2 if Characters.has_feat(hero, "chrome_tolerance") else 0
 	hero.chrome += maxi(1, int(implant.cost) - discount)
 	_humanism(actor, 0)
 
@@ -493,7 +585,7 @@ func _humanism(actor: int, delta: int, trauma: bool = false) -> void:
 	var hero: Dictionary = _state.party[actor]
 	if trauma and delta < 0:
 		delta -= int(hero.lineage == "elf")
-		if hero.feat == "iron_will": delta = mini(-1, delta + 2)
+		if Characters.has_feat(hero, "iron_will"): delta = mini(-1, delta + 2)
 	var before: String = hero.tier
 	hero.humanism_max = maxi(0, 100 - int(hero.chrome) - 5 * int(hero.scars))
 	hero.humanism = clampi(int(hero.humanism) + delta, 0, int(hero.humanism_max))
@@ -534,7 +626,9 @@ func _effect(actor: int, effects: Dictionary) -> void:
 	if effects.has("resolve"):
 		var hero: Dictionary = _state.party[actor]
 		hero.resolve = mini(4 if hero.lineage == "human" else 3, int(hero.resolve) + int(effects.resolve))
-	if effects.has("flag"): _state.flags[effects.flag] = true
+	if effects.has("flag"):
+		_state.flags[effects.flag] = true
+		if str(effects.flag).begins_with("LORE_"): _award_xp("discovery", effects.flag)
 	if effects.has("items"): _items(actor, effects.items)
 	if effects.has("text"): _emit("line", {"text": effects.text})
 
@@ -630,6 +724,14 @@ func _load_checkpoint() -> bool:
 				or not hero.get("abilities") is Dictionary or not hero.get("appearance") is Dictionary:
 			return false
 	saved = _restore_integers(saved)
+	saved.merge({"xp": 0, "xp_awards": {}})
+	for hero: Dictionary in saved.party:
+		hero.merge({"level": 1, "feats": [hero.feat], "advancements": [], "dex_cap": 10,
+			"states": {}, "technique_uses": {}, "spent_slots": [0, 0, 0]})
+		for kit: Dictionary in _data.characters.classes[hero.class_id].kits:
+			if kit.weapon == hero.weapon and kit.get("secondary", "") == hero.secondary:
+				hero.dex_cap = int(kit.get("dex_cap", 10))
+				break
 	saved.merge({"revision": _state.revision, "context": {}, "last_roll": {}, "last_event": {}}, true)
 	_checkpoint = saved.duplicate(true)
 	_state = saved

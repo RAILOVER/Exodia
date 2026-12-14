@@ -28,6 +28,8 @@ func _run() -> void:
 	_dice()
 	_creation()
 	_character_catalog()
+	_progression()
+	_techniques()
 	_disk_checkpoint()
 	_offline_lobby_load()
 	_dialogue_vat()
@@ -211,6 +213,78 @@ func _character_catalog() -> void:
 			var hero: Dictionary = Characters.build(draft, 0, data)
 			_expect(not hero.is_empty() and hero.feat == feat and hero.hp_max == classes[id] + 2 + (2 if feat == "tough" else 0)
 				and hero.saves == job.saves and hero.weapon == job.kits[0].weapon, "valid %s / %s" % [id, feat])
+
+func _progression() -> void:
+	var session: Session = _new(4)
+	var hero: Dictionary = session._state.party[0]
+	var starting_hp: int = hero.hp_max
+	session._combat.open("sentinel", "esplanade")
+	session._combat._damage(session._state.context.foe.hp, "torso")
+	_expect(session._state.xp == 100 and hero.level == 1, "a won battle grants team XP")
+	session._discover("test_progression", "Témoin")
+	session._discover("test_progression", "Témoin")
+	_expect(session._state.xp == 150, "the same fragment grants XP only once")
+	session._award_xp("combat", "test_levels", 2550)
+	_expect(hero.level == 4 and hero.hp_max == starting_hp + 3 * 10 and hero.advancements == [4],
+		"a threshold jump grants all intervening hit dice and a level-four advancement")
+	_expect(_send(session, "advance", 0, {"option": "path", "value": "breaker"})
+		and not _send(session, "advance", 0, {"option": "path", "value": "bulwark"}), "one valid class path")
+	_expect(not _send(session, "advance", 0, {"option": "feat", "value": "tough"})
+		and _send(session, "advance", 0, {"option": "ability", "value": "con"})
+		and hero.hp_max == starting_hp + 34, "a duplicate feat is rejected; +2 CON adjusts all four levels")
+	session._award_xp("combat", "test_level_five", 3800)
+	_expect(Characters.proficiency(hero) == 3, "level five grants +3 proficiency")
+	session._award_xp("combat", "test_level_ten", 100000)
+	_expect(hero.level == 10 and Characters.proficiency(hero) == 4 and hero.advancements == [8], "cap and mastery at level ten")
+	_expect(_send(session, "advance", 0, {"option": "feat", "value": "lucky"})
+		and Characters.has_feat(hero, "lucky") and hero.lucky_uses == 2 and hero.advancements.is_empty(),
+		"level eight adds a functional feat without replacing the initial feat")
+
+func _techniques() -> void:
+	var catalog: Dictionary = _new(4)._data.characters.techniques
+	for id: String in catalog:
+		var session: Session = _new(4)
+		var rule: Dictionary = catalog[id]
+		var hero: Dictionary = session._state.party[0]
+		hero.class_id = rule.get("class_id", "mechanist")
+		hero.level = 5
+		hero.hp = 5
+		hero.items[id] = 1
+		session._combat.open("sentinel", "esplanade")
+		var context: Dictionary = session._state.context
+		context.order = [0, 1, 2, 3]
+		context.index = 0
+		context.foe.hp = 100
+		hero.rank = "front"
+		context.foe.rank = "front"
+		if id == "lesser_restoration": hero.states.poisoned = 3
+		if id == "kit": hero.states.bleeding = 1
+		if id == "misty_step": hero.states.restrained = 3
+		var rank: int = int(rule.get("rank", 0))
+		var blood: bool = id == "shards"
+		var before_humanism: int = hero.humanism
+		session._dice = Dice.new(_seed_for_d20(1))
+		_expect(_send(session, "combat", 0, {"option":"technique", "id":id, "target":0, "blood":blood}),
+			"usable technique: " + id)
+		if blood:
+			_expect(hero.hp == 2 and hero.humanism == before_humanism - 1 and hero.spent_slots[0] == 0, "blood magic pays HP and Humanism, not a slot")
+		elif rank > 0:
+			_expect(hero.spent_slots[rank - 1] == 1, "rite spends its rank: " + id)
+		if rule.get("gadget", false):
+			_expect(hero.items[id] == 0, "gadget consumes its item: " + id)
+		var cleared: String = {"kit":"bleeding", "lesser_restoration":"poisoned", "misty_step":"restrained"}.get(id, "")
+		if not cleared.is_empty():
+			_expect(not hero.states.has(cleared), id + " removes " + cleared)
+		if rule.has("status"):
+			_expect(context.foe.states.has(rule.status), id + " applies " + rule.status)
+	var camp: Session = _new(4, [0, 1, 3])
+	camp._state.positions[0] = [3, 33]
+	var maker: Dictionary = camp._state.party[2]
+	var scrap: int = maker.items.scrap
+	_expect(not _send(camp, "craft", 2, {"option":"smoke_bomb"}), "crafting requires a long rest")
+	_expect(_send(camp, "interact", 0, {"option":"camp", "method":"rest"})
+		and _send(camp, "craft", 2, {"option":"smoke_bomb"})
+		and maker.items.scrap == scrap - 1 and maker.items.smoke_bomb == 1, "crafting at the fire costs a scrap")
 
 func _dialogue_vat() -> void:
 	var session: Session = _new(374)
