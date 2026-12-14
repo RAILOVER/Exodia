@@ -51,12 +51,14 @@ Le transport actuel utilise l'API P2P historique de GodotSteam avec `allowP2PPac
 
 ### itch.io / hors Steam
 
-Sélectionner **Co-op ENet**. Renseigner l'adresse que les invités peuvent réellement atteindre et le port UDP (par défaut **7777**), puis créer le salon. Partager l'adresse affichée sous la forme `CODE@hôte:port` ou saisir séparément `hôte:port` et le code à six caractères. Le code valide l'entrée dans ce salon ; seul, il ne donne pas l'adresse. `127.0.0.1` ne convient que si les processus tournent sur la même machine.
+Sélectionner **Co-op ENet**, renseigner l'adresse de repli et le port UDP (par défaut **7777**), puis créer le salon. L'hôte essaie automatiquement d'ouvrir ce port sur le routeur avec UPnP, sans bloquer le salon. Si le routeur fournit une IPv4 publique après le mappage, l'invitation devient `CODE@IP-publique:port`. Sinon, le salon explique le repli et conserve l'adresse saisie. À la fermeture du salon, le jeu demande au routeur de supprimer le mappage qu'il a créé.
+
+Partager l'invitation `CODE@hôte:port` ou saisir séparément `hôte:port` et le code à six caractères. Le code valide l'entrée dans ce salon ; seul, il ne donne pas l'adresse. `127.0.0.1` ne convient que sur la même machine. Sur le même réseau local, utiliser l'adresse LAN de l'hôte si le routeur ne permet pas de rejoindre sa propre IP publique depuis le LAN.
 
 | Situation | Option sans service payant obligatoire |
 | --- | --- |
 | LAN ou hôte joignable | Utiliser l'adresse LAN ou une adresse publique joignable. Autoriser le port UDP dans le pare-feu de l'hôte. |
-| Routeur NAT contrôlable | Rediriger manuellement le **port UDP** vers la machine de l'hôte, ou configurer un mappage UPnP si le routeur et la politique locale le permettent. [Godot propose une API UPnP](https://docs.godotengine.org/en/stable/classes/class_upnp.html), mais le prototype ne crée pas de mappage automatiquement. Avec un CGNAT, la redirection du routeur local ne suffit pas. |
+| Routeur NAT contrôlable | Laisser le jeu essayer [UPnP](https://docs.godotengine.org/en/stable/classes/class_upnp.html), ou rediriger manuellement le **port UDP** vers la machine de l'hôte. Avec un CGNAT, la redirection du routeur local ne suffit pas. |
 | NAT compatibles | [STUN](https://www.rfc-editor.org/rfc/rfc8489) peut découvrir un mappage public. Le perçage UDP (`hole punching`) nécessite aussi un rendez-vous et des envois coordonnés sur les mêmes sockets ; STUN seul n'est pas un relais et ne garantit pas la traversée. Non implémenté. |
 | NAT stricts, connexion directe impossible | Monter un réseau privé via [WireGuard](https://www.wireguard.com/quickstart/) avec un nœud de transit auto-hébergé joignable publiquement, et partager l'adresse VPN de l'hôte dans le code d'invitation. Le trafic ENet reste inchangé ; les joueurs et le nœud doivent être configurés avant de jouer. Aucun abonnement n'est imposé, mais une machine joignable reste nécessaire. Le champ `relay_url` est réservé à une intégration ultérieure ; il ne lance ni ne sélectionne de relais dans cette version. |
 
@@ -79,7 +81,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-1. Dans la première fenêtre, choisir **Co-op ENet / itch.io**, nommer l'hôte, conserver `127.0.0.1:7777`, créer le salon et copier l'adresse.
+1. Dans la première fenêtre, choisir **Co-op ENet / itch.io**, nommer l'hôte, conserver `127.0.0.1:7777`, créer le salon et noter le code. Si UPnP remplace l'adresse affichée, utiliser quand même `CODE@127.0.0.1:7777` pour ce test sur une seule machine.
 2. Dans chacune des deux autres fenêtres, sélectionner ENet, saisir un autre nom, coller l'adresse et rejoindre. Vérifier les trois emplacements, puis cliquer **Ready** dans chaque fenêtre et **Start game** chez l'hôte.
 3. Préparer les fiches, puis choisir le meneur chez l'hôte pour marcher, combattre et dialoguer aux Portes. **Quitter la partie** ramène au salon. Pour reprendre une place, rejoindre avec la même adresse sans fermer le jeu. Si l'hôte quitte, tous reviennent au salon.
 
@@ -92,6 +94,8 @@ bash tools/build/export_pc.sh --target all --version 0.1.0 --godot /chemin/vers/
 ```
 
 `--target linux` ou `--target windows` exporte seulement cette plateforme. Le script installe temporairement le [preset](../../tools/build/export_presets.cfg.template) sous `game/` (sans écraser un preset existant) et le retire à la sortie. Il appelle les exports headless **Linux/X11** et **Windows Desktop**, embarque le PCK et produit `exodia-0.1.0-linux-x86_64.zip` et `exodia-0.1.0-windows-x86_64.zip`. Si les modèles manquent, ouvrir **Editor → Manage Export Templates** dans Godot et installer la version indiquée par le script. Tester les exécutables produits sur les deux systèmes avant de publier.
+
+Le [workflow GitHub Actions](../../.github/workflows/ci.yml) lance les tests gameplay et réseau sur chaque PR et chaque push sur `main`. Un tag `v*` (par exemple `v0.1.0`) lance aussi l'export Windows/Linux avec les modèles Godot 4.8 correspondants et joint les deux ZIP comme artefact du workflow. Il ne publie rien sur itch.io ni sur Steam.
 
 ### itch.io
 

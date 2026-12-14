@@ -71,7 +71,7 @@ run_role() {
 }
 
 solo_result=0
-run_role solo unused >"$logs/solo.log" 2>&1 || solo_result=$?
+run_role solo "$port" >"$logs/solo.log" 2>&1 || solo_result=$?
 run_role host "$port" >"$logs/host.log" 2>&1 &
 host_pid=$!
 address=

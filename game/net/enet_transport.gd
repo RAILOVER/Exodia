@@ -2,6 +2,9 @@ class_name ENetTransport
 extends NetTransport
 
 const CONNECT_TIMEOUT_MS: int = 10000
+const PortMapping = preload("res://net/upnp_port_mapping.gd")
+
+signal upnp_finished(message: String)
 
 var relay_url: String = ""
 var _peer: ENetMultiplayerPeer
@@ -11,6 +14,7 @@ var _disconnecting: Dictionary = {}
 var _deadline: int = 0
 var _port: int = NetProtocol.DEFAULT_PORT
 var _public_host: String = ""
+var _mapping: PortMapping
 
 
 func _init() -> void:
@@ -34,6 +38,9 @@ func create_lobby(options: Dictionary = {}) -> Error:
 	relay_url = str(options.get("relay_url", ""))
 	_code = NetProtocol.generate_lobby_code()
 	_wire_peer()
+	if options.get("enable_upnp", false):
+		_mapping = PortMapping.new()
+		_mapping.start(_port, _upnp_discovery())
 	lobby_created.emit(_code)
 	return OK
 
@@ -82,6 +89,9 @@ func join_lobby(address: String, options: Dictionary = {}) -> Error:
 
 
 func leave_lobby() -> void:
+	if _mapping != null:
+		_mapping.close()
+		_mapping = null
 	var peer: ENetMultiplayerPeer = _peer
 	_peer = null
 	if peer != null:
@@ -98,6 +108,16 @@ func leave_lobby() -> void:
 func poll() -> void:
 	if _peer == null:
 		return
+	if _mapping != null:
+		var result: Dictionary = _mapping.take_result()
+		if not result.is_empty():
+			if result.address.is_empty():
+				upnp_finished.emit(result.message + " Using the entered host; forward UDP manually for Internet play if needed.")
+			else:
+				_public_host = result.address
+				upnp_finished.emit(result.message)
+			if _peer == null:
+				return
 	var active_peer: ENetMultiplayerPeer = _peer
 	active_peer.poll()
 	var peer_events: Array[Vector2i] = _peer_events
@@ -154,6 +174,10 @@ func get_join_address() -> String:
 		return ""
 	var host: String = "[%s]" % _public_host if _public_host.contains(":") else _public_host
 	return "%s@%s:%d" % [_code, host, _port]
+
+
+func _upnp_discovery() -> Callable:
+	return func(upnp: UPNP) -> int: return upnp.discover(PortMapping.DISCOVERY_MS)
 
 
 func get_local_peer_id() -> int:

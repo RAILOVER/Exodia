@@ -240,7 +240,7 @@ func _on_create() -> void:
 		if host.is_empty() or "/" in host or "[" in host or "]" in host or (":" in host and not host.is_valid_ip_address()):
 			_write_status("ERROR // Enter the advertised host without a port.")
 			return
-		options = {"public_host": host, "port": int(_port.value)}
+		options = {"public_host": host, "port": int(_port.value), "enable_upnp": true}
 	_join_key = ""
 	_active_address = ""
 	_write_status("Creating lobby…")
@@ -289,8 +289,18 @@ func _on_connected() -> void:
 		_active_address = _session.transport.get_join_address()
 	if _selected_mode() == NetTransport.MODE_ENET and not _active_address.is_empty():
 		_write_status("CONNECTED // Salon code: " + _active_address.get_slice("@", 0))
+		if _session.transport is ENetTransport and _session.transport.is_host():
+			var enet: ENetTransport = _session.transport
+			enet.upnp_finished.connect(_on_upnp_finished)
+			_write_status("UPnP: checking the router; the entered address is available now.")
 	else:
 		_write_status("CONNECTED // Hero slot %d." % (_session.local_slot + 1))
+	_refresh()
+
+
+func _on_upnp_finished(message: String) -> void:
+	_active_address = _session.transport.get_join_address()
+	_write_status(message)
 	_refresh()
 
 
