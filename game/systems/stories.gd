@@ -254,8 +254,8 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 								context.glass_hp = maxi(0, int(context.glass_hp) - int(attack.total))
 								if context.glass_hp == 0:
 									_session._state.flags.vat_liquid = true
+									hero.hp = maxi(1, int(hero.hp) - _session._dice.die(4))
 									_exit_vat(context, def, option)
-									_session._hurt(target, _session._dice.die(4))
 									return true
 							else:
 								context.cable_damage += int(attack.total)

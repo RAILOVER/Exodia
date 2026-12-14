@@ -27,6 +27,7 @@ func _run() -> void:
 	_stun_cancels_telegraph()
 	_rear_rank_blocks_guillotine()
 	_vat_attacks_spend_ammunition()
+	_vat_shards_preserve_one_hp()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -290,3 +291,13 @@ func _vat_attacks_spend_ammunition() -> void:
 		shooter.items.bolts = 1
 		_expect(_send(session, "vat", 2, {"option": option}) and shooter.items.bolts == 0,
 			option + " spends a bolt on the attack roll")
+
+func _vat_shards_preserve_one_hp() -> void:
+	var session: Session = _new(4)
+	session._stories.open_vat(0, "inside")
+	session._state.context.glass_hp = 1
+	session._state.party[0].hp = 1
+	_expect(_send(session, "vat", 1, {"option": "break_glass"}), "attempt to break the weakened glass")
+	var state: Dictionary = session.snapshot()
+	_expect(state.mode == "map" and state.flags.has("vat_liquid") and state.party[0].hp == 1,
+		"breaking the glass releases the hero, but shards do not place them at zero HP")
