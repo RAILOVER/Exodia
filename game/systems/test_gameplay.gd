@@ -28,6 +28,7 @@ func _run() -> void:
 	_rear_rank_blocks_guillotine()
 	_vat_attacks_spend_ammunition()
 	_vat_shards_preserve_one_hp()
+	_prepared_brazier_carries_into_battle()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -301,3 +302,17 @@ func _vat_shards_preserve_one_hp() -> void:
 	var state: Dictionary = session.snapshot()
 	_expect(state.mode == "map" and state.flags.has("vat_liquid") and state.party[0].hp == 1,
 		"breaking the glass releases the hero, but shards do not place them at zero HP")
+
+func _prepared_brazier_carries_into_battle() -> void:
+	for terrain: String in ["bridge", "esplanade"]:
+		var session: Session = _new(4)
+		session._state.positions[0] = [17, 10]
+		_expect(_send(session, "interact", 0, {"option": "braziers"}), "overturn the brazier on the map")
+		session._state.flags.oil_barrel = true
+		_events.clear()
+		session._combat.open("sentinel", terrain)
+		var context: Dictionary = session.snapshot().context
+		var exploded: bool = _events.any(func(event: Dictionary) -> bool:
+			return event.type == "roll" and event.label == "oil_explosion")
+		_expect(context.fire == (terrain == "esplanade") and exploded == (terrain == "esplanade"),
+			"the prepared brazier lights the esplanade and ignites prepared oil, but does not reach the bridge")

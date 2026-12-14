@@ -26,11 +26,14 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		return a.tie > b.tie)
 	var order: Array[int] = []
 	for entry: Dictionary in initiatives: order.append(entry.slot)
-	var oil: bool = _session._state.flags.has("oil_barrel") and terrain == "esplanade"
+	var esplanade: bool = terrain == "esplanade"
+	var oil: bool = esplanade and _session._state.flags.has("oil_barrel")
+	var fire: bool = esplanade and _session._state.flags.has("braziers")
+	var scenery: Dictionary = {"ignite": true} if fire else {}
 	_session._state.mode = "combat"
 	_session._state.context = {"id": id, "terrain": terrain, "foe": foe, "order": order, "index": 0,
 		"round": 1, "swapped": false, "announcement": {}, "talked": {}, "guard": {}, "help": {},
-		"surprise": surprise, "oil": oil, "fire": false, "water": false, "scenery": {}, "last_cut": -2,
+		"surprise": surprise, "oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
 	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives})
 	if def.has("trauma_die"):
@@ -38,7 +41,8 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		for slot in range(3):
 			var saved: bool = _session._save(slot, "wis", def.trauma_dc, "terror").success
 			_session._humanism(slot, -(ceili(loss / 2.0) if saved else loss), true)
-	_ready_turn()
+	if fire and oil: _explode()
+	if _session._state.mode == "combat": _ready_turn()
 
 func _front_alive() -> bool:
 	for hero: Dictionary in _session._state.party:
