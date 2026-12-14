@@ -235,6 +235,7 @@ func _enemy_turn() -> void:
 		return
 	if foe.stun:
 		foe.stun = false
+		c.announcement.clear()
 		return
 	var candidates: Array[Dictionary] = []
 	var front: Array[Dictionary] = []

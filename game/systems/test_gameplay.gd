@@ -24,6 +24,7 @@ func _run() -> void:
 	_special()
 	_combat()
 	_implant_requires_explicit_choice()
+	_stun_cancels_telegraph()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -243,3 +244,17 @@ func _implant_requires_explicit_choice() -> void:
 	_expect(_send(session, "interact", 0, {"option": "table", "method": "technology"}), "explicit operation still rolls")
 	_expect(session.snapshot().party[0].humanism_max == 85 and session.snapshot().flags.has("implant_used"),
 		"successful explicit operation installs the implant")
+
+func _stun_cancels_telegraph() -> void:
+	var session: Session = _new(4)
+	session._combat.open("sentinel", "esplanade")
+	var context: Dictionary = session._state.context
+	context.index = context.order.find(3) - 1
+	if context.index < 0: context.index = context.order.size() - 1
+	var actor: int = context.order[context.index]
+	context.round = 2
+	context.last_cut = 2
+	context.announcement = {"id": "guillotine", "actor": 0}
+	_expect(_send(session, "combat", actor, {"option": "talk", "target": "password"}), "talk after a Guillotine warning")
+	_expect(session.snapshot().last_roll.success and context.announcement.is_empty(),
+		"a successful stun consumes the turn and cancels the pending Guillotine")
