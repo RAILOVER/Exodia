@@ -63,6 +63,7 @@ func _button(label: String, action: Callable) -> void:
 	_actions.add_child(button)
 
 func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
+	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
 	_button(label, _send.bind(type, actor, fields))
 
 func _heading(text: String) -> void:
@@ -266,8 +267,8 @@ func _party_text() -> String:
 	var rows: Array[String] = []
 	for hero: Dictionary in _state.party:
 		if hero.is_empty(): continue
-		rows.append("%s %s · %d/%d PV · Humanisme %d/%d (%s) · Satiété %d\n%s" % [
-			SIGILS[hero.appearance.sigil], hero.name, hero.hp, hero.hp_max, hero.humanism, hero.humanism_max,
+		rows.append("%s %s · %d/%d PV%s · Humanisme %d/%d (%s) · Satiété %d\n%s" % [
+			SIGILS[hero.appearance.sigil], hero.name, hero.hp, hero.hp_max, " (porté)" if hero.carried else "", hero.humanism, hero.humanism_max,
 			hero.tier, hero.satiety, ", ".join(hero.injuries.keys())])
 	return "\n".join(rows)
 
@@ -296,18 +297,21 @@ func _render_map() -> void:
 	var directions := {"north": "Nord", "south": "Sud", "west": "Ouest", "east": "Est"}
 	for direction: String in Session.DELTAS:
 		_action(directions[direction], "move", leader, {"option": direction})
+	var has_help: bool = Session.has_two_standing_heroes(_state.party)
 	for id: String in nearby:
 		if id != "table": _action(nearby[id], "interact", leader, {"option": id})
 		match id:
 			"winch":
-				_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
+				if has_help:
+					_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
 			"vat":
 				_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"})
 			"camp":
 				_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"})
 				for hero: Dictionary in _state.party: _action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"})
 			"bridge":
-				_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
+				if has_help:
+					_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
 			"table":
 				_heading(nearby[id])
 				if _state.flags.has("implant_used"): continue

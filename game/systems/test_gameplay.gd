@@ -24,6 +24,10 @@ func _run() -> void:
 	_dialogue_vat()
 	_special()
 	_combat()
+	_carried_ally_after_fleeing()
+	_long_rest_heals_a_carried_ally()
+	_group_stealth_requires_two_standing_heroes()
+	_winch_assist_requires_a_standing_ally()
 	_implant_requires_explicit_choice()
 	_stun_cancels_telegraph()
 	_rear_rank_blocks_guillotine()
@@ -238,6 +242,135 @@ func _combat() -> void:
 		_send(mortality, "combat", actor, {"option":"guard"})
 	_expect(mortality.snapshot().mode == "defeat", "combat also uses shared defeat")
 	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "roll" and event.label == "death"), "death saving throws visible")
+
+func _flee_with_downed_leader() -> Session:
+	var session: Session = _new(4)
+	session._combat.open("sentinel", "esplanade")
+	session._state.party[0].hp = 0
+	session._state.party[0].death_successes = 2
+	session._state.party[0].death_failures = 2
+	var context: Dictionary = session._state.context
+	context.index = context.order.find(1)
+	for seed_value in range(100):
+		if Dice.new(seed_value).die(20) == 20:
+			session._dice = Dice.new(seed_value)
+			break
+	_expect(_send(session, "combat", 1, {"option": "flee"}), "a standing ally attempts to flee")
+	return session
+
+func _carried_ally_after_fleeing() -> void:
+	var session: Session = _flee_with_downed_leader()
+	var state: Dictionary = session.snapshot()
+	var hero: Dictionary = state.party[0]
+	_expect(state.mode == "map" and hero.hp == 0 and hero.carried and state.leader == 1,
+		"successful escape stabilizes the downed leader and puts a standing ally in front")
+	_expect(hero.death_successes == 0 and hero.death_failures == 0, "stabilization clears the death counters")
+	_expect(not _send(session, "move", 0, {"option": "north"})
+		and not _send(session, "rank", 0, {"option": "back"})
+		and not _send(session, "use", 0, {"option": "ration"})
+		and session.snapshot() == state, "a carried ally cannot act or move independently")
+	_events.clear()
+	_expect(_send(session, "move", 1, {"option": "north"}), "the new leader can still move the party")
+	state = session.snapshot()
+	_expect(state.positions[0] == [10, 37] and state.party[0].carried and state.party[0].hp == 0
+		and not _events.any(func(event: Dictionary) -> bool: return event.type == "roll" and event.label == "death"),
+		"the ally moves with the party and does not roll death saves on the map")
+	session._state.positions[1] = [3, 33]
+	_expect(_send(session, "interact", 1, {"option": "camp"}), "the standing leader can use the campfire")
+	_expect(session.snapshot().party[0].hp == 1 and not session.snapshot().party[0].carried
+		and session._checkpoint.party[0].hp == 1, "the campfire restores the ally to 1 HP before saving")
+
+	for damaged: bool in [false, true]:
+		session = _flee_with_downed_leader()
+		if damaged:
+			_events.clear()
+			session._state.steps = 24
+			session._state.party[0].satiety = 0
+			_expect(_send(session, "move", 1, {"option": "north"}), "starvation damages the carried ally on a map tick")
+			hero = session.snapshot().party[0]
+			_expect(not hero.carried and hero.hp == 0 and hero.death_failures == 1 and session.snapshot().mode == "map"
+				and not _events.any(func(event: Dictionary) -> bool: return event.type == "roll" and event.label == "death"),
+				"damage puts the ally back into the dying state without rolling on the map")
+		_events.clear()
+		session._state.positions[1] = [10, 11]
+		_expect(_send(session, "interact", 1, {"option": "sentinel"}), "re-enter combat after fleeing")
+		_expect(not session.snapshot().party[0].carried, "the ally is no longer carried in combat")
+		for turn in range(3):
+			state = session.snapshot()
+			if state.mode != "combat" or state.context.round != 1: break
+			var actor: int = state.context.order[state.context.index]
+			_send(session, "combat", actor, {"option": "guard"})
+		_expect(_events.any(func(event: Dictionary) -> bool:
+			return event.type == "roll" and event.label == "death" and event.actor == 0),
+			"the downed ally rolls a death save on their first combat turn")
+
+	session = _flee_with_downed_leader()
+	session._combat.open("sentinel", "esplanade")
+	session._state.party[0].hp = 0
+	session._combat._damage(int(session.snapshot().context.foe.hp), "torso")
+	state = session.snapshot()
+	_expect(state.mode == "map" and state.party[0].hp == 1 and not state.party[0].carried,
+		"a victory brings the downed ally back to 1 HP")
+
+	session = _flee_with_downed_leader()
+	_expect(session._choose(["highest:wis"]) != 0, "automatic encounters cannot target an unconscious ally for a choice")
+	session._stories.open_vat(1, "inside")
+	_expect(_send(session, "vat", 1, {"option": "stay"})
+		and _send(session, "vat", 2, {"option": "wait"})
+		and session.snapshot().context.round == 2, "the vat proceeds without a turn from the carried ally")
+
+func _long_rest_heals_a_carried_ally() -> void:
+	for fed: bool in [true, false]:
+		var session: Session = _flee_with_downed_leader()
+		session._state.positions[1] = [3, 33]
+		var hero: Dictionary = session._state.party[0]
+		hero.items.ration = int(fed)
+		_expect(_send(session, "interact", 1, {"option": "camp", "method": "rest"}),
+			"long rest works as the first action at the campfire")
+		var expected_hp: int = hero.hp_max if fed else ceili(int(hero.hp_max) / 2.0)
+		_expect(hero.hp == expected_hp and not hero.carried and hero.items.ration == 0
+			and session._checkpoint.party[0].hp == expected_hp,
+			"carried ally gets and saves the normal long-rest healing (fed=%s, HP=%d, expected=%d, rations=%d)"
+			% [fed, hero.hp, expected_hp, hero.items.ration])
+
+func _group_stealth_requires_two_standing_heroes() -> void:
+	var session: Session = _flee_with_downed_leader()
+	session._state.party[2].hp = 0
+	session._state.party[2].carried = true
+	session._state.positions[1] = [10, 16]
+	var before: Dictionary = session.snapshot()
+	var fields := {"option": "bridge", "method": "stealth"}
+	var accepted: bool = _send(session, "interact", 1, fields)
+	var state: Dictionary = session.snapshot()
+	_expect(not accepted and state == before, "lone bridge stealth is refused before rolling (accepted=%s, mode=%s)"
+		% [accepted, state.mode])
+	if not accepted:
+		session._state.party[2].hp = 1
+		session._state.party[2].carried = false
+		_events.clear()
+		_expect(_send(session, "interact", 1, fields)
+			and _events.filter(func(event: Dictionary) -> bool:
+				return event.type == "roll" and event.label == "group_stealth").size() == 2,
+			"two standing heroes can still attempt group stealth")
+
+func _winch_assist_requires_a_standing_ally() -> void:
+	var session: Session = _flee_with_downed_leader()
+	session._state.party[2].hp = 0
+	session._state.party[2].carried = true
+	session._state.positions[1] = [19, 2]
+	var before: Dictionary = session.snapshot()
+	var fields := {"option": "winch", "method": "assist"}
+	var accepted: bool = _send(session, "interact", 1, fields)
+	var state: Dictionary = session.snapshot()
+	_expect(not accepted and state == before, "lone winch assist is refused before rolling (accepted=%s, roll=%s, edge=%s)"
+		% [accepted, state.last_roll.get("label"), state.last_roll.get("edge")])
+	if not accepted:
+		_expect(_send(session, "interact", 1, {"option": "winch"})
+			and session.snapshot().last_roll.edge == 0, "the winch still supports the unassisted technology check")
+		session._state.party[2].hp = 1
+		session._state.party[2].carried = false
+		_expect(_send(session, "interact", 1, fields)
+			and session.snapshot().last_roll.edge == 1, "a standing helper still grants advantage at the winch")
 
 func _implant_requires_explicit_choice() -> void:
 	var session: Session = _new(4)
