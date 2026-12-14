@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/render_reference.gd" id="1"]
+[ext_resource type="PackedScene" path="res://ascii/ascii_view.tscn" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-Bold.ttf" id="3"]
+
+[sub_resource type="LabelSettings" id="text"]
+font = ExtResource("3")
+font_size = 16
+font_color = Color(0.78, 0.78, 0.72, 1)
+
+[node name="RenderReference" type="Node"]
+script = ExtResource("1")
+
+[node name="AsciiView" parent="." instance=ExtResource("2")]
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="Hud"]
+offset_left = 16.0
+offset_top = 12.0
+text = "ZQSD / flèches : marcher    Maj : courir    Espace : attaquer
+A / E : tourner la caméra    C : troisième personne / isométrique
+F1 : rendu ASCII oui / non    Page préc. / suiv. : taille des cellules    H : masquer"
+label_settings = SubResource("text")
+
+[node name="Stats" type="Label" parent="Hud"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -36.0
+offset_bottom = -12.0
+label_settings = SubResource("text")
