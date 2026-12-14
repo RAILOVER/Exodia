@@ -7,6 +7,14 @@ extends Node
 ## flat-colour copy of each tagged sprite: that copy tells the shader which glyph
 ## ramp to use. Untagged items are environment. Culling is hierarchical, so plain
 ## Node2D containers under World are put on both layers automatically.
+##
+## Tile patterns: a node directly under World may expose `material_map`
+## (Texture2D, one texel per tile, red = TileMaterial value) and `material_tile`
+## (tile size in world pixels). The shader then draws each environment cell with
+## the glyph pattern of its tile (paving, grass, bricks, wood) instead of the
+## brightness ramp, anchored to the world so the pattern scrolls with the map.
+
+enum TileMaterial { NONE, PAVING, GRASS, DIRT, BRICK_WALL, WALL_TOP, WOOD_DOOR }
 
 enum GlyphClass { ENVIRONMENT, CHARACTER, MONSTER, LIGHT, CORRUPTION }
 
@@ -16,10 +24,17 @@ const MASK_LAYER := 2
 const BOTH_LAYERS := 3
 
 ## Number of cell rows on screen; columns follow the window aspect ratio.
-@export_range(60, 240) var rows: int = 150:
+@export_range(40, 240) var rows: int = 68:
 	set(value):
-		rows = clampi(value, 60, 240)
+		rows = clampi(value, 40, 240)
 		_resize()
+
+## Emitted when the glyph grid changes (window resize, cell size).
+signal grid_changed(grid_size: Vector2i, cell_px: float)
+
+## Glyph grid in cells and the size of one cell in screen pixels.
+var grid_size := Vector2i.ZERO
+var cell_px := 16.0
 
 static var _mask_materials: Dictionary = {}
 
@@ -50,23 +65,43 @@ func _on_node_added(node: Node) -> void:
 
 func _process(_delta: float) -> void:
 	mask.canvas_transform = world.canvas_transform
+	_update_material_map()
+
+
+func _update_material_map() -> void:
+	var source: Node = null
+	for child in world.get_children():
+		if child.get("material_map") is Texture2D:
+			source = child
+			break
+	material.set_shader_parameter("use_materials", source != null)
+	if source == null:
+		return
+	var to_world := world.canvas_transform.affine_inverse()
+	material.set_shader_parameter("material_map", source.get("material_map"))
+	material.set_shader_parameter("tile_px", float(source.get("material_tile")))
+	material.set_shader_parameter("world_origin", to_world.origin)
+	material.set_shader_parameter("world_per_cell", to_world.x.x)
 
 
 ## Gives `item` (Sprite2D, already parented) the glyph ramp of `glyph_class` by
 ## adding a mask copy as its next sibling, so it keeps the same y-sort slot.
-## ENVIRONMENT copies are useful for scenery that must hide entities behind it.
+## ENVIRONMENT copies are useful for scenery that must hide entities behind it;
+## pass `is_tile` for wall tiles so they keep their tile pattern.
 ## The copy follows the item's transform, frame, z_index and alpha.
-static func tag(item: Sprite2D, glyph_class: GlyphClass) -> Sprite2D:
-	if not _mask_materials.has(glyph_class):
+static func tag(item: Sprite2D, glyph_class: GlyphClass, is_tile := false) -> Sprite2D:
+	var key := Vector2i(glyph_class, int(is_tile))
+	if not _mask_materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = MASK_SHADER
 		mat.set_shader_parameter("class_value", float(glyph_class) / 8.0)
-		_mask_materials[glyph_class] = mat
+		mat.set_shader_parameter("sprite_flag", 0.0 if is_tile else 1.0)
+		_mask_materials[key] = mat
 	item.visibility_layer = DRAW_LAYER
 	var copy := Sprite2D.new()
 	copy.name = "Mask"
 	copy.visibility_layer = MASK_LAYER
-	copy.material = _mask_materials[glyph_class]
+	copy.material = _mask_materials[key]
 	var parent := item.get_parent()
 	parent.add_child(copy)
 	parent.move_child(copy, item.get_index() + 1)
@@ -98,10 +133,12 @@ func _resize() -> void:
 	if not is_node_ready():
 		return
 	var window_size := Vector2(get_window().size)
-	var cell_px := window_size.y / float(rows)
+	cell_px = window_size.y / float(rows)
 	var cols := int(ceil(window_size.x / cell_px))
+	grid_size = Vector2i(cols, rows)
 	world.size = Vector2i(cols, rows)
 	mask.size = world.size
 	material.set_shader_parameter("grid", Vector2(cols, rows))
 	material.set_shader_parameter("cell_px", cell_px)
 	screen.size = Vector2(cols * cell_px, window_size.y)
+	grid_changed.emit(grid_size, cell_px)

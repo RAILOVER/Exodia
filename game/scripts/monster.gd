@@ -15,9 +15,9 @@ func setup_monster(owner_map: Exploration, start: Vector2i) -> void:
 	facing = Vector2i.DOWN
 	var eyes := PointLight2D.new()
 	eyes.texture = SpriteBank.radial(64, Color.WHITE, Color(1, 1, 1, 0))
-	eyes.texture_scale = 0.5
+	eyes.texture_scale = 0.8
 	eyes.color = Color(1.0, 0.08, 0.04)
-	eyes.energy = 2.5
+	eyes.energy = 4.0
 	eyes.height = 20.0
 	eyes.position = Vector2(0, -52)
 	add_child(eyes)

@@ -63,6 +63,8 @@ Le shader du projet (`game/ascii/ascii_post.gdshader`) est écrit pour Exodia et
 | [Stone Story RPG](https://store.steampowered.com/app/603390/) | animation ASCII dessinée à la main, lisibilité des silhouettes |
 | [Caves of Qud](https://store.steampowered.com/app/333640/) | RPG en tuiles-caractères, couleur réservée aux éléments importants |
 | [Dwarf Fortress](https://store.steampowered.com/app/2218750/) | référence historique de l'interface en caractères |
+| [Brogue: Community Edition](https://github.com/tmewett/BrogueCE) (AGPL, lu seulement) | un glyphe fixe par type de terrain (herbe, sol, mur, porte) : chaque tuile se reconnaît à son caractère ; repris comme idée pour les motifs de tuiles (§3 bis de la bible) |
+| [Cogmind](https://store.steampowered.com/app/722730/) | interface entièrement en cadres et jauges ASCII sur la grille du jeu |
 
 ## Assets libres
 

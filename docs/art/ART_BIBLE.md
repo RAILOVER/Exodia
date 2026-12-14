@@ -15,7 +15,8 @@ Sources : `docs/BRIEF.md` (dont la « Correction du créateur » : jeu 2D type R
 Règles fixes :
 
 - Fond noir pur `#000000`. Une cellule trop sombre ne dessine rien.
-- Glyphe choisi par la **luminosité** de la cellule, dans la rampe de sa classe (§3).
+- Sprites (personnages, monstres, flammes, accessoires) : glyphe choisi par la **luminosité** de la cellule, dans la rampe de sa classe (§3).
+- Tuiles (sol, herbe, terre, murs, porte) : glyphe choisi par le **motif** de la tuile (joints des pavés, brins d'herbe, briques, planches) ; la lumière ne règle que son intensité (§3 bis). Chaque tuile se reconnaît.
 - **Couleur d'origine** conservée mais désaturée selon la classe (§4) : la couleur vive est réservée aux lueurs.
 - Silhouettes des personnages et monstres soulignées par des **glyphes de contour orientés** (`|`, `/`, `-`, `\`).
 
@@ -23,15 +24,16 @@ Règles fixes :
 
 | Élément | Valeur | Où |
 |---|---|---|
-| Lignes de cellules | 150 par défaut (réglable de 60 à 240, Page préc. / Page suiv.) | `AsciiView.rows` |
-| Cellule en 1080p | 7,2 × 7,2 px | calculé |
-| Cellule en 720p | 4,8 × 4,8 px | calculé |
+| Lignes de cellules | 68 par défaut (réglable de 40 à 240 par pas de 6, Page préc. / Page suiv.) | `AsciiView.rows` |
+| Colonnes en 16:9 | 121 (cible des reels 4-5 : 100 à 140) | calculé |
+| Cellule en 1080p | 15,9 × 15,9 px | calculé |
+| Cellule en 720p | 10,6 × 10,6 px | calculé |
 | Cellules | carrées, glyphe centré | atlas 48 px par case |
-| Hauteur visible de la carte | 6,5 tuiles de 32 px | `Exploration.VISIBLE_TILES_Y` |
-| Héros sur la carte | environ 35 cellules de haut | planches `*_map.png` |
-| Monstre en combat | environ 110 cellules de haut | planche `monster_battle.png` |
+| Hauteur visible de la carte | 5,5 tuiles de 32 px (une tuile ≈ 12 cellules) | `Exploration.VISIBLE_TILES_Y` |
+| Héros sur la carte | environ 20 cellules de haut | planches `*_map.png` |
+| Monstre en combat | environ 55 cellules de haut | planche `monster_battle.png` |
 
-La grille est fixe à l'écran : les glyphes ne bougent pas, c'est le monde qui « passe dessous ». Les tuiles sont plus petites que les sprites en cellules : un pavé fait environ 23 cellules, une silhouette en fait 35, ce qui donne la lecture « personnage dense, décor espacé » des reels.
+La grille est fixe à l'écran : les glyphes ne bougent pas, c'est le monde qui « passe dessous ». Les motifs des tuiles sont accrochés au monde et défilent avec lui. Un pavé fait environ 6 × 6 cellules, une silhouette 20 cellules de haut : « personnage dense, décor espacé », comme dans les reels.
 
 ## 3. Classes et jeux de glyphes
 
@@ -50,7 +52,25 @@ Chaque sprite peut porter une classe : `AsciiView.tag(sprite, AsciiView.GlyphCla
 - 16 niveaux par rampe. L'atlas est généré par `game/tools/build_glyph_atlas.py` ; on ne le retouche jamais à la main.
 - Un léger bruit par cellule mélange deux niveaux voisins pour éviter les aplats d'un seul caractère.
 - Les personnages et monstres ont une luminosité plancher (`entity_floor` = 0,55) : une silhouette se lit même dans l'ombre.
-- Les murs du décor portent aussi une copie de masque `ENVIRONMENT` : elle cache ce qui passe derrière eux.
+- Les murs du décor portent aussi une copie de masque `ENVIRONMENT` (`tag(sprite, ENVIRONMENT, true)`) : elle cache ce qui passe derrière eux sans effacer leur motif de briques.
+- **Détourage** : une cellule de décor qui touche un personnage ou un monstre reste vide. La silhouette est séparée du sol par un liseré noir d'une cellule (`entity_gap`).
+
+## 3 bis. Motifs des tuiles
+
+La scène d'exploration fournit une **carte des matières** (`Exploration.material_map`, un pixel par tuile, valeurs de `AsciiView.TileMaterial`). Pour chaque cellule de décor sans sprite, le shader retrouve la tuile sous la cellule et dessine son motif, calculé en pixels du monde (le motif ne « glisse » pas quand la caméra bouge).
+
+| Matière | Motif | Glyphes |
+|---|---|---|
+| `PAVING` (dalles, sang) | dalles de 16 px en quinconce, tracées par leurs joints ; quelques grains à l'intérieur | `-` `|` `+`, `.` `,` |
+| `GRASS` | brins penchés dans les deux sens, 60 % des cellules | `/` `\` `,` `'` `"` |
+| `DIRT` | grains épars, 40 % des cellules | `.` `:` `~` `,` |
+| `BRICK_WALL` (façade) | briques de 16 × 8 px en quinconce | `_` `|`, intérieur `=` |
+| `WALL_TOP` (sommet) | hachure en damier, sombre : masse pleine à côté du sol | `:` |
+| `WOOD_DOOR` (vantaux de la porte) | planches verticales et deux ferrures | `|` `=`, intérieur `:` |
+
+- Intensité : couleur éclairée × `pattern_gain` (2,4) × poids du glyphe (joints plus clairs que l'intérieur). En dessous de `pattern_black` (0,06), la cellule est noire.
+- Les motifs sont dans les rangées 6 et 7 de l'atlas (`PATTERNS` dans `build_glyph_atlas.py`) ; le shader les désigne par leur colonne.
+- Sans carte des matières (écran de combat), tout le décor utilise la rampe de luminosité.
 
 ## 4. Palette
 
@@ -67,7 +87,7 @@ Les couleurs viennent des lumières. Les tuiles et sprites gardent leur teinte, 
 | Rôle | Couleur | Réglage |
 |---|---|---|
 | Fond | `#000000` | toujours |
-| Ambiance carte | gris-bleu `#333340` | `CanvasModulate` de la carte |
+| Ambiance carte | gris-bleu `#333340` : la zone autour du groupe reste lisible, le noir commence au-delà du rayon des torches | `CanvasModulate` de la carte |
 | Feu (torches) | orange `#FF9E4D` | `PointLight2D` qui vacille |
 | Torche du meneur | orange pâle `#FFB36B` | suit le meneur |
 | Sang / yeux du monstre | rouge `#FF140A` | lumière portée par le monstre ; le rouge garde toute sa saturation (`blood_keep`) |
@@ -77,10 +97,12 @@ Les couleurs viennent des lumières. Les tuiles et sprites gardent leur teinte, 
 
 Règles :
 
-- Au moins **50 % des cellules noires ou presque** sur un plan d'exploration (vérifier avec une capture).
+- Au moins **50 % des cellules vides** sur un plan d'exploration (vérifier avec une capture) : les motifs dessinent les joints et les brins, pas des aplats.
+- Toute la zone autour du groupe se lit (sol, murs, porte) ; seules les zones hors de portée des lumières sont noires.
 - Le rouge saturé est réservé au sang, aux yeux et attaques des monstres, au démon.
 - Le vert acide est réservé à la corruption et à la technologie d'Exodia. Jamais ailleurs.
-- Les sols restent plus sombres que les silhouettes (dalles à 50 % de luminosité) ; les sommets de murs sont presque noirs.
+- Les sols restent plus sombres que les silhouettes (dalles à 50 % de luminosité) ; les sommets de murs sont à 30 % et éclairés sans être ombrés par leur propre mur (`light_mask` 2).
+- Monstres : teinte pâle à reflet rouge froid (`monster_tint`), les héros restent blancs/gris.
 
 ## 5. Relief sans 3D
 
@@ -90,7 +112,7 @@ Règles :
 | Ombres portées des murs | `LightOccluder2D` sur chaque mur : la lumière ne traverse pas | `exploration.gd` |
 | Normal maps | chaque tuile et planche a sa normal map (`*_n.png`), réunies dans un `CanvasTexture` : la lumière glisse sur les reliefs | `SpriteBank` |
 | Ombres au sol | tache sombre sous chaque personnage | `PartyMember.add_blob_shadow` |
-| Façades de murs | rangée de façade sous chaque mur, sommet du mur presque noir : effet « vue de trois quarts » | `exploration.gd` |
+| Façades de murs | rangée de façade en briques sous chaque mur, sommet hachuré plus sombre : effet « vue de trois quarts » | `exploration.gd`, §3 bis |
 | Couches et parallaxe | brume en `Parallax2D` au-dessus de la carte ; en combat, fond de maçonnerie, sol en bandes de perspective, monstre devant | `exploration.gd`, `battle.gd` |
 | Tri en profondeur | les sprites sont triés par leur position verticale (`y_sort`) | calque des entités |
 
@@ -123,7 +145,8 @@ Monstres :
 
 - Écran séparé, rendu par le même shader ASCII. Fondu au noir à l'entrée et à la sortie.
 - Monstre grand format au centre, face aux trois héros vus de dos au premier plan.
-- Menu : Attaquer, Se défendre, Fuir. Journal de combat en haut, jauges de PV en caractères (`[#####.....]`).
+- Menu : Attaquer, Se défendre, Fuir. Journal de combat en haut, jauges de PV en caractères (`[#####.....]`), le tout dans des cadres ASCII (§11).
+- L'écran est une **couche d'affichage** : `Battle.setup(données)` reçoit les noms, planches et PV, puis des appels (`say`, `prompt`, `play_hero_attack`, `set_hero_hp`, `play_defeat`…) l'animent. Les règles (dégâts, fuite, tours) n'y sont pas : dans le prototype, `DemoBattleRules` les simule en attendant les systèmes de l'équipe gameplay.
 - Coups : le héros avance, le monstre clignote en blanc, l'écran tremble ; attaque du monstre en rouge.
 - **La mort d'un seul héros fait perdre les trois** (brief) : défaite immédiate.
 - Rencontres « spéciales » façon Undertale : prévues par le brief, pas encore dans le prototype.
@@ -149,9 +172,10 @@ Cadre fixé dans le brief : suggestion, puis bascule dans l'horreur, **aucune sc
 
 ## 11. Interface et texte
 
-- Le texte d'interface n'est **pas** passé dans le shader : il est dessiné net par-dessus, en JetBrains Mono Bold.
-- Taille minimale 16 px en 1080p ; couleur blanc cassé ; rouge uniquement pour le danger.
-- Cadres en caractères ASCII, fond noir, aucune icône bitmap.
+- L'interface est posée **sur la même grille** que le rendu (`AsciiCanvas`, `game/ui/ascii_canvas.gd`) : cadres et jauges à un caractère par cellule ; le texte (`AsciiCanvas.text`) part du bord d'une cellule avec l'espacement naturel de la police, soit environ deux lettres par cellule, à la même taille que les glyphes du monde. Rien n'est passé dans le shader : le texte reste net.
+- Cadres `+-|`, fond noir plein sous chaque cadre, titres dans le bord supérieur (`+- Actions -+`).
+- Jauges `[########......]` ; couleurs : cadre gris `#73737A`, texte `#D1D1D1`, inactif `#737373`, sélection blanc, danger rouge `#E61F14`. Aucune autre teinte.
+- Aucune icône bitmap.
 - Tout texte reste lisible en 1280 × 720.
 
 ## 12. Ajouter un asset
@@ -171,7 +195,9 @@ Cadre fixé dans le brief : suggestion, puis bascule dans l'horreur, **aucune sc
 4. En jeu : `SpriteBank.sheet("nom")`, puis `AsciiView.tag(sprite, classe)`.
 5. Vérifier avec F1 : silhouette lisible, rien de coupé en bas des images, classe correcte dans la vue masque.
 
-**Glyphes** : modifier `RAMPS` ou `EDGES` dans `tools/build_glyph_atlas.py`, relancer le script, mettre à jour le §3.
+**Glyphes** : modifier `RAMPS`, `EDGES` ou `PATTERNS` dans `tools/build_glyph_atlas.py`, relancer le script puis l'import Godot (`godot --headless --path . --import`), mettre à jour le §3. Les colonnes de `PATTERNS` sont utilisées par `tile_pattern()` dans le shader : ne pas les réordonner sans le modifier.
+
+**Matière de tuile** : ajouter une valeur à `AsciiView.TileMaterial`, son motif dans `tile_pattern()` du shader, et l'attribuer dans `Exploration._material_of()`.
 
 ## 13. Packs libres retenus
 
@@ -188,7 +214,7 @@ Les anciens packs 3D KayKit du premier prototype ont été retirés.
 ## 14. Performance
 
 - Objectif : 60 images/seconde sur un PC modeste. Moteur de rendu « Compatibilité » (OpenGL 3.3).
-- La scène 2D est dessinée en environ 267 × 150 pixels, deux fois (image et masque) ; le shader fait une vingtaine de lectures par pixel d'écran.
+- La scène 2D est dessinée en 121 × 68 pixels, deux fois (image et masque) ; le shader fait une trentaine de lectures par pixel d'écran.
 - **Non mesuré sur une vraie carte graphique** : la machine de développement n'en a pas (rendu logiciel). À mesurer sur le PC cible.
 - Garde-fous : une dizaine de lumières 2D au plus à l'écran, ombres seulement sur les torches.
 
@@ -197,7 +223,7 @@ Les anciens packs 3D KayKit du premier prototype ont été retirés.
 Décisions qui reviennent au créateur :
 
 1. **Démon.** Jusqu'où coller au personnage de référence ? Un dessin trop proche d'un manga existant pose un risque de droits pour Steam.
-2. **Densité de la grille.** 150 lignes par défaut : plus fin (plus lisible) ou plus gros (plus « ASCII ») ?
+2. **Densité de la grille.** 68 lignes (121 colonnes) par défaut, comme les reels 4-5 : à confirmer sur l'écran cible.
 3. **Sprites rendus depuis des modèles 3D libres** (images fixes, aucune 3D en jeu) ou sprites 2D dessinés ? Les packs 2D libres aux proportions adultes et en 4 directions sont rares ; le rendu de modèles CC0 donne des planches cohérentes et faciles à étendre.
 4. **Vert acide** pour la corruption et la technologie : à valider.
 5. **PC cible** pour mesurer les 60 images/seconde.

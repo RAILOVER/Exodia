@@ -1,52 +1,87 @@
 class_name Battle
 extends Node2D
-## Turn-based battle screen: one large monster facing the party of three,
-## seen from behind. Drawn in a 480 x 270 virtual space, converted to ASCII
-## like the map. The menu and numbers live in `ui` (outside the ASCII view).
 
-signal finished(result: String)  # "victory", "fled", "defeat"
+signal action_chosen(index: int)
 
 const VIEW := Vector2(480, 270)
-const HERO_SHEETS := ["leader_battle", "companion_a_battle", "companion_b_battle"]
-const HERO_NAMES := ["Meneur", "Éclaireuse", "Paysan"]
 const HERO_X := [240.0, 105.0, 375.0]
 const HERO_FEET_Y := 300.0
 const MONSTER_FEET := Vector2(240, 212)
-## Battle sheet columns: idle, attack, hit.
 const HERO_CLIPS := {"idle": [0, 4], "attack": [4, 6], "hit": [10, 3]}
 const MONSTER_CLIPS := {"idle": [0, 6], "attack": [6, 6], "hit": [12, 3]}
-const ACTIONS := ["Attaquer", "Se défendre", "Fuir"]
+const DEFAULT_ACTIONS: Array[String] = ["Attaquer", "Se défendre", "Fuir"]
 
-var ui: Control
-var autopilot := false
-var hero_hp: Array[int] = [30, 30, 30]
-var hero_max := 30
-var monster_hp := 60
-var monster_max := 60
+var ui: AsciiCanvas
+var material_map: ImageTexture
+var material_tile := 32
 
+var _monster_data: Dictionary = {}
+var _hero_data: Array = []
+var _hero_names: Array[String] = []
+var _hero_hp: Array[int] = []
+var _hero_max_hp: Array[int] = []
+var _monster_name := ""
+var _monster_hp := 0
+var _monster_max_hp := 0
 var _heroes: Array[Sprite2D] = []
 var _monster: Sprite2D
 var _clips := {}
+var _menu_actions: Array[String] = []
 var _menu_index := 0
+var _prompt_actor := -1
 var _choosing := false
-var _defending := false
+var _attack_hero := -1
+var _pending_target := -1
+var _hit_hero := -1
+var _hit_until := 0
 var _camera: Camera2D
 var _flash: PointLight2D
-var _menu_label: Label
-var _status_label: Label
-var _log_label: Label
+var _log_text := ""
 var _clock := 0.0
 var _torches: Array[PointLight2D] = []
 var _rng := RandomNumberGenerator.new()
 
 
+func setup(data: Dictionary) -> void:
+	_monster_data = data.get("monster", {}).duplicate(true)
+	_hero_data = data.get("heroes", []).duplicate(true)
+	_monster_name = str(_monster_data.get("name", ""))
+	_monster_hp = int(_monster_data.get("hp", 0))
+	_monster_max_hp = int(_monster_data.get("max_hp", 0))
+	_hero_names.clear()
+	_hero_hp.clear()
+	_hero_max_hp.clear()
+	for hero_variant in _hero_data:
+		var hero: Dictionary = hero_variant
+		_hero_names.append(str(hero.get("name", "")))
+		_hero_hp.append(int(hero.get("hp", 0)))
+		_hero_max_hp.append(int(hero.get("max_hp", 0)))
+	_menu_actions = DEFAULT_ACTIONS.duplicate()
+
+
 func _ready() -> void:
 	_rng.seed = 11
+	var material_image := Image.create(16, 4, false, Image.FORMAT_R8)
+	for y in 4:
+		var material := (
+			AsciiView.TileMaterial.WALL_TOP
+			if y == 0
+			else AsciiView.TileMaterial.BRICK_WALL
+		)
+		for x in 16:
+			material_image.set_pixel(x, y, Color(float(material) / 255.0, 0.0, 0.0))
+	material_map = ImageTexture.create_from_image(material_image)
 	var dark := CanvasModulate.new()
 	dark.color = Color(0.26, 0.26, 0.32)
 	add_child(dark)
 	_build_background()
-	_monster = _add_actor("monster_battle", 15, MONSTER_FEET, 0.84, AsciiView.GlyphClass.MONSTER)
+	_monster = _add_actor(
+		str(_monster_data.get("sheet", "")),
+		15,
+		MONSTER_FEET,
+		0.84,
+		AsciiView.GlyphClass.MONSTER
+	)
 	PartyMember.add_blob_shadow(_monster, 150.0)
 	var eyes := PointLight2D.new()
 	eyes.texture = SpriteBank.radial(64, Color.WHITE, Color(1, 1, 1, 0))
@@ -56,8 +91,15 @@ func _ready() -> void:
 	eyes.height = 30.0
 	eyes.position = Vector2(0, -150)
 	_monster.add_child(eyes)
-	for i in HERO_SHEETS.size():
-		var hero := _add_actor(HERO_SHEETS[i], 13, Vector2(HERO_X[i], HERO_FEET_Y), 1.0 if i == 0 else 0.95, AsciiView.GlyphClass.CHARACTER)
+	for i in _hero_data.size():
+		var hero_data: Dictionary = _hero_data[i]
+		var hero := _add_actor(
+			str(hero_data.get("sheet", "")),
+			13,
+			Vector2(HERO_X[i], HERO_FEET_Y),
+			1.0 if i == 0 else 0.95,
+			AsciiView.GlyphClass.CHARACTER
+		)
 		hero.z_index = 2 if i == 0 else 1
 		_heroes.append(hero)
 	_flash = PointLight2D.new()
@@ -70,10 +112,10 @@ func _ready() -> void:
 	_camera.position = VIEW * 0.5
 	add_child(_camera)
 	_camera.make_current()
-	_build_ui()
-	_say("Une chose pâle se déplie devant vous.")
-	await get_tree().create_timer(1.2).timeout
-	_start_turn()
+	if ui:
+		if not ui.resized_grid.is_connected(_render_ui):
+			ui.resized_grid.connect(_render_ui)
+		_render_ui()
 
 
 func _process(delta: float) -> void:
@@ -92,91 +134,97 @@ func _process(delta: float) -> void:
 		_torches[i].energy = 1.3 + 0.25 * sin(_clock * 9.0 + i * 3.0) + 0.1 * sin(_clock * 21.0 + i)
 		var flame: Sprite2D = _torches[i].get_meta("flame")
 		flame.texture = SpriteBank.tile("torch_%d" % (int(_clock * 8.0 + i * 2.0) % 5))
-	_refresh_ui()
+	if _choosing:
+		if Input.is_action_just_pressed("move_up") or Input.is_action_just_pressed("ui_up"):
+			_menu_index = (_menu_index + _menu_actions.size() - 1) % _menu_actions.size()
+			_render_ui()
+		elif Input.is_action_just_pressed("move_down") or Input.is_action_just_pressed("ui_down"):
+			_menu_index = (_menu_index + 1) % _menu_actions.size()
+			_render_ui()
+		elif Input.is_action_just_pressed("ui_accept"):
+			_choose_action()
+	if _hit_hero >= 0 and Time.get_ticks_msec() >= _hit_until:
+		_hit_hero = -1
+		_render_ui()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not _choosing or autopilot:
-		return
-	if event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
-		_menu_index = (_menu_index + ACTIONS.size() - 1) % ACTIONS.size()
-	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
-		_menu_index = (_menu_index + 1) % ACTIONS.size()
-	elif event.is_action_pressed("ui_accept"):
-		_choosing = false
-		_act(_menu_index)
-	get_viewport().set_input_as_handled()
-
-
-func _start_turn() -> void:
-	_defending = false
+func prompt(actions: Array[String], actor := -1) -> int:
+	if actions.is_empty():
+		return -1
+	_menu_actions = actions.duplicate()
+	_menu_index = 0
+	_prompt_actor = actor
 	_choosing = true
-	_say("Que fait le groupe ?")
-	if autopilot:
-		await get_tree().create_timer(0.9).timeout
-		_choosing = false
-		_act(0)
+	_render_ui()
+	var chosen_index: int = await action_chosen
+	_choosing = false
+	_render_ui()
+	return chosen_index
 
 
-func _act(index: int) -> void:
-	match ACTIONS[index]:
-		"Attaquer":
-			for i in _heroes.size():
-				await _hero_attack(i)
-				if monster_hp <= 0:
-					await _victory()
-					return
-		"Se défendre":
-			_defending = true
-			_say("Le groupe serre les rangs.")
-			await get_tree().create_timer(0.6).timeout
-		"Fuir":
-			if _rng.randf() < 0.6:
-				_say("Vous reculez dans l'ombre...")
-				await get_tree().create_timer(0.8).timeout
-				finished.emit("fled")
-				return
-			_say("La chose vous coupe la retraite.")
-			await get_tree().create_timer(0.6).timeout
-	await _monster_attack()
-	for hp in hero_hp:
-		if hp <= 0:
-			await _defeat()
-			return
-	_start_turn()
+func say(text: String) -> void:
+	_log_text = text
+	_render_ui()
 
 
-func _hero_attack(i: int) -> void:
-	var hero := _heroes[i]
+func set_hero_hp(index: int, hp: int) -> void:
+	if index < 0 or index >= _hero_hp.size():
+		return
+	_hero_hp[index] = hp
+	_render_ui()
+
+
+func set_monster_hp(hp: int) -> void:
+	_monster_hp = hp
+	_render_ui()
+
+
+func play_hero_attack(index: int) -> void:
+	if index < 0 or index >= _heroes.size():
+		return
+	_attack_hero = index
+	var hero := _heroes[index]
 	var home := hero.position
 	_play(hero, HERO_CLIPS.attack, 10.0, false)
 	var tween := create_tween()
 	tween.tween_property(hero, "position", home + Vector2((MONSTER_FEET.x - home.x) * 0.25, -26), 0.25)
 	tween.tween_property(hero, "position", home, 0.3)
 	await get_tree().create_timer(0.3).timeout
-	var damage := _rng.randi_range(6, 9)
-	monster_hp = maxi(monster_hp - damage, 0)
-	_say("%s frappe : %d." % [HERO_NAMES[i], damage])
+
+
+func play_monster_hit(amount: int) -> void:
+	if _attack_hero >= 0 and _attack_hero < _hero_names.size():
+		say("%s frappe : %d." % [_hero_names[_attack_hero], amount])
 	_play(_monster, MONSTER_CLIPS.hit, 9.0, false)
 	_flash_at(_monster.position + Vector2(0, -130), Color(1, 0.15, 0.08), 2.2)
 	await get_tree().create_timer(0.4).timeout
-	_play(hero, HERO_CLIPS.idle, 5.0, true)
+	if _attack_hero >= 0 and _attack_hero < _heroes.size():
+		_play(_heroes[_attack_hero], HERO_CLIPS.idle, 5.0, true)
+	_attack_hero = -1
 	_play(_monster, MONSTER_CLIPS.idle, 6.0, true)
 
 
-func _monster_attack() -> void:
-	var target := _rng.randi() % _heroes.size()
-	var hero := _heroes[target]
+func play_monster_attack(target: int) -> void:
+	_pending_target = target
 	_play(_monster, MONSTER_CLIPS.attack, 9.0, false)
 	var tween := create_tween()
 	tween.tween_property(_monster, "scale", _monster.scale * 1.08, 0.3)
 	tween.tween_property(_monster, "scale", _monster.scale, 0.35)
 	await get_tree().create_timer(0.35).timeout
-	var damage := _rng.randi_range(5, 9)
-	if _defending:
-		damage = int(damage / 2.0)
-	hero_hp[target] = maxi(hero_hp[target] - damage, 0)
-	_say("La chose frappe %s : %d." % [HERO_NAMES[target], damage])
+
+
+func play_hero_hit(index: int, amount: int) -> void:
+	var hit_index := index
+	if _pending_target >= 0 and _pending_target < _heroes.size():
+		hit_index = _pending_target
+	_pending_target = -1
+	if hit_index < 0 or hit_index >= _heroes.size():
+		return
+	say("La chose frappe %s : %d." % [_hero_names[hit_index], amount])
+	_hit_hero = hit_index
+	_hit_until = Time.get_ticks_msec() + 500
+	_render_ui()
+	var hero := _heroes[hit_index]
 	_play(hero, HERO_CLIPS.hit, 9.0, false)
 	_flash_at(hero.position + Vector2(0, -110), Color(1, 0.05, 0.03), 3.0)
 	_shake()
@@ -185,23 +233,132 @@ func _monster_attack() -> void:
 	_play(_monster, MONSTER_CLIPS.idle, 6.0, true)
 
 
-func _victory() -> void:
-	_say("La chose s'effondre.")
+func play_victory() -> void:
+	say("La chose s'effondre.")
 	var tween := create_tween()
 	tween.tween_property(_monster, "modulate", Color(0.3, 0.05, 0.05, 0.0), 1.2)
 	await get_tree().create_timer(0.5).timeout
-	(_monster.get_meta("ascii_mask") as Sprite2D).visible = false
+	var mask := _monster.get_meta("ascii_mask") as Sprite2D
+	if mask:
+		mask.visible = false
 	await tween.finished
-	finished.emit("victory")
 
 
-func _defeat() -> void:
-	_say("Un héros est tombé : les trois ont perdu.")
+func play_flee() -> void:
+	say("Vous reculez dans l'ombre...")
+	await get_tree().create_timer(0.8).timeout
+
+
+func play_defeat(fallen: int) -> void:
+	var name := _hero_names[fallen] if fallen >= 0 and fallen < _hero_names.size() else "Un héros"
+	say("%s est tombé : le groupe a perdu." % name)
 	await get_tree().create_timer(2.0).timeout
-	finished.emit("defeat")
 
 
-func _add_actor(sheet_name: String, columns: int, feet: Vector2, scale_factor: float, glyph_class: AsciiView.GlyphClass) -> Sprite2D:
+func _choose_action() -> void:
+	var selected := _menu_index
+	_choosing = false
+	action_chosen.emit(selected)
+	_render_ui()
+
+
+func _render_ui() -> void:
+	if ui == null or ui.grid_size.x < 32 or ui.grid_size.y < 12:
+		return
+	var grid_width := ui.grid_size.x
+	var grid_height := ui.grid_size.y
+	var log_box := Rect2i(Vector2i(1, 1), Vector2i(grid_width - 2, 3))
+	ui.box(log_box, AsciiCanvas.FRAME_COLOR)
+	if not _log_text.is_empty():
+		var log_width := log_box.size.x - 2
+		var log_cells := ui.text_cells(_log_text)
+		var log_col := log_box.position.x + 1 + maxi((log_width - log_cells) / 2, 0)
+		ui.text(log_col, log_box.position.y + 1, _log_text, AsciiCanvas.TEXT_COLOR)
+
+	var panel_y := grid_height - 9
+	var actions_box := Rect2i(Vector2i(2, panel_y), Vector2i(25, 9))
+	var group_box := Rect2i(Vector2i(28, panel_y), Vector2i(grid_width - 30, 9))
+	var action_title := "Actions"
+	if _prompt_actor >= 0 and _prompt_actor < _hero_names.size():
+		action_title += " - " + _hero_names[_prompt_actor]
+	ui.box(actions_box, AsciiCanvas.FRAME_COLOR, action_title)
+	ui.box(group_box, AsciiCanvas.FRAME_COLOR, "Groupe")
+
+	var action_color: Color
+	for i in _menu_actions.size():
+		if _choosing:
+			action_color = AsciiCanvas.SELECTION_COLOR if i == _menu_index else AsciiCanvas.TEXT_COLOR
+		else:
+			action_color = AsciiCanvas.DIM_COLOR
+		var prefix := "> " if _choosing and i == _menu_index else "  "
+		ui.text(actions_box.position.x + 1, panel_y + 1 + i, prefix + _menu_actions[i], action_color)
+
+	var group_x := group_box.position.x + 1
+	var row := panel_y + 1
+	var monster_bar_color := AsciiCanvas.DANGER_COLOR
+	var monster_label_cells := ui.text(
+		group_x,
+		row,
+		_pad_name(_monster_name) + " PV ",
+		AsciiCanvas.DANGER_COLOR
+	)
+	ui.bar(
+		group_x + monster_label_cells,
+		row,
+		14,
+		_monster_hp,
+		_monster_max_hp,
+		monster_bar_color,
+		AsciiCanvas.DANGER_COLOR
+	)
+	ui.text(
+		group_x + monster_label_cells + 14,
+		row,
+		" %d/%d" % [_monster_hp, _monster_max_hp],
+		AsciiCanvas.DANGER_COLOR
+	)
+	for i in _hero_names.size():
+		var hero_row := row + i + 1
+		var hero_color := AsciiCanvas.DANGER_COLOR if i == _hit_hero else AsciiCanvas.TEXT_COLOR
+		var bar_color := (
+			AsciiCanvas.DANGER_COLOR
+			if float(_hero_hp[i]) <= float(_hero_max_hp[i]) * 0.3
+			else AsciiCanvas.TEXT_COLOR
+		)
+		var hero_label_cells := ui.text(
+			group_x,
+			hero_row,
+			_pad_name(_hero_names[i]) + " PV ",
+			hero_color
+		)
+		ui.bar(
+			group_x + hero_label_cells,
+			hero_row,
+			14,
+			_hero_hp[i],
+			_hero_max_hp[i],
+			bar_color,
+			AsciiCanvas.DIM_COLOR
+		)
+		ui.text(
+			group_x + hero_label_cells + 14,
+			hero_row,
+			" %d/%d" % [_hero_hp[i], _hero_max_hp[i]],
+			hero_color
+		)
+
+
+func _pad_name(name: String) -> String:
+	return name.substr(0, mini(name.length(), 12)).rpad(12)
+
+
+func _add_actor(
+	sheet_name: String,
+	columns: int,
+	feet: Vector2,
+	scale_factor: float,
+	glyph_class: AsciiView.GlyphClass
+) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = SpriteBank.sheet(sheet_name)
 	sprite.hframes = columns
@@ -235,7 +392,6 @@ func _shake() -> void:
 
 
 func _build_background() -> void:
-	# Back wall: a band of masonry, darker towards the vault.
 	var faces := ["catacombs_0", "catacombs_1", "catacombs_8", "catacombs_9", "catacombs_10", "catacombs_11"]
 	for y in 4:
 		for x in 16:
@@ -245,7 +401,6 @@ func _build_background() -> void:
 			stone.position = Vector2(x * 32 - 16, y * 32 - 8)
 			stone.modulate = Color.WHITE.darkened(0.15 * (3 - y))
 			add_child(stone)
-	# Floor in perspective: strips narrowing towards the wall (fake depth).
 	var flagstones: Texture2D = SpriteBank.tile("rect_gray_1_new").diffuse_texture
 	var horizon := 120.0
 	var strips := 14
@@ -262,7 +417,6 @@ func _build_background() -> void:
 		var cx := VIEW.x * 0.5
 		var half := VIEW.x * 0.75
 		strip.polygon = PackedVector2Array([Vector2(cx - half * w0, y0), Vector2(cx + half * w0, y0), Vector2(cx + half * w1, y1), Vector2(cx - half * w1, y1)])
-		# Texture coordinates in "tiles": rows get taller towards the camera.
 		var v0 := t0 * 7.0 * 32.0
 		var v1 := t1 * 7.0 * 32.0
 		strip.uv = PackedVector2Array([Vector2(-12 * 32, v0), Vector2(12 * 32, v0), Vector2(12 * 32, v1), Vector2(-12 * 32, v1)])
@@ -294,61 +448,3 @@ func _build_background() -> void:
 	cold.height = 80.0
 	cold.position = Vector2(240, 150)
 	add_child(cold)
-
-
-func _build_ui() -> void:
-	if ui == null:
-		return
-	var font: Font = load("res://assets/fonts/JetBrainsMono-Bold.ttf")
-	_menu_label = _label(font, Vector2(0.03, 0.74), 22, Color(0.85, 0.85, 0.85))
-	_status_label = _label(font, Vector2(0.56, 0.74), 20, Color(0.75, 0.75, 0.75))
-	_log_label = _label(font, Vector2(0.03, 0.04), 22, Color(0.9, 0.88, 0.85))
-
-
-func _label(font: Font, anchor: Vector2, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", Color.BLACK)
-	label.add_theme_constant_override("shadow_offset_x", 2)
-	label.add_theme_constant_override("shadow_offset_y", 2)
-	label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	label.anchor_left = anchor.x
-	label.anchor_top = anchor.y
-	label.anchor_right = anchor.x
-	label.anchor_bottom = anchor.y
-	ui.add_child(label)
-	return label
-
-
-func _refresh_ui() -> void:
-	if _menu_label == null:
-		return
-	var lines := PackedStringArray()
-	for i in ACTIONS.size():
-		lines.append(("> " if i == _menu_index and _choosing else "  ") + ACTIONS[i])
-	_menu_label.text = "\n".join(lines)
-	_menu_label.modulate.a = 1.0 if _choosing else 0.4
-	var status := PackedStringArray()
-	for i in HERO_NAMES.size():
-		status.append("%-11s PV %s %2d" % [HERO_NAMES[i], _bar(hero_hp[i], hero_max, 10), hero_hp[i]])
-	status.append("")
-	status.append("%-11s    %s" % ["La chose", _bar(monster_hp, monster_max, 10)])
-	_status_label.text = "\n".join(status)
-
-
-func _bar(value: int, maximum: int, width: int) -> String:
-	var filled := int(ceil(width * value / float(maximum)))
-	return "[" + "#".repeat(filled) + ".".repeat(width - filled) + "]"
-
-
-func _say(text: String) -> void:
-	if _log_label:
-		_log_label.text = text
-
-
-func _exit_tree() -> void:
-	if ui:
-		for child in ui.get_children():
-			child.queue_free()

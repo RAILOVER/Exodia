@@ -8,13 +8,20 @@ extends Node
 ## screenshots at key moments, --quit-after=<s> quits.
 
 const ASCII_VIEW := preload("res://ascii/ascii_view.tscn")
+const HERO_NAMES: Array[String] = ["Meneur", "Éclaireuse", "Paysan"]
+const HERO_SHEETS: Array[String] = ["leader_battle", "companion_a_battle", "companion_b_battle"]
+const HERO_HP := 30
+const MONSTER_NAME := "La chose"
+const MONSTER_SHEET := "monster_battle"
+const MONSTER_HP := 60
 
 var ascii: AsciiView
 var exploration: Exploration
 var battle: Battle
-var ui: Control
-var help: Label
+var canvas: AsciiCanvas
+var rules: DemoBattleRules
 var demo := false
+var help_visible := true
 var shots_dir := ""
 var _clock := 0.0
 var _quit_after := 0.0
@@ -37,23 +44,15 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 1
 	add_child(layer)
-	ui = Control.new()
-	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(ui)
-	var battle_ui := Control.new()
-	battle_ui.name = "BattleUI"
-	battle_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
-	battle_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(battle_ui)
-	help = Label.new()
-	help.add_theme_font_override("font", load("res://assets/fonts/JetBrainsMono-Bold.ttf"))
-	help.add_theme_font_size_override("font_size", 16)
-	help.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-	help.position = Vector2(16, 12)
-	help.text = "ZQSD / flèches : marcher   Maj : courir   F1 : vues   PgUp/PgDn : cellules   H : aide"
-	help.visible = not demo
-	ui.add_child(help)
+	canvas = AsciiCanvas.new()
+	canvas.name = "AsciiCanvas"
+	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(canvas)
+	canvas.bind(ascii)
+	canvas.resized_grid.connect(_draw_help_line)
+	help_visible = not demo
+	_draw_help_line()
 	_start_exploration()
 
 
@@ -79,11 +78,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mode := (int(ascii.material.get_shader_parameter("debug_view")) + 1) % 3
 		ascii.material.set_shader_parameter("debug_view", mode)
 	elif event.is_action_pressed("cells_finer"):
-		ascii.rows += 12
+		ascii.rows += 6
 	elif event.is_action_pressed("cells_coarser"):
-		ascii.rows -= 12
+		ascii.rows -= 6
 	elif event.is_action_pressed("toggle_help"):
-		help.visible = not help.visible
+		help_visible = not help_visible
+		_draw_help_line()
 
 
 func _on_encounter(_monster: Node2D) -> void:
@@ -94,10 +94,14 @@ func _on_encounter(_monster: Node2D) -> void:
 	await _fade(0.0)
 	ascii.world.remove_child(exploration)
 	battle = Battle.new()
-	battle.ui = ui.get_node("BattleUI")
-	battle.autopilot = demo
-	battle.finished.connect(_on_battle_finished)
+	battle.ui = canvas
+	var data := _battle_data()
+	battle.setup(data)
 	ascii.world.add_child(battle)
+	rules = DemoBattleRules.new()
+	rules.setup(battle, data, demo)
+	rules.finished.connect(_on_battle_finished)
+	add_child(rules)
 	_shot(_clock + 2.2, "battle_start")
 	_shot(_clock + 3.5, "battle_attack")
 	_shot(_clock + 3.6, "battle_attack_raw", 1)
@@ -111,6 +115,10 @@ func _on_battle_finished(result: String) -> void:
 	await _fade(0.0)
 	battle.queue_free()
 	battle = null
+	rules.queue_free()
+	rules = null
+	canvas.clear()
+	_draw_help_line()
 	if result == "defeat":
 		exploration.queue_free()
 		_start_exploration()
@@ -126,6 +134,39 @@ func _on_battle_finished(result: String) -> void:
 	_transitioning = false
 
 
+func _battle_data() -> Dictionary:
+	var heroes: Array[Dictionary] = []
+	for i in HERO_NAMES.size():
+		heroes.append({
+			"name": HERO_NAMES[i],
+			"sheet": HERO_SHEETS[i],
+			"hp": HERO_HP,
+			"max_hp": HERO_HP,
+		})
+	return {
+		"monster": {
+			"name": MONSTER_NAME,
+			"sheet": MONSTER_SHEET,
+			"hp": MONSTER_HP,
+			"max_hp": MONSTER_HP,
+		},
+		"heroes": heroes,
+	}
+
+
+func _draw_help_line() -> void:
+	if canvas == null or canvas.grid_size.x <= 0:
+		return
+	canvas.text(0, 0, "", AsciiCanvas.DIM_COLOR)
+	if help_visible and not demo:
+		canvas.text(
+			0,
+			0,
+			"ZQSD / flèches : marcher   Maj : courir   F1 : vues   PgUp/PgDn : cellules   H : aide",
+			AsciiCanvas.DIM_COLOR
+		)
+
+
 func _fade(target: float) -> void:
 	var tween := create_tween()
 	tween.tween_method(func(v: float) -> void: ascii.material.set_shader_parameter("fade", v),
@@ -138,7 +179,7 @@ func _autopilot() -> void:
 	var leader := exploration.party[0]
 	if not has_meta("shots_planned"):
 		set_meta("shots_planned", true)
-		_shot(2.0, "map_courtyard")
+		_shot(0.6, "map_courtyard")
 	if leader.cell.y == 13 and not has_meta("gate_shot"):
 		set_meta("gate_shot", true)
 		_shot(_clock + 0.6, "map_gate")

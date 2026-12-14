@@ -8,7 +8,8 @@ signal encounter(monster: Node2D)
 const TILE := SpriteBank.TILE
 const STEP_TIME := 0.24
 const RUN_STEP_TIME := 0.15
-const VISIBLE_TILES_Y := 6.5
+const VISIBLE_TILES_Y := 5.5
+const WALL_TOP_LIGHT_MASK := 2
 
 ## Map legend: '#' wall, '.' castle floor (flagstones), ',' grass, ':' dirt,
 ## 'b' blood on the flagstones, 'G' open gate, 'T' wall with a torch,
@@ -39,6 +40,9 @@ const MAP := [
 ]
 
 var blocked := {}
+## Read by AsciiView: one texel per tile, red = AsciiView.TileMaterial.
+var material_map: ImageTexture
+var material_tile := TILE
 var party: Array[PartyMember] = []
 var monster: Monster
 var leader_torch: PointLight2D
@@ -159,12 +163,14 @@ func _build_map(floor_layer: Node2D, walls: Node2D) -> void:
 	var wall_tops := SpriteBank.variants("stone_dark")
 	var start := Vector2i.ZERO
 	var monster_start := Vector2i.ZERO
+	var materials := Image.create(MAP[0].length(), MAP.size(), false, Image.FORMAT_R8)
 	for y in MAP.size():
 		var line: String = MAP[y]
 		for x in line.length():
 			var cell := Vector2i(x, y)
 			var ch := line[x]
 			var pos := Vector2(cell * TILE)
+			materials.set_pixelv(cell, Color(_material_of(cell) / 255.0, 0, 0))
 			match ch:
 				"#", "T":
 					var face := _is_face(cell)
@@ -173,10 +179,12 @@ func _build_map(floor_layer: Node2D, walls: Node2D) -> void:
 					if face:
 						_add_wall_shadow(floor_layer, pos + Vector2(0, TILE))
 					else:
-						sprite.modulate = Color(0.12, 0.12, 0.14)
+						sprite.modulate = Color(0.3, 0.3, 0.33)
+						# Lit by nearby lights but not shadowed by its own occluder.
+						sprite.light_mask = WALL_TOP_LIGHT_MASK
 						_add_occluder(walls, pos)
 					# Mask copy: entities walking behind a wall stay hidden.
-					AsciiView.tag(sprite, AsciiView.GlyphClass.ENVIRONMENT)
+					AsciiView.tag(sprite, AsciiView.GlyphClass.ENVIRONMENT, true)
 					if ch == "T":
 						_add_torch(pos)
 				",":
@@ -197,11 +205,27 @@ func _build_map(floor_layer: Node2D, walls: Node2D) -> void:
 				start = cell
 			elif ch == "M":
 				monster_start = cell
+	material_map = ImageTexture.create_from_image(materials)
 	_spawn_party(start)
 	monster = Monster.new()
 	monster.setup_monster(self, monster_start)
 	_entities.add_child(monster)
 	blocked[monster_start] = true
+
+
+func _material_of(cell: Vector2i) -> int:
+	var line: String = MAP[cell.y]
+	match line[cell.x]:
+		"#", "T":
+			return AsciiView.TileMaterial.BRICK_WALL if _is_face(cell) else AsciiView.TileMaterial.WALL_TOP
+		",":
+			return AsciiView.TileMaterial.GRASS
+		":":
+			return AsciiView.TileMaterial.DIRT
+		"G":
+			var middle := cell.x - line.find("G") == 1
+			return AsciiView.TileMaterial.PAVING if middle else AsciiView.TileMaterial.WOOD_DOOR
+	return AsciiView.TileMaterial.PAVING
 
 
 func _is_face(cell: Vector2i) -> bool:
@@ -256,6 +280,7 @@ func _add_torch(wall_pos: Vector2) -> void:
 	light.color = Color(1.0, 0.62, 0.3)
 	light.energy = 2.0
 	light.height = 40.0
+	light.range_item_cull_mask = 1 | WALL_TOP_LIGHT_MASK
 	light.shadow_enabled = true
 	light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
 	light.position = wall_pos + Vector2(TILE * 0.5, TILE + 6)
@@ -289,6 +314,7 @@ func _spawn_party(start: Vector2i) -> void:
 	leader_torch.color = Color(1.0, 0.7, 0.42)
 	leader_torch.energy = 1.6
 	leader_torch.height = 48.0
+	leader_torch.range_item_cull_mask = 1 | WALL_TOP_LIGHT_MASK
 	leader_torch.shadow_enabled = true
 	leader_torch.position = Vector2(8, -20)
 	party[0].add_child(leader_torch)
