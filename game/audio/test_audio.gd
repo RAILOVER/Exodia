@@ -39,9 +39,11 @@ func _run() -> void:
 	_sentinel_combat()
 	await _lost_beauty_trap()
 	_check_observed_events()
-	_director.unbind_session()
+	_director.shutdown()
+	await create_timer(0.2).timeout
 	_director.free()
 	_director = null
+	await process_frame
 	_finish()
 
 func _finish() -> void:

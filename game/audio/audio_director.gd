@@ -55,6 +55,26 @@ func _ready() -> void:
 				set_bus_volume(bus, float(saved), false)
 	_create_players()
 
+func _exit_tree() -> void:
+	shutdown()
+
+func shutdown() -> void:
+	unbind_session()
+	for tween_value: Variant in _loop_tweens.values():
+		if tween_value is Tween and tween_value.is_running():
+			tween_value.kill()
+	_loop_tweens.clear()
+	for player: AudioStreamPlayer in _music_players:
+		player.stop()
+		player.stream = null
+	for player: AudioStreamPlayer in _ambience_players:
+		player.stop()
+		player.stream = null
+	for index in range(_sfx_players.size()):
+		_sfx_generation[index] += 1
+		_sfx_players[index].stop()
+		_sfx_players[index].stream = null
+
 func _ensure_buses() -> void:
 	if AudioServer.get_bus_index("Master") < 0:
 		AudioServer.add_bus(0)
