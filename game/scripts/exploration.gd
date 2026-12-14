@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 	if monster and target == monster.cell:
 		encounter.emit(monster)
 		return
-	if blocked.has(target):
+	if not _walkable(target):
 		leader.idle()
 		return
 	var step := RUN_STEP_TIME if Input.is_action_pressed("run") else STEP_TIME
@@ -129,12 +129,18 @@ func _read_input() -> Vector2i:
 
 
 func is_free(cell: Vector2i) -> bool:
-	if blocked.has(cell):
+	if not _walkable(cell):
 		return false
 	for member in party:
 		if member.cell == cell:
 			return false
 	return true
+
+
+func _walkable(cell: Vector2i) -> bool:
+	if cell.y < 0 or cell.y >= MAP.size() or cell.x < 0 or cell.x >= MAP[cell.y].length():
+		return false
+	return not blocked.has(cell)
 
 
 func remove_monster() -> void:
