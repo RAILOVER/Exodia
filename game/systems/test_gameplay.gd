@@ -42,6 +42,7 @@ func _run() -> void:
 	_brawl_consumes_help()
 	_dual_wielder_armor()
 	_sentinel_interception_requires_a_hit()
+	_host_leader_transfer()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -673,6 +674,26 @@ func _sentinel_interception_requires_a_hit() -> void:
 			return event.type == "roll" and event.actor == -1)
 		_expect(rolls.size() == 1 and rolls[0].edge == (-1 if hit else 0),
 			"the next enemy attack has disadvantage only after an intercepted hit (previous hit=%s)" % hit)
+
+func _host_leader_transfer() -> void:
+	var unstarted := Session.new()
+	_expect(not _send(unstarted, "transfer_leader", 1), "cannot transfer leadership before the party exists")
+	var session: Session = _new(4)
+	_expect(not Gateway.new(session).apply_command(1, {
+		"type": "transfer_leader", "actor": 1, "revision": session.snapshot().revision,
+	}).accepted, "only the local authority can transfer leadership")
+	_expect(_send(session, "transfer_leader", 1) and session.snapshot().leader == 1,
+		"host can transfer leadership to a connected successor")
+	_expect(_send(session, "move", 1, {"option": "north"}), "new leader moves the party")
+	session._state.party[0].hp = 0
+	session._state.party[0].carried = true
+	var before: Dictionary = session.snapshot()
+	_expect(not _send(session, "transfer_leader", 0) and session.snapshot() == before,
+		"a carried hero at zero HP cannot become leader")
+	session._defeat(2, "combat")
+	before = session.snapshot()
+	_expect(not _send(session, "transfer_leader", 0) and session.snapshot() == before,
+		"a zero-HP survivor cannot become leader even during defeat")
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)

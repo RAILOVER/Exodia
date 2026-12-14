@@ -76,7 +76,9 @@ run_role host "$port" >"$logs/host.log" 2>&1 &
 host_pid=$!
 address=
 for ((attempt = 0; attempt < 100; attempt++)); do
-    address="$(sed -n 's/^JOIN_ADDRESS=//p' "$logs/host.log")"
+    if [[ -f "$logs/host.log" ]]; then
+        address="$(sed -n 's/^JOIN_ADDRESS=//p' "$logs/host.log")"
+    fi
     if [[ -n "$address" ]] || ! kill -0 "$host_pid" 2>/dev/null; then break; fi
     sleep 0.1
 done
@@ -104,7 +106,7 @@ host_pid=
 
 for role in solo host guest-a guest-b; do
     if [[ ! -f "$logs/$role.log" ]]; then continue; fi
-    if ! grep "^PASS $role:" "$logs/$role.log"; then
+    if ! grep "^PASS $role:" "$logs/$role.log" || grep -qE '^(ERROR:|SCRIPT ERROR:|handle_crash:)' "$logs/$role.log"; then
         cat "$logs/$role.log" >&2
         case "$role" in
             solo) ((solo_result != 0)) || solo_result=1 ;;
