@@ -459,11 +459,11 @@ func _render_combat() -> void:
 		var rule: Dictionary = _data.characters.techniques[id]
 		if rule.get("gadget", false):
 			if hero.items.get(id, 0) <= 0: continue
-		elif rule.class_id != hero.class_id or hero.get("level", 1) < int(rule.get("level", 1)):
+		elif hero.class_id not in [rule.class_id, rule.get("also_class")] or hero.get("level", 1) < int(rule.get("level", 1)):
 			continue
 		var rank: int = int(rule.get("rank", 0))
 		if rank > 0 and int(_data.characters.rite_slots[mini(5, int(hero.level)) - 1][rank - 1]) == 0: continue
-		if rule.get("effect") in ["heal", "restore", "stimulant"]:
+		if rule.get("effect") in ["heal", "restore", "stimulant", "guidance", "sanctuary"]:
 			for ally: Dictionary in _state.party:
 				_action(rule.name + " : " + ally.name, "combat", actor, {"option":"technique", "id":id, "target":ally.slot})
 		else:

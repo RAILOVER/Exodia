@@ -251,11 +251,11 @@ func _techniques() -> void:
 		hero.level = 5
 		hero.hp = 5
 		hero.items[id] = 1
-		session._combat.open("sentinel", "esplanade")
+		session._combat.open("garden_husk" if id == "turn_corrupted" else "sentinel", "esplanade")
 		var context: Dictionary = session._state.context
 		context.order = [0, 1, 2, 3]
 		context.index = 0
-		context.foe.hp = 100
+		context.foe.hp = 1 if id == "sleep" else 100
 		hero.rank = "front"
 		context.foe.rank = "front"
 		if id == "lesser_restoration": hero.states.poisoned = 3
@@ -278,6 +278,16 @@ func _techniques() -> void:
 			_expect(not hero.states.has(cleared), id + " removes " + cleared)
 		if rule.has("status"):
 			_expect(context.foe.states.has(rule.status), id + " applies " + rule.status)
+		var state_effect: String = {"bless":"blessed", "guidance":"guided", "sanctuary":"sanctuary",
+			"shield":"shielded", "rage":"rage", "stimulant":"stimulated"}.get(id, "")
+		if not state_effect.is_empty():
+			_expect(hero.states.has(state_effect), id + " applies " + state_effect)
+		if id == "turn_corrupted":
+			_expect(context.foe.states.has("stunned"), "Renvoi stuns a corrupted foe that fails its save")
+		if id == "sleep":
+			_expect(context.foe.states.has("sleeping"), "Sleep incapacitates a foe below the HP roll")
+		if id == "aid":
+			_expect(hero.aid_hp == 5 and session._state.party[1].aid_hp == 5, "Aid increases the party's max HP")
 	var camp: Session = _new(4, [0, 1, 3])
 	camp._state.positions[0] = [3, 33]
 	var maker: Dictionary = camp._state.party[2]

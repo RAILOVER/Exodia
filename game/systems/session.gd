@@ -300,7 +300,15 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 				return true
 			if method == "short_rest":
 				for member: Dictionary in _state.party:
-					for technique: String in ["second_wind", "action_surge", "stimulant"]: member.technique_uses.erase(technique)
+					for technique: String in ["second_wind", "action_surge", "stimulant", "turn_corrupted"]: member.technique_uses.erase(technique)
+					if member.class_id == "occultist" and not member.get("arcane_recovery_used", false):
+						var budget: int = ceili(int(member.level) / 2.0)
+						for rank: int in [3, 2, 1]:
+							var count: int = mini(int(member.spent_slots[rank - 1]), int(budget / float(rank)))
+							if count == 0: continue
+							member.arcane_recovery_used = true
+							member.spent_slots[rank - 1] -= count
+							budget -= rank * count
 				_emit("short_rest", {"actor": actor})
 				return true
 			for member: Dictionary in _state.party:
@@ -311,10 +319,13 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 					member.death_failures = 0
 					member.death_successes = 0
 				if method == "rest":
+					member.hp_max -= int(member.get("aid_hp", 0))
+					member.aid_hp = 0
 					member.technique_uses.clear()
 					member.spent_slots = [0, 0, 0]
 					member.states.clear()
 					member.absolution_used = false
+					member.arcane_recovery_used = false
 					if member.class_id == "mechanist":
 						member.crafts_left = maxi(0, Characters.modifier(member.abilities.int) + 1)
 					var fed: bool = _pay(member.slot, {"ration": 1})
@@ -551,6 +562,10 @@ func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, ex
 	var hero: Dictionary = _state.party[actor]
 	var bonuses: Dictionary = extras.duplicate()
 	bonuses[skill] = Characters.skill_bonus(hero, skill, _data.characters)
+	if hero.states.erase("guided"):
+		bonuses["assistance"] = _dice.die(4)
+		_emit("status_changed", {"actor": actor, "status":"guided", "rounds":0})
+	if hero.states.has("poisoned"): edge -= 1
 	if hero.lineage == "marcher" and skill == "persuasion" and _state.context.get("id") == "refugee":
 		edge -= 1
 	if Characters.has_feat(hero, "ancient_reader") and skill in ["history", "technology"] \
@@ -561,6 +576,10 @@ func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, ex
 func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 	var hero: Dictionary = _state.party[actor]
 	var bonuses: Dictionary = {stat: Characters.modifier(hero.abilities[stat]), "maîtrise": Characters.proficiency(hero) if stat in hero.saves else 0}
+	if (hero.states.has("stunned") or hero.states.has("paralyzed")) and stat in ["str", "dex"]:
+		_emit("save_failed", {"actor":actor, "reason":"incapacitated", "label":label})
+		return {"success":false}
+	if hero.states.has("blessed"): bonuses["bénédiction"] = _dice.die(4)
 	if stat == "wis":
 		var bonded: Dictionary = _state.party[hero.bond]
 		var a: Array = _state.positions[actor]

@@ -7,7 +7,7 @@
   },
   "garden_husk": {
     "name": "Dormeur creux",
-    "hp": 23, "ac": 12, "dex": 2, "rank": "front", "xp": 125, "dark": true,
+    "hp": 23, "ac": 12, "dex": 2, "rank": "front", "xp": 125, "dark": true, "corrupted": true,
     "zones": {"head":{"name":"Tête","hp":6,"aim":-5}},
     "attacks": [{"id":"bite","name":"Morsure de la cuve","zone":"head","hit":4,"die":8,"status":"poisoned","status_dc":12}]
   },
