@@ -1,0 +1,12 @@
+// Replace WINDOWS_DEPOT_ID. Extract the Windows zip into ../content/windows.
+"DepotBuildConfig"
+{
+    "DepotID" "WINDOWS_DEPOT_ID"
+    "ContentRoot" "../content/windows"
+    "FileMapping"
+    {
+        "LocalPath" "*"
+        "DepotPath" "."
+        "Recursive" "1"
+    }
+}
