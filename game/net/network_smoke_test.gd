@@ -1,5 +1,9 @@
 extends SceneTree
 
+class NoUPnPGateway extends ENetTransport:
+	func _upnp_discovery() -> Callable:
+		return func(_upnp: UPNP) -> int: return UPNP.UPNP_RESULT_NO_DEVICES
+
 var _session: CoopSession
 var _role: String
 var _address: String
@@ -46,7 +50,7 @@ func _run() -> void:
 	_session.event_received.connect(_observe_event)
 
 	if _role == "solo":
-		_solo()
+		await _solo()
 		return
 	create_timer(24.0).timeout.connect(func() -> void:
 		_fail("timeout at revision %s, mode %s, context %s, seats %s" % [
@@ -221,8 +225,38 @@ func _solo() -> void:
 	var command: Dictionary = _command("move", 0, {"option": "north"})
 	if not _check(_session.submit_gameplay(command) == OK and _movement, "solo cordée"): return
 	if not _check(_session.submit_gameplay(command) == ERR_INVALID_DATA, "stale revision must be rejected"): return
-	print("PASS solo: three local sheets, cordée, stale revision and follower rejection")
+	if not await _test_upnp_fallback(_address.to_int() if _address.is_valid_int() else 17777): return
+	print("PASS solo: three local sheets, cordée, stale revision, follower rejection and UPnP fallback")
 	quit(0)
+
+
+func _test_upnp_fallback(port: int) -> bool:
+	var host := NoUPnPGateway.new()
+	var guest := ENetTransport.new()
+	var status: Array[String] = []
+	host.upnp_finished.connect(func(message: String) -> void: status.append(message))
+	var error: Error = host.create_lobby({"port": port, "public_host": "127.0.0.1", "enable_upnp": true})
+	if not _check(error == OK and status.is_empty(), "ENet opens without waiting for UPnP"):
+		return false
+	var invite: String = host.get_join_address()
+	var deadline: int = Time.get_ticks_msec() + 3000
+	while status.is_empty() and Time.get_ticks_msec() < deadline:
+		await process_frame
+		host.poll()
+	if not _check(status.size() == 1 and "forward UDP manually" in status[0]
+			and host.get_join_address() == invite, "UPnP failure reports manual forwarding and preserves the invite"):
+		host.leave_lobby()
+		return false
+	error = guest.join_lobby(invite)
+	deadline = Time.get_ticks_msec() + 3000
+	while error == OK and guest.get_local_peer_id() == 0 and Time.get_ticks_msec() < deadline:
+		await process_frame
+		guest.poll()
+		host.poll()
+	var connected: bool = guest.get_local_peer_id() != 0
+	guest.leave_lobby()
+	host.leave_lobby()
+	return _check(connected, "guest connects using the fallback invite")
 
 
 func _join(address: String) -> void:
