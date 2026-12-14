@@ -41,6 +41,7 @@ func _run() -> void:
 	_tollkeeper_interposition()
 	_brawl_consumes_help()
 	_dual_wielder_armor()
+	_sentinel_interception_requires_a_hit()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -646,6 +647,32 @@ func _dual_wielder_armor() -> void:
 	session._combat._enemy_turn()
 	_expect(duelist.injuries.get("right_arm") == "lost" and duelist.ac == normal_ac,
 		"Guillotine removes the dual-wield bonus when it severs the weapon arm (AC=%d)" % duelist.ac)
+
+func _sentinel_interception_requires_a_hit() -> void:
+	for hit: bool in [false, true]:
+		var session: Session = _new(4)
+		session._combat.open("sentinel", "esplanade")
+		var context: Dictionary = session._state.context
+		var defender: Dictionary = session._state.party[1]
+		defender.feat = "sentinel"
+		defender.rank = "front"
+		defender.hp = 100
+		context.guard["1"] = true
+		context.announcement = {"id": "guillotine", "actor": 0}
+		session._dice = Dice.new(_seed_for_d20(20 if hit else 1))
+		session._combat._enemy_turn()
+		_expect(context.intercept_round.get("1") == context.round and (defender.hp < 100) == hit,
+			"the guarded ally intercepts, and only the hit deals damage")
+		context.guard.clear()
+		context.round += 1
+		context.announcement = {"id": "guillotine", "actor": 0}
+		session._events.clear()
+		session._dice = Dice.new(_seed_for_d20(10))
+		session._combat._enemy_turn()
+		var rolls: Array = session._events.filter(func(event: Dictionary) -> bool:
+			return event.type == "roll" and event.actor == -1)
+		_expect(rolls.size() == 1 and rolls[0].edge == (-1 if hit else 0),
+			"the next enemy attack has disadvantage only after an intercepted hit (previous hit=%s)" % hit)
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)

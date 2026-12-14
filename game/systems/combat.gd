@@ -333,9 +333,10 @@ func _enemy_turn() -> void:
 	var ac: int = int(target.ac) + (2 if guard else 0)
 	var edge: int = -int(ranged and target.rank == "back" and _front_alive())
 	edge -= int(foe.get("intercepted", false))
-	foe.intercepted = intercepted
+	foe.intercepted = false
 	var roll: Dictionary = _session._roll(-1, ac, {"attaque": int(attack.hit)}, attack.name, edge)
 	if not roll.success: return
+	foe.intercepted = intercepted
 	var critical: bool = roll.natural == 20
 	var damage: Dictionary = _session._dice.damage(attack.die, int(attack.get("dice", 1)) * (2 if critical else 1), int(attack.get("bonus", 0)))
 	_session._emit("damage_roll", {"actor": -1, "target": target.slot, "roll": damage})
