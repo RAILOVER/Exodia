@@ -12,7 +12,7 @@ RPG d'horreur co-op à 3 (jouable solo avec une équipe de 3), rendu ASCII en fa
 | Lore & storyboard | `docs/lore/` | Bible du lore, chronologie, storyboard |
 | Game design | `docs/design/` | Fiche de perso, classes, Humanisme, combat, interactions |
 | Rendu ASCII & animation | `game/` + `docs/art/` | Prototype Godot du rendu ASCII + bible visuelle |
-| Audio | `audio/` + `docs/audio/` | Bible sonore + banque de sons/musiques libres |
+| Audio | `game/audio/` + `docs/audio/` | Bible sonore, banque de sons/musiques libres et branchement du son dans le jeu |
 | Dev gameplay | `game/` | Exploration, combat, dialogues |
 | Dev réseau | `game/` | Co-op à 3, lobbies, invitations |
 | QA | `docs/qa/` | Rapports de test |
