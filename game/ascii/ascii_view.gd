@@ -22,6 +22,11 @@ const MASK_SHADER := preload("res://ascii/ascii_mask.gdshader")
 const DRAW_LAYER := 1
 const MASK_LAYER := 2
 const BOTH_LAYERS := 3
+## Readability limits: glyphs never smaller than this, and at least this many
+## columns so the battle panels fit. Both hold for any window >= MIN_WINDOW.
+const MIN_CELL_PX := 10.0
+const MIN_COLS := 100
+const MIN_WINDOW := Vector2i(1024, 576)
 
 ## Number of cell rows on screen; columns follow the window aspect ratio.
 @export_range(40, 240) var rows: int = 68:
@@ -53,6 +58,7 @@ func _ready() -> void:
 	material.set_shader_parameter("mask_tex", mask.get_texture())
 	material.set_shader_parameter("fade", 1.0)
 	material.set_shader_parameter("debug_view", 0)
+	get_window().min_size = MIN_WINDOW
 	get_window().size_changed.connect(_resize)
 	get_tree().node_added.connect(_on_node_added)
 	_resize()
@@ -133,12 +139,15 @@ func _resize() -> void:
 	if not is_node_ready():
 		return
 	var window_size := Vector2(get_window().size)
-	cell_px = window_size.y / float(rows)
+	var max_rows := maxi(int(window_size.y / MIN_CELL_PX), 1)
+	var min_rows := mini(ceili(MIN_COLS * window_size.y / window_size.x), max_rows)
+	var shown_rows := clampi(rows, min_rows, max_rows)
+	cell_px = window_size.y / float(shown_rows)
 	var cols := int(ceil(window_size.x / cell_px))
-	grid_size = Vector2i(cols, rows)
-	world.size = Vector2i(cols, rows)
+	grid_size = Vector2i(cols, shown_rows)
+	world.size = grid_size
 	mask.size = world.size
-	material.set_shader_parameter("grid", Vector2(cols, rows))
+	material.set_shader_parameter("grid", Vector2(grid_size))
 	material.set_shader_parameter("cell_px", cell_px)
 	screen.size = Vector2(cols * cell_px, window_size.y)
 	grid_changed.emit(grid_size, cell_px)
