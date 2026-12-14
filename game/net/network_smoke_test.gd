@@ -4,9 +4,16 @@ class NoUPnPGateway extends ENetTransport:
 	func _upnp_discovery() -> Callable:
 		return func(_upnp: UPNP) -> int: return UPNP.UPNP_RESULT_NO_DEVICES
 
+class VersionedGuest extends CoopSession:
+	var test_version: String = "999.0.0"
+
+	func _game_version() -> String:
+		return test_version
+
 var _session: CoopSession
 var _role: String
 var _address: String
+var _load_camp: bool
 var _catalog: Dictionary
 var _failed: bool
 var _bad_code: bool
@@ -35,12 +42,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args.size() != 2 or args[0] not in ["host", "guest-a", "guest-b", "solo"]:
-		printerr("Usage: -- <host|guest-a|guest-b|solo> <port|join-address|unused>")
+	if args.size() not in [2, 3] or args[0] not in ["host", "guest-a", "guest-b", "solo"]:
+		printerr("Usage: -- <host|guest-a|guest-b|solo> <port|join-address> [load]")
 		quit(1)
 		return
 	_role = args[0]
 	_address = args[1]
+	_load_camp = args.size() == 3 and args[2] == "load"
 	_session = CoopSession.new()
 	root.add_child(_session)
 	_session.connected.connect(_connected)
@@ -60,19 +68,27 @@ func _run() -> void:
 			"port": _address.to_int(), "public_host": "127.0.0.1", "seed": 374,
 		}) == OK, "create ENet lobby"): return
 		print("JOIN_ADDRESS=", _session.transport.get_join_address())
-		await _host()
+		if _load_camp:
+			await _host_load()
+		else:
+			await _host()
 	else:
 		var wrong: String = "AAAAAA" if not _address.begins_with("AAAAAA@") else "BBBBBB"
-		_join(wrong + "@" + _address.get_slice("@", 1) if _role == "guest-b" else _address)
+		_join(wrong + "@" + _address.get_slice("@", 1) if _role == "guest-b" and not _load_camp else _address)
 		while not _failed and not _completed:
 			await process_frame
-			_guest_step()
+			if _load_camp:
+				_guest_load()
+			else:
+				_guest_step()
 
 
 func _host() -> void:
 	_catalog = _session.gameplay_catalog()
 	while not _session.players.all(func(seat: Dictionary) -> bool: return seat.online and seat.ready):
 		await process_frame
+	if not _check(not _session.has_camp_save() and _session.load_last_campfire() == ERR_INVALID_DATA
+			and not _session.started, "missing save leaves ENet lobby open without starting"): return
 	if not _check(_session.start_game() == OK, "open real creation"): return
 	if not _check(_session.submit_gameplay(_command("start", 0)) == ERR_INVALID_DATA, "start requires three sheets"): return
 	if not _send("create", 0, {"sheet": _sheet(0)}): return
@@ -81,6 +97,7 @@ func _host() -> void:
 	if not _send("start", 0): return
 	if not _walk("north", 4) or not _walk("west", 6): return
 	if not _send("interact", 0, {"option": "camp"}): return
+	if not _check(_session.has_camp_save(), "ENet host writes the campfire save"): return
 	if not _walk("east", 16) or not _walk("north", 4): return
 	if not _check(_session.state.mode == "special" and _session.state.context.id == "lost_beauty", "find La Belle égarée"): return
 	while _session.state.mode == "special":
@@ -117,6 +134,30 @@ func _host() -> void:
 	if not _check(_vat_verified, "host did not verify Murmur"): return
 	_session.leave_lobby()
 	print("PASS host: cordée, Belle, shared defeat and campfire, combat round, reconnect and isolated Murmur")
+	quit(0)
+
+
+func _host_load() -> void:
+	while not _session.players.all(func(seat: Dictionary) -> bool: return seat.online and seat.ready):
+		await process_frame
+	if not _check(_session.has_camp_save() and _session.load_last_campfire() == OK
+			and _restored, "host loads the previous ENet session's save"): return
+	while _session.players.any(func(seat: Dictionary) -> bool: return seat.slot != 0 and seat.online):
+		await process_frame
+	print("PASS host: loaded saved campfire for both ENet guests")
+	quit(0)
+
+
+func _guest_load() -> void:
+	if not _restored:
+		return
+	var slot: int = _session.local_slot
+	if not _check(slot == _rejoin_slot and _session.can_control_slot(slot)
+			and _session.state.party[slot].name == _sheet(slot).name
+			and not _session.can_control_slot(0), "guest retained its authenticated saved hero"): return
+	_completed = true
+	_session.leave_lobby()
+	print("PASS ", _role, ": received loaded campfire and kept saved hero")
 	quit(0)
 
 
@@ -195,8 +236,12 @@ func _observe_event(event: Dictionary) -> void:
 		"checkpoint": _checkpoint = _session.state
 		"cutscene", "party_defeated": _defeat_events.append(event.type)
 		"restored":
-			_restored = _check(_session.state.positions == _checkpoint.get("positions")
-				and _session.state.party == _checkpoint.get("party"), "restored campfire positions and party")
+			if _load_camp:
+				_restored = _check(_session.state.mode == "map" and _session.state.positions[0] == [4, 33]
+					and _session.state.revision == 1, "received restored disk checkpoint at fresh revision")
+			else:
+				_restored = _check(_session.state.positions == _checkpoint.get("positions")
+					and _session.state.party == _checkpoint.get("party"), "restored campfire positions and party")
 		"roll":
 			if _session.state.mode in ["special", "defeat"] and event.label in ["approach", "charm"]:
 				_beauty_roll = true
@@ -225,8 +270,10 @@ func _solo() -> void:
 	var command: Dictionary = _command("move", 0, {"option": "north"})
 	if not _check(_session.submit_gameplay(command) == OK and _movement, "solo cordée"): return
 	if not _check(_session.submit_gameplay(command) == ERR_INVALID_DATA, "stale revision must be rejected"): return
-	if not await _test_upnp_fallback(_address.to_int() if _address.is_valid_int() else 17777): return
-	print("PASS solo: three local sheets, cordée, stale revision, follower rejection and UPnP fallback")
+	var port: int = _address.to_int() if _address.is_valid_int() else 17777
+	if not await _test_upnp_fallback(port): return
+	if not await _test_connection_robustness(port): return
+	print("PASS solo: three local sheets, cordée, stale revision, follower rejection, UPnP fallback, version rejection and host timeout")
 	quit(0)
 
 
@@ -259,6 +306,48 @@ func _test_upnp_fallback(port: int) -> bool:
 	return _check(connected, "guest connects using the fallback invite")
 
 
+func _test_connection_robustness(port: int) -> bool:
+	var host := CoopSession.new()
+	var guest := VersionedGuest.new()
+	root.add_child(host)
+	root.add_child(guest)
+	var errors: Array[int] = []
+	var endings: Array[int] = []
+	guest.connection_failed.connect(func(error: Error) -> void: errors.append(error))
+	guest.session_ended.connect(func() -> void: endings.append(guest.local_slot))
+	var options: Dictionary = {"host_timeout_ms": 1600}
+	var ok: bool = _check(host.create_lobby(NetTransport.MODE_ENET, "host", {"port": port, "public_host": "127.0.0.1"}) == OK,
+		"open host for connection checks")
+	if ok:
+		var invite: String = host.transport.get_join_address()
+		ok = _check(guest.join_lobby(NetTransport.MODE_ENET, invite, "guest", "", options) == OK, "send mismatched version")
+		if ok:
+			var deadline: int = Time.get_ticks_msec() + 3000
+			while errors.is_empty() and Time.get_ticks_msec() < deadline:
+				await process_frame
+			ok = _check(errors == [ERR_INVALID_DATA] and guest.transport == null and guest.local_slot == -1
+				and "999.0.0" in guest.connection_error_message and host._game_version() in guest.connection_error_message
+				and not host.players[1].online and not host.players[2].online, "version mismatch reports both versions without admitting guest")
+		if ok:
+			errors.clear()
+			guest.test_version = host._game_version()
+			ok = _check(guest.join_lobby(NetTransport.MODE_ENET, invite, "guest", "", options) == OK, "join with matching game version")
+		if ok:
+			await create_timer(2.0).timeout
+			ok = _check(errors.is_empty() and guest.local_slot > 0 and guest.connection_error_message.is_empty(),
+				"heartbeats preserve an idle connection")
+		if ok:
+			host.set_process(false)
+			var deadline: int = Time.get_ticks_msec() + 3000
+			while errors.is_empty() and Time.get_ticks_msec() < deadline:
+				await process_frame
+			ok = _check(errors == [ERR_TIMEOUT] and endings == [-1] and guest.transport == null
+				and "ne répond plus" in guest.connection_error_message, "silent host times out and closes with an actionable message")
+	guest.free()
+	host.free()
+	return ok
+
+
 func _join(address: String) -> void:
 	_check(_session.join_lobby(NetTransport.MODE_ENET, address, _role, _token) == OK, "join ENet")
 
@@ -266,6 +355,11 @@ func _join(address: String) -> void:
 func _connected() -> void:
 	_catalog = _session.gameplay_catalog()
 	if _role == "host":
+		_session.set_ready(true)
+	elif _load_camp:
+		_rejoin_slot = _session.local_slot
+		_check(not _session.has_camp_save() and _session.load_last_campfire() == ERR_UNAVAILABLE,
+			"guest cannot load the host's save")
 		_session.set_ready(true)
 	elif _rejoin_slot >= 0:
 		_check(_session.local_slot == _rejoin_slot, "reconnected into wrong seat")

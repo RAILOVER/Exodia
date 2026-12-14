@@ -11,6 +11,8 @@ signal event_received(event: Dictionary)
 signal steam_invite_received(lobby_id: String, friend_id: int)
 
 const HELLO_TIMEOUT_MS: int = 8000
+const HEARTBEAT_INTERVAL_MS: int = 1000
+const HOST_TIMEOUT_MS: int = 9000
 const GameplaySession = preload("res://systems/session.gd")
 const GameplayGateway = preload("res://systems/gameplay_gateway.gd")
 
@@ -20,6 +22,7 @@ var player_token: String = ""
 var started: bool = false
 var state: Dictionary = {}
 var players: Array[Dictionary] = []
+var connection_error_message: String = ""
 
 var _gameplay: GameplaySession
 var _gateway: GameplayGateway
@@ -27,6 +30,9 @@ var _gameplay_events: Array[Dictionary] = []
 var _seats: Array[Dictionary] = []
 var _pending_handshakes: Dictionary = {}
 var _welcome_deadline: int = 0
+var _heartbeat_due: int = 0
+var _host_deadline: int = 0
+var _host_timeout: int = HOST_TIMEOUT_MS
 var _rejoining: bool = false
 var _joined_handler: Callable
 var _steam_transport: SteamTransport
@@ -58,6 +64,7 @@ func join_lobby(mode: String, address: String, player_name: String, token: Strin
 		return ERR_INVALID_PARAMETER
 	_open(backend)
 	_gameplay = GameplaySession.new(false)
+	_host_timeout = maxi(HEARTBEAT_INTERVAL_MS + 1, int(options.get("host_timeout_ms", HOST_TIMEOUT_MS)))
 	player_token = _new_token() if token.is_empty() else token
 	_rejoining = not token.is_empty()
 	_joined_handler = _on_transport_joined.bind(player_name)
@@ -85,14 +92,30 @@ func set_ready(value: bool) -> Error:
 
 
 func start_game() -> Error:
+	return _start_game(false)
+
+
+func load_last_campfire() -> Error:
+	return _start_game(true)
+
+
+func has_camp_save() -> bool:
+	return is_game_host() and FileAccess.file_exists(_gameplay._save_path)
+
+
+func _start_game(load_campfire: bool) -> Error:
 	if transport == null or not transport.is_host() or started:
 		return ERR_UNAVAILABLE
 	for seat: Dictionary in _seats:
 		if int(seat["peer"]) != 0 and not seat["ready"]:
 			return ERR_UNAUTHORIZED
+	if load_campfire:
+		_gameplay_events.clear()
+		if not _gameplay.dispatch({"type": "load", "actor": 0, "revision": _gameplay.snapshot().revision}):
+			return ERR_INVALID_DATA
 	started = true
 	_send_active({"type": NetProtocol.START_GAME})
-	_publish_gameplay()
+	_finish_gameplay_command()
 	game_started.emit()
 	return OK
 
@@ -154,13 +177,18 @@ func _process(_delta: float) -> void:
 		return
 	var now: int = Time.get_ticks_msec()
 	if _welcome_deadline != 0 and now >= _welcome_deadline:
-		_fail(ERR_TIMEOUT)
+		_fail(ERR_TIMEOUT, "L’hôte n’a pas répondu à la demande de connexion.")
 		return
 	if transport.is_host():
+		if transport.mode != NetTransport.MODE_SOLO and now >= _heartbeat_due:
+			_heartbeat_due = now + HEARTBEAT_INTERVAL_MS
+			_send_active({"type": NetProtocol.HEARTBEAT})
 		for peer_id: int in _pending_handshakes.keys():
 			if now >= int(_pending_handshakes[peer_id]):
 				_pending_handshakes.erase(peer_id)
 				transport.disconnect_peer(peer_id)
+	elif _host_deadline != 0 and now >= _host_deadline:
+		_fail(ERR_TIMEOUT, "L’hôte ne répond plus. Rejoignez le salon pour tenter de retrouver votre héros.")
 
 
 func _exit_tree() -> void:
@@ -187,6 +215,7 @@ func _get_steam_transport() -> SteamTransport:
 
 func _open(backend: NetTransport) -> void:
 	_close()
+	connection_error_message = ""
 	transport = backend
 	transport.lobby_created.connect(_on_transport_created)
 	transport.lobby_join_failed.connect(_fail)
@@ -218,11 +247,17 @@ func _close() -> void:
 	_gameplay = null
 	_gateway = null
 	_welcome_deadline = 0
+	_heartbeat_due = 0
+	_host_deadline = 0
 	_rejoining = false
 
 
-func _fail(error: Error) -> void:
+func _fail(error: Error, message: String = "") -> void:
+	var was_connected: bool = local_slot >= 0
 	_close()
+	connection_error_message = message
+	if was_connected:
+		session_ended.emit()
 	connection_failed.emit(error)
 
 
@@ -234,11 +269,15 @@ func _on_transport_created(_code: String) -> void:
 func _on_transport_joined(code: String, player_name: String) -> void:
 	_welcome_deadline = Time.get_ticks_msec() + HELLO_TIMEOUT_MS
 	var error: Error = transport.send_to_host({
-		"type": NetProtocol.HELLO, "version": NetProtocol.VERSION, "code": code,
+		"type": NetProtocol.HELLO, "version": NetProtocol.VERSION, "game_version": _game_version(), "code": code,
 		"name": _clean_name(player_name), "token": player_token, "rejoin": _rejoining,
 	})
 	if error != OK:
 		_fail(error)
+
+
+func _game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version"))
 
 
 func _on_peer_connected(peer_id: int) -> void:
@@ -295,8 +334,13 @@ func _on_message(peer_id: int, message: Dictionary) -> void:
 
 
 func _accept_hello(peer_id: int, message: Dictionary) -> void:
+	var game_version: Variant = message.get("game_version")
+	if not game_version is String or game_version != _game_version():
+		var guest_version: String = game_version.left(64) if game_version is String and not game_version.is_empty() else "inconnue"
+		_reject(peer_id, ERR_INVALID_DATA, "Versions du jeu incompatibles : invité %s, hôte %s." % [guest_version, _game_version()])
+		return
 	if typeof(message.get("version")) != TYPE_INT or message["version"] != NetProtocol.VERSION:
-		_reject(peer_id, ERR_INVALID_DATA)
+		_reject(peer_id, ERR_INVALID_DATA, "Protocole réseau incompatible (hôte : v%d)." % NetProtocol.VERSION)
 		return
 	var code: Variant = message.get("code")
 	var token: Variant = message.get("token")
@@ -337,8 +381,8 @@ func _accept_hello(peer_id: int, message: Dictionary) -> void:
 			_publish_local_gameplay([])
 
 
-func _reject(peer_id: int, error: Error) -> void:
-	transport.send_to_peer(peer_id, {"type": NetProtocol.JOIN_REJECTED, "error": error})
+func _reject(peer_id: int, error: Error, message: String = "") -> void:
+	transport.send_to_peer(peer_id, {"type": NetProtocol.JOIN_REJECTED, "error": error, "message": message})
 	_pending_handshakes[peer_id] = Time.get_ticks_msec() + 1000
 
 
@@ -348,6 +392,7 @@ func _receive_host_message(kind: String, message: Dictionary) -> void:
 			NetProtocol.WELCOME:
 				local_slot = int(message["slot"])
 				_welcome_deadline = 0
+				_host_deadline = Time.get_ticks_msec() + _host_timeout
 				started = bool(message["started"])
 				connected.emit()
 				if started:
@@ -355,9 +400,12 @@ func _receive_host_message(kind: String, message: Dictionary) -> void:
 					game_started.emit()
 			NetProtocol.JOIN_REJECTED:
 				var error: Error = int(message["error"]) as Error
-				_fail(error)
+				_fail(error, str(message.get("message", "")))
 		return
+	_host_deadline = Time.get_ticks_msec() + _host_timeout
 	match kind:
+		NetProtocol.HEARTBEAT:
+			pass
 		NetProtocol.LOBBY_STATE:
 			_set_lobby_view(message["players"])
 		NetProtocol.START_GAME:

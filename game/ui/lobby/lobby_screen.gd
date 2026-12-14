@@ -25,6 +25,7 @@ var _join: Button
 var _invite: Button
 var _ready_button: Button
 var _start: Button
+var _load_camp: Button
 var _leave: Button
 var _roster: Array[Label] = []
 var _join_key: String = ""
@@ -136,6 +137,7 @@ func _build_screen() -> void:
 	_ready_button = _button(party_buttons, "Ready", _on_ready_pressed)
 	_ready_button.toggle_mode = true
 	_start = _button(party_buttons, "Start game", _session.start_game)
+	_load_camp = _button(party_buttons, "Charger le dernier feu", _on_load_camp)
 
 	layout.add_child(HSeparator.new())
 	_status = _label(layout, "", ACCENT)
@@ -305,7 +307,9 @@ func _on_upnp_finished(message: String) -> void:
 
 
 func _on_connection_failed(error: Error) -> void:
-	if error == ERR_UNAUTHORIZED and _reconnect_tokens.has(_join_key):
+	if not _session.connection_error_message.is_empty():
+		_write_status("ERROR // " + _session.connection_error_message)
+	elif error == ERR_UNAUTHORIZED and _reconnect_tokens.has(_join_key):
 		_reconnect_tokens.erase(_join_key)
 		_write_status("ERROR // Previous seat could not be reclaimed. Join again to request a free seat.")
 	else:
@@ -334,6 +338,14 @@ func _on_state_updated(_state: Dictionary) -> void:
 
 func _on_game_started() -> void:
 	_open_game_view.call_deferred()
+
+
+func _on_load_camp() -> void:
+	var error: Error = _session.load_last_campfire()
+	if error == ERR_INVALID_DATA:
+		_write_status("ERROR // Le dernier feu est introuvable ou sa sauvegarde est incompatible.")
+	elif error != OK:
+		_show_error("Charger le dernier feu", error)
 
 
 func _open_game_view() -> void:
@@ -427,6 +439,8 @@ func _refresh() -> void:
 			local_ready = ready
 	_ready_button.set_pressed_no_signal(local_ready)
 	_start.disabled = not is_host or not all_ready or _session.started
+	_load_camp.visible = is_enet and is_host and not _session.started and _session.has_camp_save()
+	_load_camp.disabled = _start.disabled
 
 
 func _show_error(operation: String, error: Error) -> void:
