@@ -8,6 +8,8 @@ const THIRD_PERSON_HEIGHT := 3.1
 const THIRD_PERSON_PITCH := -22.0
 const CAMERA_MARGIN := 0.3
 const HEAD_HEIGHT := 1.6
+## Physics layer of the scenery; creatures live on other layers.
+const WALL_MASK := 1
 const ISO_PITCH := -35.264
 const ISO_YAW := 45.0
 const ISO_DISTANCE := 16.0
@@ -89,7 +91,7 @@ func _update_camera(weight: float) -> void:
 ## Pulls `wanted` back toward the leader's head until no wall is in between.
 func _clear_position(wanted: Vector3) -> Vector3:
 	var head := global_position + Vector3.UP * HEAD_HEIGHT
-	var query := PhysicsRayQueryParameters3D.create(head, wanted)
+	var query := PhysicsRayQueryParameters3D.create(head, wanted, WALL_MASK)
 	if target is CollisionObject3D:
 		query.exclude = [target.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)

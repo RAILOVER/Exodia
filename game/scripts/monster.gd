@@ -6,6 +6,7 @@ const MODEL := preload("res://assets/models/kaykit_skeletons/Skeleton_Warrior.gl
 const SPEED := 1.1
 const WAKE_DISTANCE := 13.0
 const STOP_DISTANCE := 2.4
+const MONSTER_LAYER := 2
 
 var target: Node3D
 
@@ -23,6 +24,9 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = 1.0
 	add_child(shape)
+	# Own layer: walls stop the monster, but it never blocks the leader's way
+	# (no combat in this rendering reference) nor the camera ray.
+	collision_layer = MONSTER_LAYER
 
 	_model = MODEL.instantiate()
 	add_child(_model)
