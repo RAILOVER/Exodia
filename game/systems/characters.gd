@@ -86,18 +86,25 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 	for pack: Dictionary in [origin.items, kit.get("items", {})]:
 		for item: String in pack:
 			items[item] = int(items.get(item, 0)) + int(pack[item])
-	return {
+	var hero := {
 		"slot": slot, "name": hero_name.strip_edges(), "lineage": lineage, "background": background,
 		"class_id": class_id, "feat": feat, "anchor": anchor, "bond": int(bond), "temperament": temperament,
 		"rank": rank, "appearance": look, "abilities": scores, "skills": known, "saves": job.saves.duplicate(),
 		"weapon": kit.weapon, "secondary": kit.get("secondary", ""), "shield": kit.get("shield", false),
-		"ac": int(kit.armor) + mini(modifier(scores.dex), int(kit.get("dex_cap", 10))) + (2 if kit.get("shield", false) else 0)
-			+ int(feat == "dual_wielder" and kit.has("secondary")),
+		"ac": int(kit.armor) + mini(modifier(scores.dex), int(kit.get("dex_cap", 10))) + (2 if kit.get("shield", false) else 0),
 		"items": items, "hp": hp, "hp_max": hp, "humanism": 100, "humanism_max": 100, "tier": "whole",
 		"chrome": 0, "implants": {}, "scars": 0, "sequelae": {}, "satiety": 100, "resolve": 0,
 		"death_failures": 0, "death_successes": 0, "carried": false, "dead": false, "endured": false,
 		"injuries": {}, "addressed": 0, "torch_steps": 0, "lucky_uses": 2 if feat == "lucky" else 0
 	}
+	hero.ac += dual_wield_armor(hero, data.weapons)
+	return hero
+
+static func dual_wield_armor(hero: Dictionary, weapons: Dictionary) -> int:
+	if hero.feat != "dual_wielder" or hero.injuries.get("right_arm") == "lost" or hero.injuries.get("left_arm") == "lost":
+		return 0
+	return int(weapons.has(hero.weapon) and weapons.has(hero.secondary)
+		and not weapons[hero.weapon].get("two_handed", false) and not weapons[hero.secondary].get("two_handed", false))
 
 static func skill_bonus(hero: Dictionary, skill: String, data: Dictionary) -> int:
 	return modifier(hero.abilities[data.skills[skill].ability]) + (2 if skill in hero.skills else 0)

@@ -345,7 +345,10 @@ func _enemy_turn() -> void:
 		if not _session._save(target.slot, "con", int(attack.get("injury_dc", 12)), "injury").success:
 			var zone: String = "right_arm" if attack.has("injury_dc") else "torso"
 			var injury: String = "lost" if attack.has("injury_dc") else "wounded"
+			var weapons: Dictionary = _session._data.characters.weapons
+			var previous_bonus: int = Characters.dual_wield_armor(target, weapons)
 			target.injuries[zone] = injury
+			target.ac += Characters.dual_wield_armor(target, weapons) - previous_bonus
 			_session._emit("injury", {"actor": target.slot, "zone": zone, "severity": injury})
 
 func _legal(attack: Dictionary, foe: Dictionary) -> bool:

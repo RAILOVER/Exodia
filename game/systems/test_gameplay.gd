@@ -40,6 +40,7 @@ func _run() -> void:
 	_upper_city()
 	_tollkeeper_interposition()
 	_brawl_consumes_help()
+	_dual_wielder_armor()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -611,6 +612,40 @@ func _brawl_consumes_help() -> void:
 	var roll: Dictionary = session.snapshot().last_roll
 	_expect(roll.label == "brawl" and roll.edge == 1 and not context.help.has("0"),
 		"the punch uses and consumes Help (edge=%d, pending=%s)" % [roll.edge, context.help.has("0")])
+
+func _dual_wielder_armor() -> void:
+	var session: Session = _new(4)
+	var data: Dictionary = session._data.characters
+	var draft: Dictionary = data.presets[0].duplicate(true)
+	draft.class_id = "huntsman"
+	draft.skills = ["survival", "perception", "medicine", "seduction"]
+	draft.feat = "dual_wielder"
+	var archer: Dictionary = Characters.build(draft, 0, data)
+	_expect(archer.ac == 13, "a shortbow and backup sword grant no dual-wield armor (AC=%d)" % archer.ac)
+
+	draft = data.presets[1].duplicate(true)
+	draft.bond = 2
+	draft.feat = "dual_wielder"
+	draft.rank = "front"
+	var duelist: Dictionary = Characters.build(draft, 1, data)
+	draft.feat = "alert"
+	var normal_ac: int = Characters.build(draft, 1, data).ac
+	_expect(duelist.ac == normal_ac + 1, "two one-handed weapons grant +1 AC")
+	session._state.party[1] = duelist
+	duelist.hp = 100
+	session._combat.open("sentinel", "esplanade")
+	var context: Dictionary = session._state.context
+	context.announcement = {"id": "guillotine", "actor": 1}
+	for seed_value in range(1000):
+		var dice: Dice = Dice.new(seed_value)
+		if dice.die(20) != 20: continue
+		dice.damage(8, 4, 2)
+		if dice.die(20) in [2, 3, 4]:
+			session._dice = Dice.new(seed_value)
+			break
+	session._combat._enemy_turn()
+	_expect(duelist.injuries.get("right_arm") == "lost" and duelist.ac == normal_ac,
+		"Guillotine removes the dual-wield bonus when it severs the weapon arm (AC=%d)" % duelist.ac)
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)

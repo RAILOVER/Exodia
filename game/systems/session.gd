@@ -354,9 +354,12 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			var implant: Dictionary = _data.characters.implants.armed_arm
 			if _state.flags.has("implant_used"): return false
 			if _check(actor, method, implant.dc, "implant").success:
+				var weapons: Dictionary = _data.characters.weapons
+				var previous_bonus: int = Characters.dual_wield_armor(hero, weapons)
 				_install_implant(actor, implant, "armed_arm")
 				hero.injuries.erase(implant.slot)
 				hero.weapon = implant.weapon
+				hero.ac += Characters.dual_wield_armor(hero, weapons) - previous_bonus
 				_state.flags.implant_used = true
 		"oil_barrel", "water_barrel", "braziers":
 			if _state.flags.has(id): return false
