@@ -1,0 +1,127 @@
+{
+  "refugee": {
+    "name": "Le réfugié",
+    "target": [
+      "class:confessor",
+      "highest_humanism",
+      "least_addressed",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "n1",
+    "nodes": {
+      "n1": {
+        "text": "« Pas toi. Toi, tu as encore un visage. »",
+        "options": [
+          {
+            "id": "ask",
+            "label": "Que s’est-il passé ici ?",
+            "next": "n2",
+            "effects": {
+              "text": "« Elle prévient toujours avant de couper. Et si tu entends pleurer… n’y va pas. »"
+            }
+          },
+          {
+            "id": "medicine",
+            "label": "Regarder sa plaie",
+            "skill": "medicine",
+            "dc": 10,
+            "next": "n2",
+            "effects": {
+              "flag": "refugee_wound",
+              "text": "La plaie est infectée."
+            },
+            "failure": {
+              "text": "Il se dérobe."
+            }
+          }
+        ]
+      },
+      "n2": {
+        "text": "Il serre une vieille clé. « Vous auriez à manger ? »",
+        "options": [
+          {
+            "id": "ration",
+            "label": "Lui donner une ration",
+            "min_humanism": 50,
+            "cost": {
+              "ration": 1
+            },
+            "effects": {
+              "humanism": 5,
+              "resolve": 1,
+              "flag": "password_hint",
+              "items": {
+                "postern_key": 1
+              }
+            }
+          },
+          {
+            "id": "heal",
+            "label": "Le soigner",
+            "requires_flag": "refugee_wound",
+            "cost": {
+              "bandage": 1
+            },
+            "effects": {
+              "humanism": 3,
+              "items": {
+                "postern_key": 1
+              }
+            }
+          },
+          {
+            "id": "persuade",
+            "label": "Donne-nous la clé.",
+            "skill": "persuasion",
+            "dc": 12,
+            "on_fail_next": "n2",
+            "effects": {
+              "items": {
+                "postern_key": 1
+              }
+            },
+            "failure": {
+              "text": "Il serre la clé contre lui."
+            }
+          },
+          {
+            "id": "intimidate",
+            "label": "La lui prendre",
+            "skill": "intimidation",
+            "dc": 10,
+            "effects": {
+              "humanism": -3,
+              "items": {
+                "postern_key": 1
+              }
+            },
+            "failure": {
+              "text": "Il jette la clé dans le feu."
+            }
+          },
+          {
+            "id": "murmur",
+            "label": "[Murmure] Il est déjà mort. Prends.",
+            "max_humanism": 49,
+            "effects": {
+              "humanism": -8,
+              "witness_humanism": -2,
+              "items": {
+                "postern_key": 1,
+                "ration": 2
+              }
+            }
+          },
+          {
+            "id": "leave",
+            "label": "Partir",
+            "effects": {
+              "humanism": -5
+            }
+          }
+        ]
+      }
+    }
+  }
+}

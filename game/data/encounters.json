@@ -1,0 +1,170 @@
+{
+  "lost_beauty": {
+    "name": "La Belle égarée",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "prompt": "Elle pleure dans un halo sans source. « Connais-tu le chemin ? »",
+    "interpose_dc": 13,
+    "fight_enemy": "mantis_bride",
+    "trap_scene": "lost_beauty_death",
+    "tracks": {
+      "desire": {
+        "name": "Désir",
+        "length": 2,
+        "outcome": "trap"
+      },
+      "doubt": {
+        "name": "Doute",
+        "length": 2,
+        "outcome": "fight"
+      },
+      "pity": {
+        "name": "Pitié",
+        "length": 2,
+        "outcome": "spared"
+      }
+    },
+    "verbs": [
+      {
+        "id": "approach",
+        "label": "L’aborder",
+        "skill": "seduction",
+        "dc": 10,
+        "engage": true,
+        "on_success": {
+          "desire": 1
+        }
+      },
+      {
+        "id": "charm",
+        "label": "La charmer",
+        "skill": "seduction",
+        "dc": 13,
+        "engaged_only": true,
+        "on_success": {
+          "desire": 1
+        },
+        "on_failure": {
+          "doubt": 1
+        }
+      },
+      {
+        "id": "ask",
+        "label": "La questionner",
+        "skill": "insight",
+        "dc": 14,
+        "clue_auto": true,
+        "on_success": {
+          "doubt": 1
+        },
+        "on_failure_bonus": 2
+      },
+      {
+        "id": "threaten",
+        "label": "La menacer",
+        "skill": "intimidation",
+        "dc": 13,
+        "on_success": {
+          "doubt": 1
+        }
+      },
+      {
+        "id": "offer",
+        "label": "Lui tendre une ration",
+        "min_humanism": 50,
+        "cost": {
+          "ration": 1
+        },
+        "on_success": {
+          "pity": 1
+        }
+      },
+      {
+        "id": "pray",
+        "label": "Prier pour elle",
+        "class_id": "confessor",
+        "skill": "insight",
+        "dc": 12,
+        "on_success": {
+          "pity": 1
+        },
+        "on_failure": {
+          "doubt": 1
+        }
+      },
+      {
+        "id": "pass",
+        "label": "Passer son chemin",
+        "outcome": "pass"
+      },
+      {
+        "id": "fight",
+        "label": "Attaquer",
+        "outcome": "fight"
+      }
+    ],
+    "clues": [
+      {
+        "id": "bodies",
+        "text": "Trois corps sans tête. Aucun ne s’est défendu.",
+        "map_flag": "headless_seen"
+      },
+      {
+        "id": "shadow",
+        "text": "Son ombre a trop de bras.",
+        "reaction": true
+      },
+      {
+        "id": "nails",
+        "text": "Du sang séché sous ses ongles, jusqu’aux coudes.",
+        "skill": "perception",
+        "dc": 13,
+        "names_track": "desire"
+      },
+      {
+        "id": "gaze",
+        "text": "Elle avait choisi avant de pleurer.",
+        "skill": "insight",
+        "dc": 14,
+        "names_track": "doubt"
+      },
+      {
+        "id": "cut",
+        "text": "Une coupe nette, de très près.",
+        "skill": "medicine",
+        "dc": 12,
+        "requires_flag": "headless_seen"
+      },
+      {
+        "id": "tracks",
+        "text": "Aucune trace n’arrive jusqu’à elle.",
+        "skill": "survival",
+        "dc": 12
+      }
+    ]
+  },
+  "vat": {
+    "name": "La cuve",
+    "target": [
+      "lowest_humanism",
+      "most_chrome",
+      "random"
+    ],
+    "pull_dc": 13,
+    "wake_dc": 14,
+    "wake_increment": 2,
+    "glass_ac": 10,
+    "glass_hp": 15,
+    "cable_dc": 12,
+    "cable_ac": 12,
+    "cable_hp": 4,
+    "cables": 2,
+    "anchor_dc": 12,
+    "min_loss": 5,
+    "rounds": 5,
+    "drain_humanism": 3,
+    "drain_hp": 2
+  }
+}

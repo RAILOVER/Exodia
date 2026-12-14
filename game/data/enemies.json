@@ -1,0 +1,181 @@
+{
+  "sentinel": {
+    "name": "Sentinelle greffée",
+    "hp": 26,
+    "ac": 13,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "hp": 7,
+        "aim": -5,
+        "name": "Tête"
+      },
+      "right_arm": {
+        "hp": 7,
+        "aim": -3,
+        "name": "Bras droit"
+      },
+      "left_arm": {
+        "hp": 7,
+        "aim": -3,
+        "name": "Bras gauche"
+      },
+      "left_leg": {
+        "hp": 8,
+        "aim": -2,
+        "name": "Jambe gauche"
+      },
+      "right_leg": {
+        "hp": 8,
+        "aim": -2,
+        "name": "Jambe droite"
+      }
+    },
+    "trauma_die": 6,
+    "trauma_dc": 12,
+    "loot": {
+      "bolts": 6,
+      "scrap": 1,
+      "coins": 8,
+      "postern_key": 1
+    },
+    "surrender_disarmed": true,
+    "attacks": [
+      {
+        "id": "bolt",
+        "name": "Carreau",
+        "zone": "left_arm",
+        "sight": true,
+        "hit": 3,
+        "die": 8,
+        "ranged": true
+      },
+      {
+        "id": "blade",
+        "name": "Lame",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 8,
+        "bonus": 2
+      },
+      {
+        "id": "guillotine",
+        "name": "Guillotine",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 8,
+        "dice": 2,
+        "bonus": 2,
+        "telegraph": true,
+        "injury_dc": 13,
+        "cooldown": 3
+      }
+    ],
+    "talk": [
+      {
+        "id": "password",
+        "label": "Qui t’a postée ici ?",
+        "skill": "persuasion",
+        "dc": 15,
+        "effects": {
+          "flag": "password",
+          "stun": true
+        }
+      },
+      {
+        "id": "back_off",
+        "label": "Recule.",
+        "skill": "intimidation",
+        "dc": 15,
+        "effects": {
+          "retreat": true
+        }
+      },
+      {
+        "id": "name",
+        "label": "Tu as un nom. Dis-le.",
+        "class_id": "confessor",
+        "skill": "insight",
+        "dc": 12,
+        "effects": {
+          "spare": true,
+          "flag": "gate_open",
+          "humanism": 5,
+          "resolve": 1
+        }
+      },
+      {
+        "id": "shutdown",
+        "label": "Arrêt de service.",
+        "class_id": "mechanist",
+        "skill": "technology",
+        "dc": 12,
+        "effects": {
+          "stun": true
+        }
+      }
+    ]
+  },
+  "mantis_bride": {
+    "name": "Mariée-mante",
+    "hp": 22,
+    "ac": 12,
+    "dex": 2,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "hp": 6,
+        "aim": -5,
+        "name": "Tête"
+      },
+      "right_arm": {
+        "hp": 6,
+        "aim": -3,
+        "name": "Bras droit"
+      },
+      "left_arm": {
+        "hp": 6,
+        "aim": -3,
+        "name": "Bras gauche"
+      },
+      "left_leg": {
+        "hp": 7,
+        "aim": -2,
+        "name": "Jambe gauche"
+      },
+      "right_leg": {
+        "hp": 7,
+        "aim": -2,
+        "name": "Jambe droite"
+      }
+    },
+    "loot": {
+      "scrap": 1
+    },
+    "attacks": [
+      {
+        "id": "scythe",
+        "name": "Bras-lame",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 8,
+        "bonus": 2
+      },
+      {
+        "id": "hook",
+        "name": "Crochet",
+        "zone": "left_arm",
+        "hit": 3,
+        "die": 6
+      },
+      {
+        "id": "lunge",
+        "name": "Ruade",
+        "zone": "torso",
+        "hit": 2,
+        "die": 4
+      }
+    ]
+  }
+}
