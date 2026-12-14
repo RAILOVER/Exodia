@@ -13,21 +13,25 @@ Ce document décrit le prototype Godot 4.8, son protocole et son branchement aux
 
 L'invité déconnecté laisse le même héros en place : l'hôte peut jouer ses actions, et la direction de la cordée passe à un joueur connecté si nécessaire. Le retour utilise un jeton opaque de 24 octets encodé en hexadécimal, conservé par le salon tant que l'application reste ouverte. Hors combat, le joueur reprend immédiatement son héros. En combat, l'hôte garde le contrôle jusqu'au round suivant ou à la fin du combat ; entre-temps, l'invité ne reçoit aucune vue privée. Un nouvel invité peut occuper une place libre, ce qui peut invalider le jeton d'un ancien occupant. Il n'y a pas de migration de l'hôte : s'il part, la session s'arrête pour tous.
 
+L'hôte envoie un signal de présence chaque seconde. Après 9 secondes sans message de l'hôte, l'invité revient au salon avec un avertissement et peut tenter de rejoindre de nouveau si la partie existe encore.
+
 ### Interpellations et défaite
 
 Dans une interpellation ordinaire, seul le héros ciblé choisit. Les témoins voient les options et les dés tirés par l'hôte ; ils peuvent effectuer les gestes autorisés. Au Murmure isolé de la cuve, les témoins ne reçoivent ni texte privé, ni options, ni jet privé. Cette restriction vaut pour les événements **et** les instantanés, y compris à la reconnexion. Les conséquences visibles sont communes. En solo, la même personne contrôle les trois héros et reçoit la vue complète.
 
 La mort d'un seul héros déclenche `party_defeated` et place les trois joueurs en mode `defeat`. Le meneur peut envoyer `restore` pour revenir au dernier feu de camp, sans remettre la révision à zéro.
 
+Pour reprendre une sauvegarde sur disque, l'hôte ENet crée son salon, attend que les invités soient prêts, puis clique sur **Charger le dernier feu** au lieu de **Start game**. Seul l'hôte lit le fichier local. La partie s'ouvre directement au feu et chaque invité reçoit l'instantané filtré et contrôle le héros de son emplacement dans le salon. Le fichier contient les héros, pas les identités réseau d'un ancien salon.
+
 ## Protocole et messages
 
-[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **2** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
+[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **3** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
 
 ### Invité → hôte
 
 | Message | Contenu et validation |
 | --- | --- |
-| `hello` | Version, code ou ID de salon Steam, nom, jeton et indicateur de reprise ; obligatoire avant toute commande. |
+| `hello` | Version du protocole (`version`), version du jeu (`game_version`), code ou ID de salon Steam, nom, jeton et indicateur de reprise ; obligatoire avant toute commande. L'hôte refuse deux versions de jeu différentes avant d'attribuer un emplacement. |
 | `player_ready` | Booléen `ready` tant que la partie n'est pas lancée. |
 | `gameplay_command` | Enveloppe `{"type":"gameplay_command","command":{"type":"move","actor":0,"revision":8,"option":"north"}}`. Le siège vient de la connexion, pas du paquet. Les commandes obsolètes sont rejetées ; `start` est réservé à l'hôte local. |
 
@@ -35,7 +39,8 @@ La mort d'un seul héros déclenche `party_defeated` et place les trois joueurs 
 
 | Message | Contenu et diffusion |
 | --- | --- |
-| `welcome`, `join_rejected` | Admission : emplacement, partie lancée ou non et éventuelle attente du prochain round ; ou code d'erreur. Au seul demandeur. |
+| `welcome`, `join_rejected` | Admission : emplacement, partie lancée ou non et éventuelle attente du prochain round ; ou code d'erreur avec détail si disponible. Au seul demandeur. |
+| `heartbeat` | Signal de présence de l'hôte, même si la partie est inactive. Aux invités admis uniquement. |
 | `lobby_state` | Trois emplacements : nom, connexion, statut prêt et reprise en attente. Aucun jeton envoyé. |
 | `start_game` | Départ lancé par l'hôte, pas par un invité. Le salon attend que les joueurs connectés soient prêts. |
 | `player_disconnected`, `player_reconnected` | Emplacement passé sous le contrôle de l'hôte ou rendu au joueur. |
@@ -72,7 +77,7 @@ bash tools/build/run_net_tests.sh
 bash tools/build/run_net_tests.sh --godot /chemin/vers/godot --port 17779
 ```
 
-Le lanceur importe le projet, vérifie le solo, puis démarre un hôte et deux invités **dans trois processus headless distincts**. Le chemin Steam indisponible est vérifié quand l'extension est absente. La partie ENet couvre le mauvais code, la création des fiches, la cordée, la Belle égarée, la défaite commune et le retour au feu, le dialogue du réfugié, un round de combat avec reprise d'une place au round suivant et le filtrage du Murmure de la cuve. Les quatre codes de sortie et le dossier des journaux sont affichés.
+Le lanceur importe le projet, vérifie le solo, le refus de version et le délai d'expiration, puis démarre un hôte et deux invités **dans trois processus headless distincts**. Le chemin Steam indisponible est vérifié quand l'extension est absente. La partie ENet couvre le mauvais code, la création des fiches, la cordée, la Belle égarée, la défaite commune et le retour au feu, le dialogue du réfugié, un round de combat avec reprise d'une place au round suivant et le filtrage du Murmure de la cuve. Une seconde partie à trois recharge le feu écrit sur disque par la première, dans un dossier de test isolé. Les codes de sortie et le dossier des journaux sont affichés.
 
 Pour tester manuellement le **salon**, importer puis ouvrir trois fois la scène principale (une commande de lancement dans trois terminaux) :
 
@@ -96,6 +101,8 @@ bash tools/build/export_pc.sh --target all --version 0.1.0 --godot /chemin/vers/
 `--target linux` ou `--target windows` exporte seulement cette plateforme. Le script installe temporairement le [preset](../../tools/build/export_presets.cfg.template) sous `game/` (sans écraser un preset existant) et le retire à la sortie. Il appelle les exports headless **Linux/X11** et **Windows Desktop**, embarque le PCK et produit `exodia-0.1.0-linux-x86_64.zip` et `exodia-0.1.0-windows-x86_64.zip`. Si les modèles manquent, ouvrir **Editor → Manage Export Templates** dans Godot et installer la version indiquée par le script. Tester les exécutables produits sur les deux systèmes avant de publier.
 
 Le [workflow GitHub Actions](../../.github/workflows/ci.yml) lance les tests gameplay et réseau sur chaque PR et chaque push sur `main`. Un tag `v*` (par exemple `v0.1.0`) lance aussi l'export Windows/Linux avec les modèles Godot 4.8 correspondants et joint les deux ZIP comme artefact du workflow. Il ne publie rien sur itch.io ni sur Steam.
+
+Avant de poser le tag, renseigner la même version dans `application/config/version` dans `game/project.godot` : c'est cette valeur que compare le salon. L'option `--version` du script nomme les archives, mais ne change pas la version du jeu.
 
 ### itch.io
 

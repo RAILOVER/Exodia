@@ -30,6 +30,7 @@ func _ready() -> void:
 		_data = _session.catalog()
 		_session.state_changed.connect(_render)
 		_session.event_emitted.connect(_event)
+		AudioDirector.bind_session(_session)
 	else:
 		_data = _coop.gameplay_catalog()
 		_coop.state_updated.connect(_render)
@@ -82,11 +83,15 @@ func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 	else:
 		accepted = _coop.submit_gameplay(command) == OK
 	if not accepted:
+		AudioDirector.play_cue("ui_back")
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 
 func _button(label: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = label
+	button.pressed.connect(func() -> void:
+		AudioDirector.play_cue("ui_select")
+	)
 	button.pressed.connect(action)
 	_actions.add_child(button)
 

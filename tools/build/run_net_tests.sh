@@ -70,54 +70,64 @@ run_role() {
     timeout 30s "$godot" --headless --path "$game" --script res://net/network_smoke_test.gd -- "$@"
 }
 
+export XDG_DATA_HOME="$logs/user-data"
+
 solo_result=0
 run_role solo "$port" >"$logs/solo.log" 2>&1 || solo_result=$?
-run_role host "$port" >"$logs/host.log" 2>&1 &
-host_pid=$!
-address=
-for ((attempt = 0; attempt < 100; attempt++)); do
-    if [[ -f "$logs/host.log" ]]; then
-        address="$(sed -n 's/^JOIN_ADDRESS=//p' "$logs/host.log")"
-    fi
-    if [[ -n "$address" ]] || ! kill -0 "$host_pid" 2>/dev/null; then break; fi
-    sleep 0.1
-done
-
-host_result=0
-guest_a_result=1
-guest_b_result=1
-if [[ -n "$address" ]]; then
-    run_role guest-a "$address" >"$logs/guest-a.log" 2>&1 &
-    guest_a_pid=$!
-    run_role guest-b "$address" >"$logs/guest-b.log" 2>&1 &
-    guest_b_pid=$!
-    guest_a_result=0
-    guest_b_result=0
-    wait "$guest_a_pid" || guest_a_result=$?
-    guest_a_pid=
-    wait "$guest_b_pid" || guest_b_result=$?
-    guest_b_pid=
-else
-    echo "Host did not publish a join address." >&2
-    kill "$host_pid" 2>/dev/null || true
+if ! grep '^PASS solo:' "$logs/solo.log" || grep -qE '^(ERROR:|SCRIPT ERROR:|handle_crash:)' "$logs/solo.log"; then
+    cat "$logs/solo.log" >&2
+    ((solo_result != 0)) || solo_result=1
 fi
-wait "$host_pid" || host_result=$?
-host_pid=
 
-for role in solo host guest-a guest-b; do
-    if [[ ! -f "$logs/$role.log" ]]; then continue; fi
-    if ! grep "^PASS $role:" "$logs/$role.log" || grep -qE '^(ERROR:|SCRIPT ERROR:|handle_crash:)' "$logs/$role.log"; then
-        cat "$logs/$role.log" >&2
-        case "$role" in
-            solo) ((solo_result != 0)) || solo_result=1 ;;
-            host) ((host_result != 0)) || host_result=1 ;;
-            guest-a) ((guest_a_result != 0)) || guest_a_result=1 ;;
-            guest-b) ((guest_b_result != 0)) || guest_b_result=1 ;;
-        esac
+for scenario in play load; do
+    scenario_logs="$logs/$scenario"
+    mkdir -p -- "$scenario_logs"
+    run_role host "$port" "$scenario" >"$scenario_logs/host.log" 2>&1 &
+    host_pid=$!
+    address=
+    for ((attempt = 0; attempt < 100; attempt++)); do
+        if [[ -f "$scenario_logs/host.log" ]]; then
+            address="$(sed -n 's/^JOIN_ADDRESS=//p' "$scenario_logs/host.log")"
+        fi
+        if [[ -n "$address" ]] || ! kill -0 "$host_pid" 2>/dev/null; then break; fi
+        sleep 0.1
+    done
+
+    host_result=0
+    guest_a_result=1
+    guest_b_result=1
+    if [[ -n "$address" ]]; then
+        run_role guest-a "$address" "$scenario" >"$scenario_logs/guest-a.log" 2>&1 &
+        guest_a_pid=$!
+        run_role guest-b "$address" "$scenario" >"$scenario_logs/guest-b.log" 2>&1 &
+        guest_b_pid=$!
+        guest_a_result=0
+        guest_b_result=0
+        wait "$guest_a_pid" || guest_a_result=$?
+        guest_a_pid=
+        wait "$guest_b_pid" || guest_b_result=$?
+        guest_b_pid=
+    else
+        echo "Host did not publish a join address." >&2
+        kill "$host_pid" 2>/dev/null || true
     fi
+    wait "$host_pid" || host_result=$?
+    host_pid=
+
+    for role in host guest-a guest-b; do
+        if [[ ! -f "$scenario_logs/$role.log" ]]; then continue; fi
+        if ! grep "^PASS $role:" "$scenario_logs/$role.log" || grep -qE '^(ERROR:|SCRIPT ERROR:|handle_crash:)' "$scenario_logs/$role.log"; then
+            cat "$scenario_logs/$role.log" >&2
+            case "$role" in
+                host) ((host_result != 0)) || host_result=1 ;;
+                guest-a) ((guest_a_result != 0)) || guest_a_result=1 ;;
+                guest-b) ((guest_b_result != 0)) || guest_b_result=1 ;;
+            esac
+        fi
+    done
+    if ((solo_result != 0 || host_result != 0 || guest_a_result != 0 || guest_b_result != 0)); then
+        grep -h -A2 -E '^(ERROR:|SCRIPT ERROR:|handle_crash:|timeout:)' "$scenario_logs"/*.log >&2 || true
+    fi
+    printf 'Exit codes (%s): solo=%s host=%s guest-a=%s guest-b=%s\n' "$scenario" "$solo_result" "$host_result" "$guest_a_result" "$guest_b_result"
+    ((solo_result == 0 && host_result == 0 && guest_a_result == 0 && guest_b_result == 0)) || exit 1
 done
-if ((solo_result != 0 || host_result != 0 || guest_a_result != 0 || guest_b_result != 0)); then
-    grep -h -A2 -E '^(ERROR:|SCRIPT ERROR:|handle_crash:|timeout:)' "$logs"/*.log >&2 || true
-fi
-printf 'Exit codes: solo=%s host=%s guest-a=%s guest-b=%s\n' "$solo_result" "$host_result" "$guest_a_result" "$guest_b_result"
-((solo_result == 0 && host_result == 0 && guest_a_result == 0 && guest_b_result == 0))

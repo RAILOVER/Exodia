@@ -1,7 +1,7 @@
 class_name NetProtocol
 extends RefCounted
 
-const VERSION: int = 2
+const VERSION: int = 3
 const MAX_PLAYERS: int = 3
 const HOST_PEER_ID: int = 1
 const DEFAULT_PORT: int = 7777
@@ -17,6 +17,7 @@ const START_GAME: String = "start_game"
 const HELLO: String = "hello"
 const WELCOME: String = "welcome"
 const JOIN_REJECTED: String = "join_rejected"
+const HEARTBEAT: String = "heartbeat"
 const PLAYER_DISCONNECTED: String = "player_disconnected"
 const PLAYER_RECONNECTED: String = "player_reconnected"
 
