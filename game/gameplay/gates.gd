@@ -356,14 +356,19 @@ func _render_combat() -> void:
 		if option != "torso" and int(c.foe.zones[option]) == 0: continue
 		var zone: String = "Torse" if option == "torso" else enemy.zones[option].name
 		_action("Attaquer : " + zone, "combat", actor, {"option": "attack", "target": option})
+		if hero.feat == "great_weapon_master" and _data.characters.weapons[hero.weapon].get("two_handed", false):
+			_action("Attaque puissante : " + zone, "combat", actor, {"option": "attack", "target": option, "power": true})
 		if not hero.secondary.is_empty(): _action("Arme secondaire : " + zone, "combat", actor, {"option": "attack", "target": option, "secondary": true})
 	for option: Array in [["swap", "Changer de rang"], ["guard", "Se protéger"], ["flee", "Fuir"]]:
 		_action(option[1], "combat", actor, {"option": option[0]})
+	if hero.feat == "brawler": _action("Frapper du poing", "combat", actor, {"option": "brawl"})
 	for member: Dictionary in _state.party:
 		if member.slot == actor or member.rank != hero.rank: continue
 		_action("Bandage : " + member.name, "combat", actor, {"option": "heal", "target": member.slot})
 		var action: String = "aid" if member.hp == 0 else "assist"
 		_action(("Relever : " if action == "aid" else "Aider : ") + member.name, "combat", actor, {"option": action, "target": member.slot})
+		if hero.feat == "field_medic" and member.hp == 0 and member.death_successes < 3 and not c.get("medic_used", false):
+			_action("Stabiliser : " + member.name, "combat", actor, {"option": "stabilize", "target": member.slot})
 	for row: Dictionary in enemy.get("talk", []):
 		if not c.talked.has(row.id) and (not row.has("class_id") or row.class_id == hero.class_id):
 			_action("%s (DD %d)" % [row.label, row.dc], "combat", actor, {"option": "talk", "target": row.id})

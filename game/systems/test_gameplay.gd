@@ -21,6 +21,7 @@ func _expect(ok: bool, label: String) -> void:
 func _run() -> void:
 	_dice()
 	_creation()
+	_character_catalog()
 	_disk_checkpoint()
 	_dialogue_vat()
 	_special()
@@ -143,6 +144,30 @@ func _creation() -> void:
 	_expect(not _send(source, "move", 1, {"option":"north"}), "follower cannot move the group")
 	_walk(source, "north", 1)
 	_expect(source.snapshot().positions == [[10,36],[10,37],[10,38]], "followers keep the trail")
+
+func _character_catalog() -> void:
+	var session := Session.new(true, 4)
+	var data: Dictionary = session.catalog().characters
+	var classes := {"sworn_blade": 10, "berserker": 12, "shade": 8, "huntsman": 10,
+		"confessor": 8, "occultist": 6, "mechanist": 8, "surgeon": 8}
+	var feats := ["tough", "alert", "great_weapon_master", "sharpshooter", "brawler", "mobile", "sentinel",
+		"dual_wielder", "iron_will", "flesh_first", "chrome_tolerance", "iron_stomach", "field_medic", "hardy",
+		"keen_eye", "lucky", "silver_tongue", "ancient_reader"]
+	_expect(data.classes.size() == classes.size() and data.feats.size() == feats.size(), "complete character catalog")
+	for id: String in classes:
+		var draft: Dictionary = data.presets[0].duplicate(true)
+		var job: Dictionary = data.classes[id]
+		draft.class_id = id
+		var known: Array = data.backgrounds[draft.background].skills + job.get("fixed", [])
+		draft.skills = []
+		for skill: String in job.skills:
+			if skill not in known and draft.skills.size() < int(job.choices): draft.skills.append(skill)
+		draft.skills.append("nature" if data.skills.has("nature") else "seduction" if "seduction" not in draft.skills else "technology")
+		for feat: String in feats:
+			draft.feat = feat
+			var hero: Dictionary = Characters.build(draft, 0, data)
+			_expect(not hero.is_empty() and hero.feat == feat and hero.hp_max == classes[id] + 2 + (2 if feat == "tough" else 0)
+				and hero.saves == job.saves and hero.weapon == job.kits[0].weapon, "valid %s / %s" % [id, feat])
 
 func _dialogue_vat() -> void:
 	var session: Session = _new(374)

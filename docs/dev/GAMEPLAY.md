@@ -41,6 +41,8 @@ En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur, o
 
 ## Ajouter du contenu
 
+Les huit classes et dix-huit dons sont sélectionnables à la création. Le catalogue couvre les fiches et kits de départ, pas la progression complète ni les capacités qui dépendent de sous-systèmes absents (rites, gadgets, états et éclairage détaillé). En combat, `combat` accepte les options `brawl` (Bagarreur) et `stabilize` (Secouriste, `target` = siège), et le champ booléen `power` sur `attack` (Maître des armes lourdes).
+
 Le feu (interaction simple ou repos long) écrit `user://camp-save.json`, un objet JSON `{"version":1,"checkpoint":{…}}` remplacé après écriture du fichier temporaire. Seule la session d’autorité écrit, y compris lorsqu’un pair déclenche le feu. `load` (acteur 0, révision courante) est une commande locale du menu de création, refusée aux sièges réseau. Un fichier illisible ou de version inconnue laisse la session inchangée. Les dés et la révision réseau ne sont pas repris du disque. Le lobby réseau conserve sa propre interface.
 
 Les cinq fichiers `data/*.json` sont des objets à clés stables en anglais. Les libellés sont en français. Le chargement attend des données locales de confiance ; il n'y a pas de langage de scripts dans le JSON.

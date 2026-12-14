@@ -117,7 +117,8 @@ func _support(context: Dictionary) -> Dictionary:
 	for slot: String in context.gestures:
 		var kind: String = context.gestures[slot].kind
 		if kind in ["breath", "restraint"]:
-			bonuses["%s P%d" % [kind, int(slot) + 1]] = _session._dice.die(4) * (-1 if kind == "restraint" else 1)
+			var sides: int = 6 if kind == "breath" and _session._state.party[int(slot)].feat == "silver_tongue" else 4
+			bonuses["%s P%d" % [kind, int(slot) + 1]] = _session._dice.die(sides) * (-1 if kind == "restraint" else 1)
 	context.gestures.clear()
 	return bonuses
 

@@ -222,7 +222,10 @@ func _move(delta: Array) -> bool:
 	for hero: Dictionary in _state.party:
 		hero.torch_steps = maxi(0, int(hero.torch_steps) - 1)
 		if int(_state.steps) % 25 == 0:
-			hero.satiety = maxi(0, int(hero.satiety) - 5)
+			var loss: int = 5
+			if hero.feat == "iron_stomach":
+				loss = 3 if int(_state.steps) % 100 == 0 else 4
+			hero.satiety = maxi(0, int(hero.satiety) - loss)
 			if hero.satiety == 0:
 				if hero.hp == 1:
 					_defeat(hero.slot, "starvation")
@@ -242,7 +245,7 @@ func _move(delta: Array) -> bool:
 			_state.flags.bridge_seen = true
 			for hero: Dictionary in _state.party:
 				if hero.hp <= 0: continue
-				if 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
+				if hero.feat == "keen_eye" or 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
 					_emit("clue", {"actor": hero.slot, "text": " ! Des pas de métal, de l’autre côté du pont."})
 					break
 		if _state.mode == "map" and _within("sentinel") and not _state.flags.has("sentinel_done") \
@@ -277,7 +280,8 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 					member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
 					if fed:
 						member.satiety = mini(100, int(member.satiety) + 40)
-						_humanism(member.slot, 10)
+						_humanism(member.slot, 15 if member.feat == "flesh_first" and member.implants.is_empty() else 10)
+					if member.feat == "lucky": member.lucky_uses = 2
 					member.endured = false
 					member.interposed = false
 					member.anchor_used = false
@@ -350,12 +354,10 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			var implant: Dictionary = _data.characters.implants.armed_arm
 			if _state.flags.has("implant_used"): return false
 			if _check(actor, method, implant.dc, "implant").success:
-				hero.implants[implant.slot] = "armed_arm"
-				hero.chrome += int(implant.cost)
+				_install_implant(actor, implant, "armed_arm")
 				hero.injuries.erase(implant.slot)
 				hero.weapon = implant.weapon
 				_state.flags.implant_used = true
-				_humanism(actor, 0)
 		"oil_barrel", "water_barrel", "braziers":
 			if _state.flags.has(id): return false
 			_state.flags[id] = true
@@ -416,7 +418,9 @@ func _emit(kind: String, payload: Dictionary = {}) -> void:
 
 func _roll(actor: int, dc: int, bonuses: Dictionary, label: String, edge: int = 0) -> Dictionary:
 	var lucky: bool = actor >= 0 and _state.party[actor].lineage == "smallfolk"
-	var roll: Dictionary = _dice.check(dc, bonuses, edge, lucky)
+	var retry: bool = actor >= 0 and _state.party[actor].get("lucky_uses", 0) > 0
+	var roll: Dictionary = _dice.check(dc, bonuses, edge, lucky, retry)
+	if roll.retried: _state.party[actor].lucky_uses -= 1
 	roll.merge({"actor": actor, "label": label})
 	if _state.mode == "vat" and label in ["charm", "wake"]:
 		roll.visible_to = [actor]
@@ -435,6 +439,9 @@ func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, ex
 	bonuses[skill] = Characters.skill_bonus(hero, skill, _data.characters)
 	if hero.lineage == "marcher" and skill == "persuasion" and _state.context.get("id") == "refugee":
 		edge -= 1
+	if hero.feat == "ancient_reader" and skill in ["history", "technology"] \
+			and (label in ["winch", "implant", "cut_cables"] or _state.context.get("id") == "tollkeeper"):
+		bonuses["lecteur des anciens"] = 2
 	return _roll(actor, dc, bonuses, label, edge)
 
 func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
@@ -451,8 +458,15 @@ func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 	if label in ["charm", "terror"]:
 		edge -= int(hero.humanism < 50)
 		edge += int(hero.lineage == "elf" and label == "charm")
-	if label == "injury" and hero.feat == "durable": edge += 1
+	if stat == "con" and label in ["injury", "bleeding", "infection"] and hero.feat == "hardy": edge += 1
 	return _roll(actor, dc, bonuses, label, edge)
+
+func _install_implant(actor: int, implant: Dictionary, id: String) -> void:
+	var hero: Dictionary = _state.party[actor]
+	hero.implants[implant.slot] = id
+	var discount: int = 2 if hero.feat == "chrome_tolerance" else 0
+	hero.chrome += maxi(1, int(implant.cost) - discount)
+	_humanism(actor, 0)
 
 func _humanism(actor: int, delta: int, trauma: bool = false) -> void:
 	var hero: Dictionary = _state.party[actor]
