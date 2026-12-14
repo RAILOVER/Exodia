@@ -1,0 +1,12 @@
+// Replace LINUX_DEPOT_ID. Extract the Linux zip into ../content/linux.
+"DepotBuildConfig"
+{
+    "DepotID" "LINUX_DEPOT_ID"
+    "ContentRoot" "../content/linux"
+    "FileMapping"
+    {
+        "LocalPath" "*"
+        "DepotPath" "."
+        "Recursive" "1"
+    }
+}

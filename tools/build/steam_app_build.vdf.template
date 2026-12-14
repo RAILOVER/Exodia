@@ -1,0 +1,14 @@
+// Replace APP_ID and both DEPOT_ID placeholders with the Steamworks values.
+// Keep this file and the two named depot scripts together.
+"AppBuild"
+{
+    "AppID" "APP_ID"
+    "Desc" "Exodia PC build"
+    "BuildOutput" "../output"
+    "ContentRoot" "../content"
+    "Depots"
+    {
+        "LINUX_DEPOT_ID" "steam_depot_linux.vdf"
+        "WINDOWS_DEPOT_ID" "steam_depot_windows.vdf"
+    }
+}
