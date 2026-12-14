@@ -11,6 +11,8 @@ signal event_received(event: Dictionary)
 signal steam_invite_received(lobby_id: String, friend_id: int)
 
 const HELLO_TIMEOUT_MS: int = 8000
+const GameplaySession = preload("res://systems/session.gd")
+const GameplayGateway = preload("res://systems/gameplay_gateway.gd")
 
 var transport: NetTransport
 var local_slot: int = -1
@@ -19,10 +21,11 @@ var started: bool = false
 var state: Dictionary = {}
 var players: Array[Dictionary] = []
 
-var _adapter: GameplayCommandAdapter
+var _gameplay: GameplaySession
+var _gateway: GameplayGateway
+var _gameplay_events: Array[Dictionary] = []
 var _seats: Array[Dictionary] = []
 var _pending_handshakes: Dictionary = {}
-var _last_hover: Dictionary = {}
 var _welcome_deadline: int = 0
 var _rejoining: bool = false
 var _joined_handler: Callable
@@ -37,7 +40,9 @@ func create_lobby(mode: String, player_name: String, options: Dictionary = {}) -
 	_open(backend)
 	player_token = _new_token()
 	local_slot = 0
-	_adapter = GameplayCommandAdapter.new()
+	_gameplay = GameplaySession.new(true, int(options.get("seed", -1)))
+	_gateway = GameplayGateway.new(_gameplay)
+	_gameplay.event_emitted.connect(_collect_gameplay_event)
 	for slot: int in range(NetProtocol.MAX_PLAYERS):
 		_seats.append(_empty_seat(slot))
 	_assign_seat(0, NetProtocol.HOST_PEER_ID, player_name, player_token)
@@ -52,6 +57,7 @@ func join_lobby(mode: String, address: String, player_name: String, token: Strin
 	if backend == null or mode == NetTransport.MODE_SOLO or (not token.is_empty() and not _valid_token(token)):
 		return ERR_INVALID_PARAMETER
 	_open(backend)
+	_gameplay = GameplaySession.new(false)
 	player_token = _new_token() if token.is_empty() else token
 	_rejoining = not token.is_empty()
 	_joined_handler = _on_transport_joined.bind(player_name)
@@ -70,11 +76,64 @@ func leave_lobby() -> void:
 
 
 func set_ready(value: bool) -> Error:
-	return submit(NetProtocol.PLAYER_READY, {"ready": value})
+	if transport == null or local_slot < 0 or started:
+		return ERR_UNAVAILABLE
+	if transport.is_host():
+		_set_ready(local_slot, value)
+		return OK
+	return transport.send_to_host({"type": NetProtocol.PLAYER_READY, "ready": value})
 
 
 func start_game() -> Error:
-	return submit(NetProtocol.START_GAME)
+	if transport == null or not transport.is_host() or started:
+		return ERR_UNAVAILABLE
+	for seat: Dictionary in _seats:
+		if int(seat["peer"]) != 0 and not seat["ready"]:
+			return ERR_UNAUTHORIZED
+	started = true
+	_send_active({"type": NetProtocol.START_GAME})
+	_publish_gameplay()
+	game_started.emit()
+	return OK
+
+
+func can_control_slot(slot: int) -> bool:
+	if transport == null or not started or slot < 0 or slot >= NetProtocol.MAX_PLAYERS:
+		return false
+	if transport.is_host():
+		return transport.mode == NetTransport.MODE_SOLO or slot == local_slot or int(_seats[slot]["peer"]) == 0 or _seats[slot]["pending"]
+	return slot == local_slot and slot < players.size() and not players[slot]["pending"]
+
+
+func is_game_host() -> bool:
+	return transport != null and transport.is_host()
+
+
+func gameplay_catalog() -> Dictionary:
+	return _gameplay.catalog() if _gameplay != null else {}
+
+
+func hosted_gameplay_view(slot: int) -> Dictionary:
+	if is_game_host() and can_control_slot(slot):
+		return _gateway.snapshot(slot)
+	return {}
+
+
+func submit_gameplay(command: Dictionary) -> Error:
+	if transport == null or not started:
+		return ERR_UNAVAILABLE
+	var actor: Variant = command.get("actor", local_slot)
+	if typeof(actor) not in [TYPE_INT, TYPE_FLOAT] or actor < 0 or actor >= NetProtocol.MAX_PLAYERS or int(actor) != actor:
+		return ERR_UNAUTHORIZED
+	if command.get("type") == "start":
+		if not transport.is_host():
+			return ERR_UNAUTHORIZED
+		return OK if _dispatch_trusted(command) else ERR_INVALID_DATA
+	if not can_control_slot(int(actor)):
+		return ERR_UNAUTHORIZED
+	if transport.is_host():
+		return OK if _apply_gameplay(int(actor), command) else ERR_INVALID_DATA
+	return transport.send_to_host({"type": NetProtocol.GAMEPLAY_COMMAND, "command": command})
 
 
 func listen_for_steam_invites(app_id: int = 0) -> Error:
@@ -83,20 +142,6 @@ func listen_for_steam_invites(app_id: int = 0) -> Error:
 	var error: Error = _get_steam_transport().initialize(app_id)
 	_listen_for_steam = error == OK
 	return error
-
-
-func submit(kind: String, data: Dictionary = {}, as_slot: int = -1) -> Error:
-	if transport == null or local_slot < 0:
-		return ERR_UNAVAILABLE
-	var message: Dictionary = data.duplicate(true)
-	message["type"] = kind
-	if transport.is_host():
-		var slot: int = local_slot if as_slot < 0 else as_slot
-		if slot != local_slot and (slot >= _seats.size() or (transport.mode != NetTransport.MODE_SOLO and slot != _adapter.choose_host_slot())):
-			return ERR_UNAUTHORIZED
-		_apply_host_command(slot, message)
-		return OK
-	return transport.send_to_host(message)
 
 
 func _process(_delta: float) -> void:
@@ -116,10 +161,6 @@ func _process(_delta: float) -> void:
 			if now >= int(_pending_handshakes[peer_id]):
 				_pending_handshakes.erase(peer_id)
 				transport.disconnect_peer(peer_id)
-		if started:
-			var events: Array[Dictionary] = _adapter.tick(transport.mode != NetTransport.MODE_SOLO)
-			if not events.is_empty():
-				_publish_gameplay(events)
 
 
 func _exit_tree() -> void:
@@ -173,8 +214,9 @@ func _close() -> void:
 	players = []
 	_seats.clear()
 	_pending_handshakes.clear()
-	_last_hover.clear()
-	_adapter = null
+	_gameplay_events.clear()
+	_gameplay = null
+	_gateway = null
 	_welcome_deadline = 0
 	_rejoining = false
 
@@ -218,14 +260,20 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	var slot: int = _slot_for_peer(peer_id)
 	if slot < 0:
 		return
-	_last_hover.erase(slot)
 	if started:
 		_seats[slot]["peer"] = 0
 		_seats[slot]["pending"] = false
-		var events: Array[Dictionary] = _adapter.set_control(slot, false)
-		events.append({"type": NetProtocol.PLAYER_DISCONNECTED, "slot": slot})
 		_publish_lobby()
-		_publish_gameplay(events)
+		_notify_seat(NetProtocol.PLAYER_DISCONNECTED, slot)
+		var snapshot: Dictionary = _gameplay.snapshot()
+		if snapshot["mode"] != "creation" and slot == int(snapshot["leader"]):
+			for offset: int in range(1, NetProtocol.MAX_PLAYERS):
+				var successor: int = (slot + offset) % NetProtocol.MAX_PLAYERS
+				var seat: Dictionary = _seats[successor]
+				if int(seat["peer"]) != 0 and not seat["pending"] and not snapshot["party"][successor]["dead"]:
+					if _dispatch_trusted({"type": "transfer_leader", "actor": successor, "revision": snapshot["revision"]}):
+						return
+		_publish_local_gameplay([])
 	else:
 		_seats[slot] = _empty_seat(slot)
 		_publish_lobby()
@@ -258,7 +306,10 @@ func _accept_hello(peer_id: int, message: Dictionary) -> void:
 		_reject(peer_id, ERR_UNAUTHORIZED)
 		return
 	var slot: int = _slot_for_token(token)
-	if (slot >= 0 and int(_seats[slot]["peer"]) != 0) or (slot < 0 and rejoin):
+	if slot >= 0 and int(_seats[slot]["peer"]) != 0:
+		_reject(peer_id, ERR_BUSY)
+		return
+	if slot < 0 and rejoin:
 		_reject(peer_id, ERR_UNAUTHORIZED)
 		return
 	var reconnecting: bool = slot >= 0
@@ -272,19 +323,18 @@ func _accept_hello(peer_id: int, message: Dictionary) -> void:
 	if reconnecting:
 		name_value = _seats[slot]["name"]
 	_assign_seat(slot, peer_id, name_value, token)
-	var pending: bool = started and not _adapter.combat.is_empty()
+	var snapshot: Dictionary = _gameplay.snapshot()
+	var pending: bool = started and snapshot["mode"] == "combat"
 	_seats[slot]["pending"] = pending
+	if pending:
+		_seats[slot]["pending_round"] = snapshot["context"]["round"]
 	transport.send_to_peer(peer_id, {"type": NetProtocol.WELCOME, "slot": slot, "pending": pending, "started": started})
 	_publish_lobby()
 	if started:
+		_send_gameplay(peer_id, -1 if pending else slot, [])
 		if not pending:
-			_adapter.set_control(slot, true)
-		var events: Array[Dictionary] = []
-		if not pending:
-			events.append({
-				"type": NetProtocol.PLAYER_RECONNECTED, "slot": slot, "reconnected": reconnecting,
-			})
-		_publish_gameplay(events)
+			_notify_seat(NetProtocol.PLAYER_RECONNECTED, slot)
+			_publish_local_gameplay([])
 
 
 func _reject(peer_id: int, error: Error) -> void:
@@ -301,6 +351,7 @@ func _receive_host_message(kind: String, message: Dictionary) -> void:
 				started = bool(message["started"])
 				connected.emit()
 				if started:
+					state = _gameplay.snapshot()
 					game_started.emit()
 			NetProtocol.JOIN_REJECTED:
 				var error: Error = int(message["error"]) as Error
@@ -312,97 +363,117 @@ func _receive_host_message(kind: String, message: Dictionary) -> void:
 		NetProtocol.START_GAME:
 			if not started:
 				started = true
+				state = _gameplay.snapshot()
 				game_started.emit()
 		NetProtocol.STATE_SNAPSHOT:
-			_set_state(message["state"])
-		_:
+			_receive_gameplay(message["state"], message["events"])
+		NetProtocol.PLAYER_DISCONNECTED, NetProtocol.PLAYER_RECONNECTED:
 			event_received.emit(message)
 
 
 func _apply_host_command(slot: int, message: Dictionary) -> void:
 	var kind: String = message["type"]
-	if not started:
-		match kind:
-			NetProtocol.PLAYER_READY:
-				if message.get("ready") is bool:
-					_seats[slot]["ready"] = message["ready"]
-					_publish_lobby()
-			NetProtocol.START_GAME:
-				if slot == 0:
-					_start()
-		return
-	if kind == NetProtocol.CALLOUT_HOVER:
-		var now: int = Time.get_ticks_usec()
-		var interval: int = int(1000000.0 / NetProtocol.HOVER_RATE_LIMIT_HZ)
-		if _last_hover.has(slot) and now - int(_last_hover[slot]) < interval:
-			return
-		_last_hover[slot] = now
-	var events: Array[Dictionary] = _adapter.apply_command(slot, kind, message)
-	if not events.is_empty():
-		_publish_gameplay(events)
+	if not started and kind == NetProtocol.PLAYER_READY and message.get("ready") is bool:
+		_set_ready(slot, message["ready"])
+	elif started and kind == NetProtocol.GAMEPLAY_COMMAND and message.get("command") is Dictionary:
+		_apply_gameplay(slot, message["command"])
 
 
-func _start() -> void:
+func _set_ready(slot: int, ready: bool) -> void:
+	_seats[slot]["ready"] = ready
+	_publish_lobby()
+
+
+func _collect_gameplay_event(event: Dictionary) -> void:
+	_gameplay_events.append(event)
+
+
+func _apply_gameplay(slot: int, command: Dictionary) -> bool:
+	_gameplay_events.clear()
+	if not _gateway.apply_command(slot, command)["accepted"]:
+		return false
+	_finish_gameplay_command()
+	return true
+
+
+func _dispatch_trusted(command: Dictionary) -> bool:
+	_gameplay_events.clear()
+	if not _gameplay.dispatch(command, -1):
+		return false
+	_finish_gameplay_command()
+	return true
+
+
+func _finish_gameplay_command() -> void:
+	var events: Array[Dictionary] = _gameplay_events
+	_gameplay_events = []
+	var snapshot: Dictionary = _gameplay.snapshot()
+	var resumed: Array[int] = []
 	for seat: Dictionary in _seats:
-		if int(seat["peer"]) != 0 and int(seat["slot"]) != 0 and not seat["ready"]:
-			return
-	started = true
-	for seat: Dictionary in _seats:
-		if int(seat["peer"]) != 0 or transport.mode == NetTransport.MODE_SOLO:
-			_adapter.set_control(int(seat["slot"]), true)
-	_send_active({"type": NetProtocol.START_GAME})
-	game_started.emit()
-	_publish_gameplay([])
+		if seat["pending"] and (snapshot["mode"] != "combat" or int(snapshot["context"]["round"]) > int(seat["pending_round"])):
+			seat["pending"] = false
+			resumed.append(int(seat["slot"]))
+	if not resumed.is_empty():
+		_publish_lobby()
+	_publish_gameplay(events)
+	for slot: int in resumed:
+		_notify_seat(NetProtocol.PLAYER_RECONNECTED, slot)
 
 
-func _publish_gameplay(events: Array[Dictionary]) -> void:
-	var entering_round: bool = false
-	for event: Dictionary in events:
-		if (event["type"] == NetProtocol.TURN_STARTED and int(_adapter.combat.get("actions", -1)) == 0) or event["type"] in [NetProtocol.COMBAT_ENDED, NetProtocol.PARTY_DEFEATED]:
-			entering_round = true
-			break
-	if entering_round:
-		var changed: bool = false
-		for seat: Dictionary in _seats:
-			if seat["pending"] and int(seat["peer"]) != 0:
-				seat["pending"] = false
-				var slot: int = int(seat["slot"])
-				_adapter.set_control(slot, true)
-				events.append({"type": NetProtocol.PLAYER_RECONNECTED, "slot": slot})
-				changed = true
-		if changed:
-			_publish_lobby()
+func _publish_gameplay(events: Array[Dictionary] = []) -> void:
 	for seat: Dictionary in _seats:
 		var peer_id: int = int(seat["peer"])
 		if peer_id > NetProtocol.HOST_PEER_ID:
-			var slot: int = int(seat["slot"])
-			var view_slot: int = -1 if seat["pending"] else slot
-			transport.send_to_peer(peer_id, {"type": NetProtocol.STATE_SNAPSHOT, "state": _adapter.snapshot(view_slot)})
-			for event: Dictionary in events:
-				var view: Dictionary = _event_view(event, view_slot, false)
-				if not view.is_empty():
-					transport.send_to_peer(peer_id, view)
-	var see_all: bool = transport.mode == NetTransport.MODE_SOLO
-	var host_slot: int = _adapter.choose_host_slot()
-	if host_slot < 0:
-		host_slot = local_slot
-	_set_state(_adapter.snapshot(host_slot, see_all))
+			_send_gameplay(peer_id, -1 if seat["pending"] else int(seat["slot"]), events)
+	_publish_local_gameplay(events)
+
+
+func _send_gameplay(peer_id: int, viewer: int, events: Array[Dictionary]) -> void:
+	var error: Error = transport.send_to_peer(peer_id, {
+		"type": NetProtocol.STATE_SNAPSHOT, "state": _gateway.snapshot(viewer),
+		"events": _filtered_events(events, viewer, false),
+	})
+	if error != OK and error != ERR_UNAVAILABLE:
+		push_warning("Gameplay snapshot send failed: " + error_string(error))
+
+
+func _publish_local_gameplay(events: Array[Dictionary]) -> void:
+	var solo: bool = transport.mode == NetTransport.MODE_SOLO
+	var snapshot: Dictionary = _gameplay.snapshot()
+	var viewer: int = local_slot
+	var vat: Dictionary = snapshot if snapshot["mode"] == "vat" else state
+	if vat.get("mode") == "vat":
+		var target: int = int(vat["context"]["actor"])
+		if int(_seats[target]["peer"]) == 0:
+			viewer = target
+	state = _gateway.snapshot(viewer, solo)
+	for event: Dictionary in _filtered_events(events, viewer, solo):
+		event_received.emit(event)
+	state_updated.emit(state)
+
+
+func _filtered_events(events: Array[Dictionary], viewer: int, see_all: bool) -> Array[Dictionary]:
+	var filtered: Array[Dictionary] = []
 	for event: Dictionary in events:
-		var view: Dictionary = _event_view(event, host_slot, see_all)
+		var view: Dictionary = _gateway.event_view(event, viewer, see_all)
 		if not view.is_empty():
-			event_received.emit(view)
+			filtered.append(view)
+	return filtered
 
 
-func _event_view(event: Dictionary, slot: int, see_all: bool) -> Dictionary:
-	if event["type"] == NetProtocol.STATE_SNAPSHOT:
-		return {}
-	if event.has("_private_slot") and not see_all and int(event["_private_slot"]) != slot:
-		return {}
-	if event["type"] == NetProtocol.CALLOUT_NODE:
-		return {"type": NetProtocol.CALLOUT_NODE, "node": _adapter.snapshot(slot, see_all)["callout"]}
-	var view: Dictionary = event.duplicate(true)
-	view.erase("_private_slot")
-	return view
+func _receive_gameplay(snapshot: Dictionary, events: Array) -> void:
+	if not _gameplay.apply_snapshot(snapshot):
+		return
+	state = _gameplay.snapshot()
+	for event: Dictionary in events:
+		event_received.emit(event)
+	state_updated.emit(state)
+
+
+func _notify_seat(kind: String, slot: int) -> void:
+	var event: Dictionary = {"type": kind, "slot": slot}
+	_send_active(event)
+	event_received.emit(event)
 
 
 func _publish_lobby() -> void:
@@ -421,11 +492,6 @@ func _send_active(message: Dictionary) -> void:
 		var peer_id: int = int(seat["peer"])
 		if peer_id > NetProtocol.HOST_PEER_ID:
 			transport.send_to_peer(peer_id, message)
-
-
-func _set_state(view: Dictionary) -> void:
-	state = view
-	state_updated.emit(state)
 
 
 func _set_lobby_view(view: Array) -> void:
