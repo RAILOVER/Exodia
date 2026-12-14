@@ -83,6 +83,9 @@ func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: 
 	_session._emit("damage_roll", event)
 	return damage
 
+func _attack_edge(context: Dictionary, hero: Dictionary) -> int:
+	return int(context.help.erase(str(hero.slot))) - int(hero.injuries.get("head") == "lost")
+
 func command(cmd: Dictionary, actor: int) -> bool:
 	if cmd.type != "combat": return false
 	var c: Dictionary = _session._state.context
@@ -112,17 +115,15 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			var aim: int = 0 if target == "torso" else int(def.zones[target].aim)
 			if ranged and hero.feat == "sharpshooter": aim = mini(0, aim + 2)
 			if weapon_id == "bone_saw" and (str(target).ends_with("_arm") or str(target).ends_with("_leg")): aim += 2
-			var key: String = str(actor)
-			var edge: int = int(c.help.has(key)) - int(hero.injuries.get("head") == "lost")
+			var edge: int = _attack_edge(c, hero)
 			var damage: Dictionary = strike(actor, _armor(def, foe), aim, edge, "attack", secondary, power)
-			c.help.erase(key)
 			if not damage.is_empty(): _damage(int(damage.total), target)
 		"guard":
 			c.guard[str(actor)] = true
 		"brawl":
 			if hero.feat != "brawler" or hero.rank != "front" or foe.rank != "front": return false
 			var strength: int = Characters.modifier(hero.abilities.str)
-			var roll: Dictionary = _session._roll(actor, _armor(def, foe), {"force": strength, "maîtrise": 2}, "brawl")
+			var roll: Dictionary = _session._roll(actor, _armor(def, foe), {"force": strength, "maîtrise": 2}, "brawl", _attack_edge(c, hero))
 			if roll.success:
 				var damage: Dictionary = _session._dice.damage(4, 2 if roll.natural == 20 else 1, strength)
 				_session._emit("damage_roll", {"actor": actor, "roll": damage})

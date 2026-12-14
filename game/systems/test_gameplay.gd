@@ -39,6 +39,7 @@ func _run() -> void:
 	_network_gateway()
 	_upper_city()
 	_tollkeeper_interposition()
+	_brawl_consumes_help()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -595,6 +596,21 @@ func _tollkeeper_interposition() -> void:
 		and state.party[1].humanism_max == 100, "answering after interposition cannot trigger the implant")
 	_expect(_send(session, "choose", 1, {"option": "submit"}) and session.snapshot().party[1].humanism_max == 87,
 		"the replacement speaker reaches the trap only after accepting examination")
+
+func _brawl_consumes_help() -> void:
+	var session: Session = _new(4)
+	session._combat.open("sentinel", "esplanade")
+	var context: Dictionary = session._state.context
+	context.order = [1, 0, 2, 3]
+	context.index = 0
+	session._state.party[1].rank = "front"
+	session._state.party[0].rank = "front"
+	session._state.party[0].feat = "brawler"
+	_expect(_send(session, "combat", 1, {"option": "assist", "target": 0}), "an ally helps the brawler")
+	_expect(_send(session, "combat", 0, {"option": "brawl"}), "the brawler attacks unarmed")
+	var roll: Dictionary = session.snapshot().last_roll
+	_expect(roll.label == "brawl" and roll.edge == 1 and not context.help.has("0"),
+		"the punch uses and consumes Help (edge=%d, pending=%s)" % [roll.edge, context.help.has("0")])
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)
