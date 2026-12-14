@@ -47,6 +47,23 @@ float glyph_class(float a) {
 	return clamp(floor((1.0 - a) * 5.0 + 0.5), 0.0, RAMPS - 1.0);
 }
 
+// Average of the environment texels of a coarse cell, so that a character or
+// a flame overlapping the cell does not tint the scenery glyph.
+vec4 environment_average(vec2 coarse_cell) {
+	ivec2 origin = ivec2(coarse_cell * coarse_factor);
+	int n = int(coarse_factor);
+	vec4 acc = vec4(0.0);
+	for (int y = 0; y < n; y++) {
+		for (int x = 0; x < n; x++) {
+			vec4 t = texelFetch(scene_tex, origin + ivec2(x, y), 0);
+			if (glyph_class(t.a) < 0.5) {
+				acc += vec4(t.rgb, 1.0);
+			}
+		}
+	}
+	return vec4(acc.rgb / max(acc.a, 1.0), 1.0);
+}
+
 vec3 halo(vec2 uv) {
 	vec2 px = halo_radius / grid;
 	vec3 acc = vec3(0.0);
@@ -73,7 +90,7 @@ void fragment() {
 		cell = floor(coarse);
 		cell_uv = fract(coarse);
 		px = cell_px * coarse_factor;
-		s = texture(scene_tex, (cell + 0.5) * coarse_factor / grid);
+		s = environment_average(cell);
 	}
 
 	vec3 c = s.rgb;
