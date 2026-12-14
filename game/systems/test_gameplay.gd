@@ -1,0 +1,232 @@
+extends SceneTree
+
+const Session = preload("res://systems/session.gd")
+const Characters = preload("res://systems/characters.gd")
+const Dice = preload("res://systems/dice.gd")
+
+var _failures := 0
+var _checks := 0
+var _events: Array[Dictionary] = []
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _expect(ok: bool, label: String) -> void:
+	_checks += 1
+	if ok: return
+	_failures += 1
+	printerr("FAIL: " + label)
+
+func _run() -> void:
+	_dice()
+	_creation()
+	_dialogue_vat()
+	_special()
+	_combat()
+	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+func _send(session: Session, type: String, actor: int = 0, fields: Dictionary = {}) -> bool:
+	var command: Dictionary = fields.duplicate(true)
+	command.merge({"type": type, "actor": actor, "revision": session.snapshot().revision})
+	return session.dispatch(JSON.parse_string(JSON.stringify(command)))
+
+func _new(seed_value: int) -> Session:
+	var session := Session.new(true, seed_value)
+	session.event_emitted.connect(func(event: Dictionary) -> void: _events.append(event))
+	var catalog: Dictionary = session.catalog()
+	for slot in range(3):
+		var sheet: Dictionary = catalog.characters.presets[slot].duplicate(true)
+		sheet.bond = (slot + 1) % 3
+		if not _send(session, "create", slot, {"sheet": sheet}):
+			_expect(false, "start: preset %d" % slot)
+	if not _send(session, "start"):
+		_expect(false, "start: assembled party")
+	return session
+
+func _walk(session: Session, direction: String, count: int) -> void:
+	for step in range(count):
+		if not _send(session, "move", 0, {"option": direction}):
+			_expect(false, "walk %s at %s" % [direction, str(session.snapshot())])
+			return
+
+func _dice() -> void:
+	var a := Dice.new(313)
+	var b := Dice.new(313)
+	var saw_one := false
+	var saw_twenty := false
+	var rerolled := false
+	for index in range(120):
+		var edge: int = index % 3 - 1
+		var roll: Dictionary = a.check(14, {"skill": 3}, edge)
+		_expect(roll == b.check(14, {"skill": 3}, edge), "identical seeded rolls")
+		_expect(roll.faces.size() == (1 if edge == 0 else 2) and roll.total == roll.natural + 3, "visible faces and bonus")
+		_expect(roll.success == (roll.natural == 20 or (roll.natural != 1 and roll.total >= 14)), "check outcome")
+		if edge != 0:
+			_expect(roll.natural == (roll.faces.max() if edge == 1 else roll.faces.min()), "edge selects face")
+		saw_one = saw_one or roll.natural == 1
+		saw_twenty = saw_twenty or roll.natural == 20
+	_expect(saw_one and saw_twenty, "natural extremes")
+	var lucky := Dice.new(42)
+	for index in range(100):
+		var roll: Dictionary = lucky.check(15, {}, 0, true)
+		rerolled = rerolled or not roll.rerolls.is_empty()
+	_expect(rerolled, "smallfolk rerolls a natural 1")
+
+func _creation() -> void:
+	var session := Session.new(true, 47)
+	var data: Dictionary = session.catalog().characters
+	for draft: Dictionary in data.presets:
+		_expect(not Characters.build(draft, 0, data).is_empty(), "valid preset " + draft.name)
+	var draft: Dictionary = data.presets[0].duplicate(true)
+	var hero: Dictionary = Characters.build(draft, 0, data)
+	if hero.is_empty(): return
+	_expect(hero.abilities.str == 17 and hero.hp_max == 14 and hero.humanism == 100, "derived statistics")
+	draft.abilities.wis = 15
+	_expect(Characters.build(draft, 0, data).is_empty(), "reject overspent statistics")
+	_expect(not _send(session, "start"), "cannot begin with missing heroes")
+	_expect(not session.dispatch({"type":"create", "actor":1, "revision":0, "sheet":data.presets[0]}, 0), "slot authorization")
+	var remote := Session.new(false)
+	var source: Session = _new(20)
+	if source.snapshot().mode != "map": return
+	_expect(remote.apply_snapshot(JSON.parse_string(JSON.stringify(source.snapshot()))), "replica accepts revision")
+	_expect(not remote.apply_snapshot(source.snapshot()), "replica rejects stale revision")
+	_expect(not _send(remote, "move", 0, {"option":"north"}), "replica cannot roll or mutate")
+	_expect(not source.dispatch({"actor":0, "type":"move", "option":"north", "revision":0}), "host rejects stale command")
+	_expect(not _send(source, "move", 1, {"option":"north"}), "follower cannot move the group")
+	_walk(source, "north", 1)
+	_expect(source.snapshot().positions == [[10,36],[10,37],[10,38]], "followers keep the trail")
+
+func _dialogue_vat() -> void:
+	var session: Session = _new(374)
+	if session.snapshot().mode != "map": return
+	_walk(session, "north", 5)
+	_expect(_send(session, "interact", 0, {"option":"refugee"}), "open refugee")
+	var state: Dictionary = session.snapshot()
+	_expect(state.mode == "dialogue" and int(state.context.get("actor", -1)) == 2, "NPC prefers the Confessor")
+	if state.mode != "dialogue": return
+	_expect(not _send(session, "choose", 0, {"option":"ask"}), "only the addressed hero may respond")
+	_expect(_send(session, "gesture", 1, {"option":"advice", "choice":"ask"}), "witness marks an option")
+	_expect(_send(session, "choose", 2, {"option":"ask"}), "speaker opens node two")
+	_expect(_send(session, "choose", 2, {"option":"ration"}), "humane answer")
+	_expect(session.snapshot().party[2].items.get("postern_key", 0) == 1, "refugee hands over key")
+	_walk(session, "north", 17)
+	_walk(session, "west", 6)
+	_walk(session, "north", 13)
+	_expect(_send(session, "interact", 0, {"option":"postern"}), "key opens postern")
+	state = session.snapshot()
+	if state.mode != "vat":
+		_expect(false, "vat calls the party on map transfer")
+		return
+	var target: int = state.context.actor
+	_expect(_send(session, "vat", target, {"option":"resist"}), "roll against call")
+	for index in range(2):
+		if session.snapshot().mode != "vat" or session.snapshot().context.phase != "charmed": break
+		_send(session, "vat", target, {"option":"resist"})
+		for slot in range(3):
+			if slot != target and session.snapshot().mode == "vat":
+				_send(session, "vat", slot, {"option":"wait"})
+	if session.snapshot().mode == "map":
+		_walk(session, "north", 5)
+		_expect(_send(session, "interact", 0, {"option":"vat"}), "voluntary touch")
+	state = session.snapshot()
+	if state.mode != "vat" or state.context.phase != "inside":
+		_expect(false, "inside the vat")
+		return
+	var inside: int = state.context.actor
+	var before: Dictionary = state.party[inside]
+	_expect(not session.view_for(inside).context.has("sleep") and session.view_for((inside + 1) % 3).context.has("sleep"),
+		"only witnesses see the sleep track")
+	for round_index in range(5):
+		_expect(_send(session, "vat", inside, {"option":"stay"}), "vision action")
+		for slot in range(3):
+			if slot != inside: _expect(_send(session, "vat", slot, {"option":"wait"}), "outside action")
+	state = session.snapshot()
+	_expect(state.mode == "map" and state.party[inside].hp == 1 and state.party[inside].humanism == int(before.humanism) - 15,
+		"vat drains but never kills")
+	_expect(_send(session, "summary"), "slice summary after vat")
+
+func _special() -> void:
+	var defeated := false
+	for seed_value in range(1, 32):
+		var session: Session = _new(seed_value)
+		if session.snapshot().mode != "map": return
+		_walk(session, "north", 4)
+		_walk(session, "west", 6)
+		_expect(_send(session, "interact", 0, {"option":"camp"}), "camp checkpoint")
+		var checkpoint: Dictionary = session.snapshot()
+		_walk(session, "east", 16)
+		_walk(session, "north", 4)
+		var state: Dictionary = session.snapshot()
+		if state.mode != "special":
+			_expect(false, "contact opens special")
+			return
+		_expect(not _send(session, "choose", 1, {"option":"charm"}), "charm requires engagement")
+		_send(session, "choose", 1, {"option":"approach"})
+		state = session.snapshot()
+		if state.context.engaged != 1: continue
+		_expect(state.context.tracks.desire == 1 and state.context.clues.has("shadow"), "first success gives warning, not defeat")
+		_expect(not session.view_for(1).context.clues.has("shadow") and session.view_for(2).context.clues.has("shadow"),
+			"the shadow warning belongs to witnesses")
+		_expect(not _send(session, "choose", 2, {"option":"charm"}), "second roll must come from the same hero")
+		_send(session, "choose", 1, {"option":"charm"})
+		state = session.snapshot()
+		if state.mode != "defeat": continue
+		defeated = true
+		_expect(state.context.actor == 1 and state.party[1].dead and not state.party[0].dead and not state.party[2].dead,
+			"one death loses the whole party")
+		_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "cutscene"), "trap announces cutscene")
+		_expect(not _send(session, "move", 0, {"option":"west"}), "no continuation with two survivors")
+		_expect(_send(session, "restore"), "restore from camp")
+		state = session.snapshot()
+		_expect(state.mode == "map" and state.positions == checkpoint.positions and state.party == checkpoint.party and state.flags == checkpoint.flags,
+			"rollback restores party, tiles, flags; revision stays monotonic")
+		break
+	_expect(defeated, "two successful Seduction rolls cause defeat")
+	var spare: Session = _new(4)
+	if spare.snapshot().mode != "map": return
+	_walk(spare, "east", 10)
+	_walk(spare, "north", 8)
+	if spare.snapshot().mode != "special":
+		_expect(false, "spare path reaches encounter")
+		return
+	_expect(_send(spare, "choose", 0, {"option":"offer"}) and _send(spare, "choose", 2, {"option":"offer"}),
+		"offer two rations")
+	_expect(spare.snapshot().mode == "map" and spare.snapshot().flags.get("lost_beauty_done", false), "Pity ends encounter without combat")
+
+func _combat() -> void:
+	var session: Session = _new(39)
+	if session.snapshot().mode != "map": return
+	_walk(session, "north", 25)
+	var state: Dictionary = session.snapshot()
+	if state.mode != "combat":
+		_expect(false, "contact opens separated combat")
+		return
+	_expect(state.context.foe.rank == "front" and state.context.foe.zones.size() == 5, "enemy ranks and five body zones")
+	_events.clear()
+	for step in range(30):
+		state = session.snapshot()
+		if state.mode != "combat": break
+		var actor: int = state.context.order[state.context.index]
+		var hero: Dictionary = state.party[actor]
+		if state.context.foe.zones.right_arm > 0:
+			if hero.rank == "back": _send(session, "combat", actor, {"option":"swap"})
+			if _send(session, "combat", actor, {"option":"attack", "target":"right_arm"}): continue
+		if _send(session, "combat", actor, {"option":"ignite"}): continue
+		if _send(session, "combat", actor, {"option":"oil"}): continue
+		if _send(session, "combat", actor, {"option":"attack", "target":"torso"}): continue
+		_send(session, "combat", actor, {"option":"guard"})
+	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "damage_roll"), "combat emits damage dice")
+	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "zone_broken"), "targeted hits destroy a zone")
+	_expect(session.snapshot().mode == "map" and session.snapshot().flags.get("sentinel_done", false), "sentinel can be defeated")
+
+	var mortality: Session = _new(11)
+	if mortality.snapshot().mode != "map": return
+	_walk(mortality, "north", 25)
+	for step in range(150):
+		state = mortality.snapshot()
+		if state.mode != "combat": break
+		var actor: int = state.context.order[state.context.index]
+		_send(mortality, "combat", actor, {"option":"guard"})
+	_expect(mortality.snapshot().mode == "defeat", "combat also uses shared defeat")
+	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "roll" and event.label == "death"), "death saving throws visible")

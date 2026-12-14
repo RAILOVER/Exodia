@@ -1,0 +1,316 @@
+extends RefCounted
+
+const Characters = preload("res://systems/characters.gd")
+
+var _owner: WeakRef
+var _session: RefCounted:
+	get: return _owner.get_ref()
+
+func _init(session: RefCounted) -> void:
+	_owner = weakref(session)
+
+func open(id: String, terrain: String, surprise: bool = false, completion: String = "") -> void:
+	var def: Dictionary = _session._data.enemies[id]
+	var party: Array = _session._state.party
+	var foe: Dictionary = {"hp": int(def.hp), "rank": def.rank, "zones": {}, "stun": false}
+	for zone: String in def.zones: foe.zones[zone] = int(def.zones[zone].hp)
+	var initiatives: Array[Dictionary] = []
+	for slot in range(4):
+		var dex: int = int(def.dex) if slot == 3 else Characters.modifier(party[slot].abilities.dex)
+		var score: int = _session._dice.die(4) + dex
+		if slot != 3 and party[slot].feat == "alert": score += 2
+		initiatives.append({"slot": slot, "score": score, "dex": dex, "tie": _session._dice.die(1000)})
+	initiatives.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.score != b.score: return a.score > b.score
+		if a.dex != b.dex: return a.dex > b.dex
+		return a.tie > b.tie)
+	var order: Array[int] = []
+	for entry: Dictionary in initiatives: order.append(entry.slot)
+	var oil: bool = _session._state.flags.has("oil_barrel") and terrain == "esplanade"
+	_session._state.mode = "combat"
+	_session._state.context = {"id": id, "terrain": terrain, "foe": foe, "order": order, "index": 0,
+		"round": 1, "swapped": false, "announcement": {}, "talked": {}, "guard": {}, "help": {},
+		"surprise": surprise, "oil": oil, "fire": false, "water": false, "scenery": {}, "last_cut": -2,
+		"completion": completion if not completion.is_empty() else id + "_done"}
+	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives})
+	if def.has("trauma_die"):
+		var loss: int = _session._dice.die(def.trauma_die)
+		for slot in range(3):
+			var saved: bool = _session._save(slot, "wis", def.trauma_dc, "terror").success
+			_session._humanism(slot, -(ceili(loss / 2.0) if saved else loss), true)
+	_ready_turn()
+
+func _front_alive() -> bool:
+	for hero: Dictionary in _session._state.party:
+		if hero.hp > 0 and hero.rank == "front": return true
+	return false
+
+func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: bool = false) -> Dictionary:
+	var hero: Dictionary = _session._state.party[actor]
+	var weapon_id: String = hero.secondary if secondary else hero.weapon
+	if weapon_id.is_empty(): return {}
+	var weapon: Dictionary = _session._data.characters.weapons[weapon_id]
+	var ranged: bool = weapon.get("ranged", false)
+	var stat: int = Characters.modifier(hero.abilities.dex if ranged else hero.abilities.str)
+	if weapon.get("finesse", false): stat = maxi(stat, Characters.modifier(hero.abilities.dex))
+	var bonus: Dictionary = {"arme": stat, "maîtrise": 2, "visée": aim}
+	if hero.injuries.get("right_arm") == "lost" and not secondary:
+		return {}
+	var roll: Dictionary = _session._roll(actor, ac, bonus, label, edge)
+	if not roll.success: return {}
+	var damage: Dictionary = _session._dice.damage(weapon.die, 2 if roll.natural == 20 else 1, stat)
+	var event := {"actor": actor, "roll": damage}
+	if _session._state.mode == "vat":
+		var witnesses: Array[int] = []
+		for slot in range(3):
+			if slot != int(_session._state.context.actor): witnesses.append(slot)
+		event.visible_to = witnesses
+	_session._emit("damage_roll", event)
+	return damage
+
+func command(cmd: Dictionary, actor: int) -> bool:
+	if cmd.type != "combat": return false
+	var c: Dictionary = _session._state.context
+	var hero: Dictionary = _session._state.party[actor]
+	if c.order[c.index] != actor or hero.hp <= 0: return false
+	var option: Variant = cmd.get("option")
+	var target: Variant = cmd.get("target")
+	var def: Dictionary = _session._data.enemies[c.id]
+	var foe: Dictionary = c.foe
+	match option:
+		"swap":
+			if c.swapped or hero.injuries.get("left_leg") == "lost" or hero.injuries.get("right_leg") == "lost": return false
+			hero.rank = "back" if hero.rank == "front" else "front"
+			c.swapped = true
+			if hero.lineage not in ["smallfolk", "dwarf"]: return true
+		"attack":
+			if target != "torso" and target not in foe.zones: return false
+			if target != "torso" and foe.zones[target] <= 0: return false
+			var secondary: bool = cmd.get("secondary", false) == true
+			var weapon_id: String = hero.secondary if secondary else hero.weapon
+			if weapon_id.is_empty() or (hero.injuries.get("right_arm") == "lost" and not secondary): return false
+			var ranged: bool = _session._data.characters.weapons[weapon_id].get("ranged", false)
+			if not ranged and (hero.rank != "front" or foe.rank != "front"): return false
+			if ranged and not _session._pay(actor, {"bolts": 1}): return false
+			var aim: int = 0 if target == "torso" else int(def.zones[target].aim)
+			var key: String = str(actor)
+			var edge: int = int(c.help.has(key)) - int(hero.injuries.get("head") == "lost")
+			var damage: Dictionary = strike(actor, _armor(def, foe), aim, edge, "attack", secondary)
+			c.help.erase(key)
+			if not damage.is_empty(): _damage(int(damage.total), target)
+		"guard":
+			c.guard[str(actor)] = true
+		"heal", "aid", "assist":
+			if not Characters.is_integer(target) or target < 0 or target >= 3 or int(target) == actor: return false
+			var ally: Dictionary = _session._state.party[int(target)]
+			if ally.rank != hero.rank: return false
+			if option == "heal":
+				if not _session._pay(actor, {"bandage": 1}): return false
+				ally.hp = mini(int(ally.hp_max), int(ally.hp) + (4 if hero.feat == "healer" else 2))
+			elif option == "aid":
+				if ally.hp != 0: return false
+				ally.hp = mini(int(ally.hp_max), _session._dice.die(6) + 2) if hero.feat == "healer" else 1
+			else:
+				if ally.hp <= 0: return false
+				c.help[str(int(target))] = true
+			if ally.hp > 0:
+				ally.death_failures = 0
+				ally.death_successes = 0
+		"talk":
+			for row: Dictionary in def.get("talk", []):
+				if row.id != target or c.talked.has(target) or not _session._available(row, actor): continue
+				c.talked[target] = true
+				var extras: Dictionary = {}
+				if foe.hp < 8: extras["faiblesse"] = 2
+				if row.id == "password" and _session._state.flags.has("password_hint"): extras["indice"] = 2
+				if _session._check(actor, row.skill, row.dc, row.id, 0, extras).success:
+					_session._effect(actor, row.effects)
+					if row.effects.get("stun", false): foe.stun = true
+					if row.effects.get("retreat", false): foe.rank = "back"
+					if row.effects.get("spare", false): _end("spared")
+				if _session._state.mode == "combat": _advance()
+				return true
+			return false
+		"push":
+			if c.terrain != "bridge" or hero.rank != "front" or foe.rank != "front": return false
+			var roll: Dictionary = _session._check(actor, "athletics", 1, "push")
+			var defense: Dictionary = _session._roll(-1, 1, {"athlétisme": 4}, "resist_push")
+			if int(roll.total) > int(defense.total): _end("fallen")
+		"oil", "ignite", "water":
+			if c.terrain != "esplanade" or c.scenery.has(option): return false
+			c.scenery[option] = true
+			match option:
+				"oil":
+					c.oil = true
+					if c.fire: _explode()
+				"ignite":
+					c.fire = true
+					c.water = false
+					if c.oil: _explode()
+				"water":
+					c.fire = false
+					c.water = true
+			_session._emit("terrain", {"surface": option})
+		"flee":
+			if _session._check(actor, "acrobatics", 12, "flee", int(hero.lineage == "smallfolk")).success:
+				_session._emit("combat_fled", {"id": c.id})
+				_session._to_map()
+				if c.id == "sentinel":
+					_session._state.flags.sentinel_passed = true
+				else:
+					_session._state.flags[c.completion.trim_suffix("_done") + "_passed"] = true
+		_: return false
+	if _session._state.mode == "combat": _advance()
+	return true
+
+func _explode() -> void:
+	var c: Dictionary = _session._state.context
+	c.oil = false
+	var damage: int = _session._dice.damage(6, 3, 0).total
+	if _session._roll(-1, 13, {"dex": int(_session._data.enemies[c.id].dex)}, "oil_explosion").success: damage = ceili(damage / 2.0)
+	_damage(damage, "torso")
+
+func _armor(def: Dictionary, foe: Dictionary) -> int:
+	if foe.zones.get("left_leg", 1) == 0 or foe.zones.get("right_leg", 1) == 0:
+		return int(def.ac) - 2
+	return int(def.ac)
+
+func _damage(amount: int, zone: String) -> void:
+	var c: Dictionary = _session._state.context
+	var foe: Dictionary = c.foe
+	if zone != "torso":
+		var before: int = foe.zones[zone]
+		foe.zones[zone] = maxi(0, before - amount)
+		if before > 0 and foe.zones[zone] == 0:
+			_session._emit("zone_broken", {"enemy": c.id, "zone": zone})
+	foe.hp = maxi(0, int(foe.hp) - amount)
+	if foe.hp == 0: _end("killed")
+
+func _advance() -> void:
+	var c: Dictionary = _session._state.context
+	c.index = (int(c.index) + 1) % c.order.size()
+	if c.index == 0: c.round += 1
+	_ready_turn()
+
+func _ready_turn() -> void:
+	var c: Dictionary = _session._state.context
+	while _session._state.mode == "combat":
+		var slot: int = c.order[c.index]
+		c.swapped = false
+		if slot == 3:
+			_enemy_turn()
+		else:
+			c.guard.erase(str(slot))
+			var hero: Dictionary = _session._state.party[slot]
+			if hero.hp == 0:
+				if hero.death_successes < 3: _death_save(hero)
+				if hero.hp > 0: return
+			elif not (c.surprise and c.round == 1 and hero.feat != "alert"):
+				return
+		c.index = (int(c.index) + 1) % c.order.size()
+		if c.index == 0: c.round += 1
+
+func _death_save(hero: Dictionary) -> void:
+	var roll: Dictionary = _session._roll(hero.slot, 10, {}, "death")
+	if roll.natural == 20:
+		hero.hp = 1
+		hero.death_successes = 0
+		hero.death_failures = 0
+	elif roll.success:
+		hero.death_successes += 1
+	else:
+		hero.death_failures += 2 if roll.natural == 1 else 1
+		if hero.death_failures >= 3: _session._defeat(hero.slot, "combat")
+
+func _enemy_turn() -> void:
+	var c: Dictionary = _session._state.context
+	var def: Dictionary = _session._data.enemies[c.id]
+	var foe: Dictionary = c.foe
+	if c.fire:
+		_damage(_session._dice.die(4), "torso")
+		if _session._state.mode != "combat": return
+	if def.get("surrender_disarmed", false) and foe.zones.right_arm == 0 and foe.zones.left_arm == 0:
+		_session._state.flags.gate_open = true
+		_end("disarmed")
+		return
+	if foe.stun:
+		foe.stun = false
+		return
+	var candidates: Array[Dictionary] = []
+	var front: Array[Dictionary] = []
+	for hero: Dictionary in _session._state.party:
+		if hero.hp <= 0: continue
+		candidates.append(hero)
+		if hero.rank == "front": front.append(hero)
+	if candidates.is_empty():
+		for hero: Dictionary in _session._state.party:
+			if hero.hp == 0 and hero.death_successes < 3: return
+		_session._defeat(0, "incapacitated")
+		return
+	var attack: Dictionary = {}
+	var target: Dictionary = {}
+	if not c.announcement.is_empty():
+		for move: Dictionary in def.attacks:
+			if move.id == c.announcement.id and _legal(move, foe) and not front.is_empty():
+				var marked: Dictionary = _session._state.party[c.announcement.actor]
+				if marked.hp > 0 and marked.rank == "front":
+					attack = move
+					target = marked
+		c.announcement.clear()
+	if attack.is_empty():
+		var picks: Array[Dictionary] = front if not front.is_empty() else candidates
+		picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if a.chrome != b.chrome: return a.chrome > b.chrome
+			return a.hp < b.hp)
+		target = picks[0]
+		for move: Dictionary in def.attacks:
+			if not _legal(move, foe): continue
+			if move.get("telegraph", false) and c.round > 1 and not front.is_empty() and int(c.round) - int(c.last_cut) >= int(move.cooldown):
+				c.announcement = {"id": move.id, "actor": target.slot}
+				c.last_cut = c.round
+				_session._emit("telegraph", {"attack": move.name, "actor": target.slot})
+				return
+		for move: Dictionary in def.attacks:
+			if move.get("telegraph", false) or not _legal(move, foe): continue
+			if not move.get("ranged", false) and foe.rank != "front": continue
+			if c.round == 1 or not move.get("ranged", false) or attack.is_empty(): attack = move
+			if c.round == 1: break
+		if attack.get("ranged", false) and c.round == 1:
+			candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.torch_steps > b.torch_steps)
+			target = candidates[0]
+	if attack.is_empty():
+		if foe.rank == "back": foe.rank = "front"
+		return
+	var ranged: bool = attack.get("ranged", false)
+	var guard: bool = c.guard.has(str(target.slot))
+	var ac: int = int(target.ac) + (2 if guard else 0)
+	var edge: int = -int(ranged and target.rank == "back" and _front_alive())
+	var roll: Dictionary = _session._roll(-1, ac, {"attaque": int(attack.hit)}, attack.name, edge)
+	if not roll.success: return
+	var critical: bool = roll.natural == 20
+	var damage: Dictionary = _session._dice.damage(attack.die, int(attack.get("dice", 1)) * (2 if critical else 1), int(attack.get("bonus", 0)))
+	_session._emit("damage_roll", {"actor": -1, "target": target.slot, "roll": damage})
+	_session._hurt(target.slot, damage.total, critical)
+	if _session._state.mode != "combat": return
+	if attack.has("injury_dc") or critical:
+		if not _session._save(target.slot, "con", int(attack.get("injury_dc", 12)), "injury").success:
+			var zone: String = "right_arm" if attack.has("injury_dc") else "torso"
+			var injury: String = "lost" if attack.has("injury_dc") else "wounded"
+			target.injuries[zone] = injury
+			_session._emit("injury", {"actor": target.slot, "zone": zone, "severity": injury})
+
+func _legal(attack: Dictionary, foe: Dictionary) -> bool:
+	return int(foe.zones.get(attack.zone, 1)) > 0 and (not attack.get("sight", false) or int(foe.zones.get("head", 1)) > 0)
+
+func _end(outcome: String) -> void:
+	var c: Dictionary = _session._state.context
+	var defeated_id: String = c.id
+	var def: Dictionary = _session._data.enemies[defeated_id]
+	if outcome == "killed": _session._items(_session._state.leader, def.get("loot", {}))
+	_session._state.flags[c.completion] = true
+	for hero: Dictionary in _session._state.party:
+		if hero.hp == 0: hero.hp = 1
+		hero.death_successes = 0
+		hero.death_failures = 0
+	_session._emit("combat_ended", {"outcome": outcome, "id": defeated_id})
+	_session._to_map()

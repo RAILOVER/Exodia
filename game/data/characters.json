@@ -1,0 +1,514 @@
+{
+  "skills": {
+    "athletics": {
+      "name": "Athlétisme",
+      "ability": "str"
+    },
+    "acrobatics": {
+      "name": "Acrobaties",
+      "ability": "dex"
+    },
+    "stealth": {
+      "name": "Discrétion",
+      "ability": "dex"
+    },
+    "sleight": {
+      "name": "Escamotage",
+      "ability": "dex"
+    },
+    "arcana": {
+      "name": "Arcanes",
+      "ability": "int"
+    },
+    "history": {
+      "name": "Histoire",
+      "ability": "int"
+    },
+    "investigation": {
+      "name": "Investigation",
+      "ability": "int"
+    },
+    "technology": {
+      "name": "Technologie",
+      "ability": "int"
+    },
+    "medicine": {
+      "name": "Médecine",
+      "ability": "wis"
+    },
+    "perception": {
+      "name": "Perception",
+      "ability": "wis"
+    },
+    "insight": {
+      "name": "Perspicacité",
+      "ability": "wis"
+    },
+    "survival": {
+      "name": "Survie",
+      "ability": "wis"
+    },
+    "intimidation": {
+      "name": "Intimidation",
+      "ability": "cha"
+    },
+    "persuasion": {
+      "name": "Persuasion",
+      "ability": "cha"
+    },
+    "deception": {
+      "name": "Tromperie",
+      "ability": "cha"
+    },
+    "performance": {
+      "name": "Représentation",
+      "ability": "cha"
+    },
+    "seduction": {
+      "name": "Séduction",
+      "ability": "cha"
+    }
+  },
+  "lineages": {
+    "human": {
+      "name": "Humain"
+    },
+    "elf": {
+      "name": "Elfe"
+    },
+    "dwarf": {
+      "name": "Nain",
+      "fixed": [
+        "technology"
+      ]
+    },
+    "marcher": {
+      "name": "Sang-mêlé des Marches",
+      "fixed": [
+        "intimidation"
+      ]
+    },
+    "smallfolk": {
+      "name": "Menu-peuple"
+    }
+  },
+  "backgrounds": {
+    "soldier": {
+      "name": "Soldat",
+      "skills": [
+        "athletics",
+        "intimidation"
+      ],
+      "items": {
+        "insignia": 1
+      }
+    },
+    "plague_doctor": {
+      "name": "Médecin de peste",
+      "skills": [
+        "medicine",
+        "investigation"
+      ],
+      "items": {
+        "bandage": 2
+      }
+    },
+    "lapsed_cleric": {
+      "name": "Clerc défroqué",
+      "skills": [
+        "insight",
+        "history"
+      ],
+      "items": {
+        "prayer_book": 1
+      }
+    },
+    "smuggler": {
+      "name": "Contrebandier",
+      "skills": [
+        "deception",
+        "sleight"
+      ],
+      "items": {
+        "lockpicks": 1
+      }
+    },
+    "scholar": {
+      "name": "Érudit",
+      "skills": [
+        "arcana",
+        "history"
+      ],
+      "items": {
+        "notebook": 1
+      }
+    },
+    "fallen_noble": {
+      "name": "Noble déchu",
+      "skills": [
+        "persuasion",
+        "seduction"
+      ],
+      "items": {
+        "signet": 1
+      }
+    },
+    "hunter": {
+      "name": "Chasseur",
+      "skills": [
+        "survival",
+        "perception"
+      ],
+      "items": {
+        "snare": 1
+      }
+    },
+    "tinker": {
+      "name": "Ferronnier",
+      "skills": [
+        "technology",
+        "investigation"
+      ],
+      "items": {
+        "scrap": 2
+      }
+    },
+    "executioner": {
+      "name": "Bourreau",
+      "skills": [
+        "intimidation",
+        "medicine"
+      ],
+      "items": {
+        "hood": 1
+      }
+    },
+    "performer": {
+      "name": "Saltimbanque",
+      "skills": [
+        "performance",
+        "seduction"
+      ],
+      "items": {
+        "flute": 1
+      }
+    }
+  },
+  "classes": {
+    "sworn_blade": {
+      "name": "Lame-jurée",
+      "hit_die": 10,
+      "saves": [
+        "str",
+        "con"
+      ],
+      "choices": 2,
+      "skills": [
+        "athletics",
+        "acrobatics",
+        "intimidation",
+        "perception",
+        "survival",
+        "history",
+        "seduction"
+      ],
+      "kits": [
+        {
+          "weapon": "longsword",
+          "armor": 13,
+          "dex_cap": 2,
+          "shield": true
+        },
+        {
+          "weapon": "battleaxe",
+          "armor": 13,
+          "dex_cap": 2,
+          "heavy": true
+        }
+      ],
+      "fixed": []
+    },
+    "shade": {
+      "name": "Ombre",
+      "hit_die": 8,
+      "saves": [
+        "dex",
+        "int"
+      ],
+      "choices": 4,
+      "skills": [
+        "acrobatics",
+        "stealth",
+        "sleight",
+        "deception",
+        "perception",
+        "investigation",
+        "insight",
+        "persuasion",
+        "seduction"
+      ],
+      "kits": [
+        {
+          "weapon": "shortsword",
+          "armor": 11,
+          "secondary": "hand_crossbow",
+          "items": {
+            "bolts": 10,
+            "dagger": 1
+          }
+        }
+      ],
+      "fixed": []
+    },
+    "confessor": {
+      "name": "Confesseur",
+      "hit_die": 8,
+      "saves": [
+        "wis",
+        "cha"
+      ],
+      "choices": 2,
+      "skills": [
+        "insight",
+        "medicine",
+        "persuasion",
+        "history",
+        "intimidation",
+        "seduction"
+      ],
+      "kits": [
+        {
+          "weapon": "mace",
+          "armor": 13,
+          "dex_cap": 2,
+          "shield": true
+        }
+      ],
+      "fixed": []
+    },
+    "mechanist": {
+      "name": "Mécaniste",
+      "hit_die": 8,
+      "saves": [
+        "con",
+        "int"
+      ],
+      "choices": 2,
+      "skills": [
+        "investigation",
+        "arcana",
+        "perception",
+        "sleight",
+        "history"
+      ],
+      "kits": [
+        {
+          "weapon": "light_crossbow",
+          "armor": 11,
+          "secondary": "club",
+          "items": {
+            "bolts": 10,
+            "scrap": 3
+          }
+        }
+      ],
+      "fixed": [
+        "technology"
+      ]
+    }
+  },
+  "feats": {
+    "tough": "Robuste",
+    "alert": "Vigilant",
+    "iron_will": "Volonté de fer",
+    "healer": "Secouriste",
+    "silver_tongue": "Beau parleur",
+    "durable": "Coriace"
+  },
+  "anchors": {
+    "letter": "Lettre",
+    "locket": "Médaillon",
+    "toy": "Jouet d’enfance",
+    "hair": "Mèche de cheveux",
+    "instrument": "Instrument",
+    "portrait": "Portrait",
+    "ring": "Alliance",
+    "journal": "Carnet"
+  },
+  "temperaments": {
+    "protective": "Protecteur",
+    "cynical": "Cynique",
+    "devout": "Dévot",
+    "curious": "Curieux",
+    "brutal": "Brutal",
+    "fearful": "Craintif"
+  },
+  "appearance": {
+    "body": 3,
+    "height": 3,
+    "headgear": 8,
+    "back": 4,
+    "color_primary": 12,
+    "color_secondary": 12,
+    "sigil": 40,
+    "mark": 6,
+    "voice": 4
+  },
+  "weapons": {
+    "longsword": {
+      "die": 8
+    },
+    "battleaxe": {
+      "die": 12
+    },
+    "shortsword": {
+      "die": 6,
+      "finesse": true
+    },
+    "mace": {
+      "die": 6
+    },
+    "club": {
+      "die": 4
+    },
+    "dagger": {
+      "die": 4,
+      "finesse": true
+    },
+    "light_crossbow": {
+      "die": 8,
+      "ranged": true
+    },
+    "hand_crossbow": {
+      "die": 6,
+      "ranged": true
+    },
+    "armed_arm": {
+      "die": 10
+    }
+  },
+  "implants": {
+    "armed_arm": {
+      "name": "Bras armé",
+      "slot": "right_arm",
+      "cost": 15,
+      "weapon": "armed_arm",
+      "dc": 13
+    }
+  },
+  "presets": [
+    {
+      "name": "Orme",
+      "lineage": "human",
+      "background": "soldier",
+      "class_id": "sworn_blade",
+      "abilities": {
+        "str": 15,
+        "dex": 12,
+        "con": 14,
+        "int": 8,
+        "wis": 13,
+        "cha": 10
+      },
+      "bonus_two": "str",
+      "bonus_one": "con",
+      "skills": [
+        "perception",
+        "survival",
+        "medicine"
+      ],
+      "feat": "tough",
+      "rank": "front",
+      "loadout": 0,
+      "anchor": "letter",
+      "temperament": "protective",
+      "bond": 1,
+      "appearance": {}
+    },
+    {
+      "name": "Silex",
+      "lineage": "smallfolk",
+      "background": "smuggler",
+      "class_id": "shade",
+      "abilities": {
+        "str": 8,
+        "dex": 15,
+        "con": 13,
+        "int": 12,
+        "wis": 10,
+        "cha": 14
+      },
+      "bonus_two": "dex",
+      "bonus_one": "cha",
+      "skills": [
+        "stealth",
+        "perception",
+        "investigation",
+        "seduction"
+      ],
+      "feat": "silver_tongue",
+      "rank": "back",
+      "loadout": 0,
+      "anchor": "letter",
+      "temperament": "protective",
+      "bond": 1,
+      "appearance": {}
+    },
+    {
+      "name": "Aube",
+      "lineage": "elf",
+      "background": "lapsed_cleric",
+      "class_id": "confessor",
+      "abilities": {
+        "str": 14,
+        "dex": 10,
+        "con": 13,
+        "int": 8,
+        "wis": 15,
+        "cha": 12
+      },
+      "bonus_two": "wis",
+      "bonus_one": "str",
+      "skills": [
+        "medicine",
+        "persuasion"
+      ],
+      "feat": "healer",
+      "rank": "front",
+      "loadout": 0,
+      "anchor": "letter",
+      "temperament": "protective",
+      "bond": 1,
+      "appearance": {}
+    },
+    {
+      "name": "Étain",
+      "lineage": "dwarf",
+      "background": "tinker",
+      "class_id": "mechanist",
+      "abilities": {
+        "str": 8,
+        "dex": 14,
+        "con": 13,
+        "int": 15,
+        "wis": 12,
+        "cha": 10
+      },
+      "bonus_two": "int",
+      "bonus_one": "dex",
+      "skills": [
+        "arcana",
+        "perception",
+        "survival",
+        "deception"
+      ],
+      "feat": "alert",
+      "rank": "back",
+      "loadout": 0,
+      "anchor": "letter",
+      "temperament": "protective",
+      "bond": 1,
+      "appearance": {}
+    }
+  ]
+}
