@@ -31,10 +31,16 @@ Fais le jeu en 2d fausse 3d avec l'esthetique ascii comme les references.
 - Fear & Hunger : "les agents doivent les CONSULTER et regarder dedans pas les remettre litteralement mais les consulter au moins pas la doc publique."
 - Le nom "Exodia" du dépôt est provisoire.
 
+## Correction du créateur (prioritaire sur tout ce qui précède)
+
+"mais non t'as pas capte je veux un JEU 2D comme fear and hunger, avec un rendu 3D mais c'est pas vraiment de la 3D sinon ca va etre trop dur faut vraiment faire un jeu style rpg et je veux qui ai les combats classique mais aussi des combats "speciaux" un peu comme dans undertale ou faut pas forcement tuer le monstre, par exemple une femme super jolie qui est perdu y'a un des joueurs qui se lancent dans le dialogue avec ses points de seduction et essaye de la draguer, si il y arrive ils commecent a copuler devant les deux autres joueurs et se fait trancher la tete devant eux, ils perdent. D'ailleurs si un des heros meurent les deux autres perdent aussi. il faut que les 3 restent toujours en vie"
+
 ## Cadre fixé par le chef d'équipe (Devin)
 
 - Moteur : Godot 4 (dernière version stable), GDScript, export Windows/Linux. Réseau : hôte + 2 invités, compatible Steam (GodotSteam, lobbies et invitations d'amis) et hors Steam (code de salon) pour itch.io.
-- Rendu : scène 3D rendue en glyphes ASCII colorés par shader plein écran (voir docs/references/REFERENCES.md).
+- Rendu : jeu 2D de type RPG comme Fear & Hunger (cartes en tuiles vues de dessus, sprites, écran de combat), PAS de scène 3D. L'esthétique ASCII des références et l'impression de relief ("fausse 3D") viennent de l'habillage : sprites et tuiles convertis en glyphes colorés, ombrage, lumières dynamiques 2D, profondeur par couches. Voir docs/references/REFERENCES.md.
+- Combats : combats classiques + rencontres "spéciales" façon Undertale où il ne faut pas forcément tuer. La mort d'un seul héros fait perdre les trois.
+- Scène de séduction de l'exemple : suggérée (silhouettes en glyphes, sons, coupe), pas d'acte sexuel explicite à l'écran ; la décapitation, elle, est montrée.
 - Assets : partir de ressources gratuites / open source existantes (licences CC0, CC-BY, MIT...) et les assembler ; noter chaque source et licence dans CREDITS.md. Ne rien générer ni fabriquer à la main quand un asset libre convient. Aucun pack payant.
 - Fear & Hunger : consultation seulement. Aucun fichier, texte, image, son, carte ou nom du jeu ne doit entrer dans ce dépôt.
 - Contenu : la fille du scientifique est adulte. L'agression n'est jamais montrée ni jouée, mais les indices (témoignages, journaux, lieux) doivent la rendre sans ambiguïté. Les cuves : suggestion (sons, silhouettes en glyphes) qui bascule dans l'horreur, pas de scène sexuelle explicite. Aucun contenu sexuel impliquant des mineurs, sous aucune forme.
