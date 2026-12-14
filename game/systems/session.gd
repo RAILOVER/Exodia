@@ -88,6 +88,8 @@ func dispatch(command: Dictionary, permitted_slot: int = -1) -> bool:
 	return accepted
 
 func _execute(command: Dictionary, actor: int) -> bool:
+	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0:
+		return false
 	match _state.mode:
 		"creation":
 			if command.type == "create" and command.get("sheet") is Dictionary:
@@ -215,10 +217,11 @@ func _move(delta: Array) -> bool:
 		if int(_state.steps) % 25 == 0:
 			hero.satiety = maxi(0, int(hero.satiety) - 5)
 			if hero.satiety == 0:
-				if hero.hp <= 1:
+				if hero.hp == 1:
 					_defeat(hero.slot, "starvation")
 					return true
-				_hurt(hero.slot, 1)
+				_hurt(hero.slot, 1, false, "starvation")
+				if _state.mode == "defeat": return true
 	if _state.map == "outside":
 		if _within("headless") and not _state.flags.has("headless_seen"):
 			_state.flags.headless_seen = true
@@ -231,6 +234,7 @@ func _move(delta: Array) -> bool:
 		if y >= 16 and y <= 23 and not _state.flags.has("bridge_seen"):
 			_state.flags.bridge_seen = true
 			for hero: Dictionary in _state.party:
+				if hero.hp <= 0: continue
 				if 10 + Characters.skill_bonus(hero, "perception", _data.characters) >= 12:
 					_emit("clue", {"actor": hero.slot, "text": " ! Des pas de métal, de l’autre côté du pont."})
 					break
@@ -245,15 +249,18 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 	var method: Variant = command.get("method")
 	match id:
 		"camp":
-			if method == "anchor":
-				if hero.get("anchor_used", false): return false
-				hero.anchor_used = true
-				_humanism(actor, 5)
-				return true
-			if method == "rest":
-				for member: Dictionary in _state.party:
+			if method == "anchor" and hero.get("anchor_used", false): return false
+			for member: Dictionary in _state.party:
+				var downed: bool = member.hp == 0
+				if downed:
+					member.hp = 1
+					member.carried = false
+					member.death_failures = 0
+					member.death_successes = 0
+				if method == "rest":
 					var fed: bool = _pay(member.slot, {"ration": 1})
-					member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
+					if not downed:
+						member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
 					if fed:
 						member.satiety = mini(100, int(member.satiety) + 40)
 						_humanism(member.slot, 10)
@@ -262,6 +269,10 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 					member.anchor_used = false
 					member.death_failures = 0
 					member.death_successes = 0
+			if method == "anchor":
+				hero.anchor_used = true
+				_humanism(actor, 5)
+				return true
 			_checkpoint = snapshot()
 			_emit("checkpoint", {"text": "Feu de camp sauvegardé. Mangez, allumez une torche ou contemplez un Ancrage."})
 		"refugee":
@@ -273,6 +284,7 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if method == "stealth":
 				var successes: int = 0
 				for member: Dictionary in _state.party:
+					if member.hp <= 0: continue
 					successes += int(_check(member.slot, "stealth", 12, "group_stealth").success)
 				if successes >= 2:
 					_state.flags.sentinel_passed = true
@@ -348,7 +360,9 @@ func _enter_guardroom() -> void:
 		_stories.open_vat(_choose(_data.encounters.vat.target), "call")
 
 func _choose(rules: Array) -> int:
-	var candidates: Array[int] = [0, 1, 2]
+	var candidates: Array[int] = []
+	for hero: Dictionary in _state.party:
+		if hero.hp > 0: candidates.append(hero.slot)
 	for rule: String in rules:
 		if candidates.size() == 1: break
 		if rule == "random":
@@ -479,12 +493,15 @@ func _available(option: Dictionary, actor: int) -> bool:
 		and (not option.has("requires_flag") or _state.flags.has(option.requires_flag)) \
 		and _afford(actor, option.get("cost", {}))
 
-func _hurt(actor: int, amount: int, critical: bool = false) -> void:
+func _hurt(actor: int, amount: int, critical: bool = false, cause: String = "combat") -> void:
 	if amount <= 0: return
 	var hero: Dictionary = _state.party[actor]
 	if hero.hp == 0:
+		if hero.carried:
+			hero.carried = false
+			_emit("downed", {"actor": actor})
 		hero.death_failures += 2 if critical else 1
-		if hero.death_failures >= 3: _defeat(actor, "combat")
+		if hero.death_failures >= 3: _defeat(actor, cause)
 		return
 	hero.hp = maxi(0, int(hero.hp) - amount)
 	if hero.hp != 0: return
@@ -510,6 +527,19 @@ func _defeat(actor: int, cause: String) -> void:
 	_state.mode = "defeat"
 	_state.context = {"actor": actor, "cause": cause}
 	_emit("party_defeated", _state.context)
+
+func _carry_fleeing_party(actor: int) -> void:
+	for hero: Dictionary in _state.party:
+		if hero.hp != 0: continue
+		hero.carried = true
+		hero.death_successes = 0
+		hero.death_failures = 0
+	var leader: int = _state.leader
+	if _state.party[leader].hp == 0:
+		var front: Array = _state.positions[leader]
+		_state.positions[leader] = _state.positions[actor]
+		_state.positions[actor] = front
+		_state.leader = actor
 
 func _to_map() -> void:
 	_state.mode = "map"

@@ -63,6 +63,7 @@ func _button(label: String, action: Callable) -> void:
 	_actions.add_child(button)
 
 func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
+	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
 	_button(label, _send.bind(type, actor, fields))
 
 func _heading(text: String) -> void:
@@ -266,8 +267,8 @@ func _party_text() -> String:
 	var rows: Array[String] = []
 	for hero: Dictionary in _state.party:
 		if hero.is_empty(): continue
-		rows.append("%s %s · %d/%d PV · Humanisme %d/%d (%s) · Satiété %d\n%s" % [
-			SIGILS[hero.appearance.sigil], hero.name, hero.hp, hero.hp_max, hero.humanism, hero.humanism_max,
+		rows.append("%s %s · %d/%d PV%s · Humanisme %d/%d (%s) · Satiété %d\n%s" % [
+			SIGILS[hero.appearance.sigil], hero.name, hero.hp, hero.hp_max, " (porté)" if hero.carried else "", hero.humanism, hero.humanism_max,
 			hero.tier, hero.satiety, ", ".join(hero.injuries.keys())])
 	return "\n".join(rows)
 
