@@ -32,23 +32,39 @@ func open_special(id: String) -> void:
 		"gestures": {}, "used": {}, "read": {}, "round": 1, "seduction_bonus": 0}
 	_session._emit("addressed", {"actor": actor, "text": def.prompt})
 
-func open_vat(actor: int, phase: String) -> void:
+func vat_definition(id: String) -> Dictionary:
+	var def: Dictionary = _session._data.encounters[id].duplicate()
+	def.merge(_session._data.encounters.get(def.get("extends"), {}))
+	return def
+
+func open_vat(actor: int, phase: String, id: String = "vat", site: String = "vat") -> void:
+	var def: Dictionary = vat_definition(id)
 	var hero: Dictionary = _session._state.party[actor]
 	var anchor: String = _session._data.characters.anchors[hero.anchor]
 	_session._state.mode = "vat"
-	_session._state.context = {"id": "vat", "actor": actor, "phase": phase, "round": 1, "sleep": 0,
-		"glass_hp": int(_session._data.encounters.vat.glass_hp), "cables": int(_session._data.encounters.vat.cables),
+	_session._state.context = {"id": id, "site": site, "actor": actor, "phase": phase, "round": 1, "sleep": 0,
+		"glass_hp": int(def.glass_hp), "cables": int(def.cables),
 		"cable_damage": 0, "wake_failures": 0, "advantage": false, "disconnect": false,
 		"turn_used": {}, "humanism_loss": 0, "start_hp": int(hero.hp)}
 	var context: Dictionary = _session._state.context
 	if phase == "call":
 		context.isolated = true
-		context.prompt = "Une voix promet de rendre ce que tu as perdu : %s." % anchor
-		context.options = {"resist": "Résister à l’appel"}
+		context.prompt = def.get("prompt", "Une voix promet de rendre ce que tu as perdu : %s." % anchor)
+		context.options = def.get("entry_options", {"resist": "Résister à l’appel"})
 	elif phase == "inside":
 		context.prompt = "Près de ton Ancrage (%s), une présence te tend la main." % anchor
 		context.options = {"wake": "Se réveiller", "stay": "Rester"}
 	_session._emit("vat_phase", {"actor": actor, "phase": phase})
+	if phase == "inside" and def.has("vision"): _vision_beat(context, def, 0)
+
+func _vision_beat(context: Dictionary, def: Dictionary, index: int) -> void:
+	var beat: Dictionary = def.vision[index]
+	context.vision_beat = beat.beat
+	context.prompt = beat.text
+	if index < def.vision.size() - 1: context.options.erase("wake")
+	else: context.options.wake = "Se réveiller"
+	_session._emit("vat_vision", {"actor": context.actor, "id": context.site, "beat": beat.beat,
+		"text": beat.text, "visible_to": [context.actor]})
 
 func command(cmd: Dictionary, actor: int) -> bool:
 	var context: Dictionary = _session._state.context
@@ -145,11 +161,13 @@ func _dialogue(option: String, actor: int, context: Dictionary, def: Dictionary)
 func _special(option: String, actor: int, context: Dictionary, def: Dictionary) -> bool:
 	for verb: Dictionary in def.verbs:
 		if verb.id != option or not _session._available(verb, actor): continue
+		if verb.get("once", false) and context.used.has(option): return false
 		if verb.has("requires_track") and context.get("unlocked_track") != verb.requires_track: return false
 		if context.has("unlocked_track") and not verb.has("requires_track") and verb.get("outcome") != "leave": return false
 		if verb.get("engaged_only", false) and context.engaged != actor: return false
 		if verb.get("engage", false) and context.engaged >= 0: return false
 		_session._pay(actor, verb.get("cost", {}))
+		if verb.get("once", false): context.used[option] = true
 		if verb.has("outcome"):
 			_finish_special(verb.outcome, actor, def, false)
 			return true
@@ -220,7 +238,7 @@ func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: boo
 			_session._to_map()
 
 func _vat(option: String, actor: int, context: Dictionary) -> bool:
-	var def: Dictionary = _session._data.encounters.vat
+	var def: Dictionary = vat_definition(context.id)
 	var target: int = context.actor
 	var hero: Dictionary = _session._state.party[target]
 	var key: String = str(actor)
@@ -229,6 +247,12 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 		if member.hp > 0: active += 1
 	match context.phase:
 		"call":
+			if def.has("entry_options"):
+				if actor != target or not def.entry_options.has(option): return false
+				if option == "back_away": _session._humanism(target, -int(def.refusal_humanism))
+				_session._emit("vat_entered", {"actor": target, "id": context.site, "forced": option == "back_away"})
+				open_vat(target, "inside", context.id, context.site)
+				return true
 			if actor != target or option != "resist": return false
 			if _session._save(actor, "wis", def.pull_dc, "charm").success:
 				_session._emit("vat_resisted", {"actor": actor})
@@ -261,6 +285,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 			if context.turn_used.has(key): return false
 			if actor == target:
 				if option not in ["wake", "stay"]: return false
+				if def.has("vision") and int(context.sleep) < def.vision.size() - 1 and option == "wake": return false
 				if option == "wake":
 					var bonuses: Dictionary = {"sagesse": Characters.modifier(hero.abilities.wis),
 						"maîtrise": Characters.proficiency(hero) if "wis" in hero.saves else 0, "humanisme": int(hero.tier == "whole")}
@@ -308,7 +333,15 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 				context.sleep += 1
 				context.humanism_loss += int(def.drain_humanism)
 				_session._humanism(target, -int(def.drain_humanism))
+				var previous_hp: int = hero.hp
 				hero.hp = maxi(1, int(hero.hp) - int(def.drain_hp))
+				if def.has("vision"):
+					var witnesses: Array[int] = []
+					for slot in range(3):
+						if slot != target: witnesses.append(slot)
+					_session._emit("vat_drained", {"actor": target, "id": context.site, "hp": previous_hp - int(hero.hp),
+						"humanism": int(def.drain_humanism), "visible_to": witnesses})
+					if context.sleep < def.vision.size(): _vision_beat(context, def, int(context.sleep))
 				if context.disconnect:
 					_exit_vat(context, def, "cables")
 				elif context.sleep >= def.rounds:
@@ -324,9 +357,16 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 	return false
 
 func _exit_vat(context: Dictionary, def: Dictionary, method: String) -> void:
-	if method == "wake":
-		_session._humanism(context.actor, -maxi(0, int(def.min_loss) - int(context.humanism_loss)))
+	if method == "wake" or def.has("completion_cost"):
+		_session._humanism(context.actor, -maxi(0, int(def.get("completion_cost", def.min_loss)) - int(context.humanism_loss)))
 	_session._state.party[context.actor].vat_memory = true
-	_session._state.flags.vat_done = true
-	_session._emit("vat_exited", {"actor": context.actor, "method": method, "text": "Le bonheur se déchire : derrière le verre, une gueule. La cuve relâche sa prise."})
+	_session._state.flags[context.site + "_done"] = true
+	if def.has("vision_fragment") and context.vision_beat == "monster":
+		_session._state.flags[def.vision_fragment] = true
+		_session._award_xp("discovery", def.vision_fragment)
+	if def.has("vision") and method == "abandoned":
+		_session._state.flags.garden_vat_fed = true
+		_session._emit("vat_fed", {"actor": context.actor, "id": context.site})
+	_session._emit("vat_exited", {"actor": context.actor, "id": context.site, "method": method,
+		"text": def.get("exit_text", "Le bonheur se déchire : derrière le verre, une gueule. La cuve relâche sa prise.")})
 	_session._to_map()

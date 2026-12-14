@@ -118,8 +118,39 @@
         "name": "Seuil des jardins",
         "range": 1,
         "requires_flag": "tollkeeper_done",
-        "text": "La porte est ouverte. Au-delà, les galeries descendent vers les jardins."
+        "destination": "vat_gardens"
       }
+    ]
+  },
+  "vat_gardens": {
+    "name": "Jardins des cuves",
+    "spawn": [[9, 11], [9, 12], [9, 13]],
+    "tiles": [
+      "###################",
+      "#.................#",
+      "#..##...###...##..#",
+      "#.................#",
+      "#..###.......###..#",
+      "#.................#",
+      "#..#...#...#...#..#",
+      "#.................#",
+      "#..###.......###..#",
+      "#.................#",
+      "#....##.....##....#",
+      "#.................#",
+      "#.................#",
+      "#.................#",
+      "###################"
+    ],
+    "events": [
+      {"id":"to_upper_city","x":9,"y":13,"glyph":"<","name":"Retour à la Ville haute","range":1,"destination":"upper_city"},
+      {"id":"camp","x":7,"y":11,"glyph":"*","name":"Feu sous les serres","range":1},
+      {"id":"garden_register","x":4,"y":9,"glyph":"?","name":"Registre des cuves","range":1,"fragment":"LORE_Z2_TRM_01","text":"Les premières colonnes comptent les heures. Les dernières, les décennies. Aucun départ n’est signé."},
+      {"id":"garden_attendant","x":15,"y":9,"glyph":"M","name":"Bras de service","range":1,"enemy":"garden_attendant","terrain":"vat_gardens"},
+      {"id":"garden_vat_west","x":6,"y":7,"glyph":"O","name":"Cuve ouverte","range":1,"vat":"garden_vat"},
+      {"id":"garden_vat_east","x":12,"y":7,"glyph":"O","name":"Cuve irisée","range":1,"vat":"garden_vat"},
+      {"id":"sleeping_petitioner","x":4,"y":5,"glyph":"P","name":"Dormeur réveillé","range":1,"encounter":"sleeping_petitioner"},
+      {"id":"garden_husk","x":14,"y":3,"glyph":"S","name":"Silhouette détrempée","range":1,"enemy":"garden_husk","terrain":"vat_gardens"}
     ]
   },
   "outside": {

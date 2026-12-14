@@ -1,4 +1,34 @@
 {
+  "garden_vat": {
+    "extends": "vat",
+    "name": "Cuve des jardins",
+    "completion_cost": 5,
+    "prompt": "Vous êtes fatigué. C’est autorisé.",
+    "entry_options": {"enter":"Entrer","back_away":"Reculer"},
+    "refusal_humanism": 2,
+    "vision_fragment": "LORE_Z2_VIS_01",
+    "vision": [
+      {"beat":"kingdom","text":"Une place dorée, des rires et des fontaines. Le royaume avait encore des fêtes."},
+      {"beat":"silhouettes","text":"Des silhouettes claires se rapprochent, sans visage. La musique couvre le monde."},
+      {"beat":"monster","text":"Un glyphe rouge. Les courbes se défont en membres de trop. Une bouche sans visage dit : « Reste. »"}
+    ],
+    "exit_text": "Des tuyaux aspirent plus que du sang. « Humanisme », souffle la voix. Le verre cesse de vibrer."
+  },
+  "sleeping_petitioner": {
+    "name":"Dormeur réveillé",
+    "prompt":"« Replongez-moi. Là-bas, personne ne me demande depuis combien d’années je dors. »",
+    "target":["lowest_humanism","least_addressed","random"],
+    "interpose_dc":12,
+    "tracks":{"trust":{"name":"Confiance","length":2,"outcome":"spared"}},
+    "verbs":[
+      {"id":"listen","label":"Écouter sans promettre","on_success":{"trust":1},"once":true},
+      {"id":"reassure","label":"L’aider à respirer hors de la cuve","skill":"persuasion","dc":12,"on_success":{"trust":1}},
+      {"id":"leave","label":"Reculer","outcome":"leave"}
+    ],
+    "clues":[{"id":"hands","name":"Mains tremblantes","text":"Il tend les mains vers la lumière, pas vers les tuyaux.","initial":true}],
+    "spared_effects":{"flag":"LORE_Z2_PNJ_01"},
+    "spared_text":"« Le plaisir vous reprend avant que vous n’ayez froid. C’est comme ça qu’ils nous gardent. »"
+  },
   "tollkeeper": {
     "name": "Le Péager",
     "target": [

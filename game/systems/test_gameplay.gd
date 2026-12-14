@@ -47,6 +47,7 @@ func _run() -> void:
 	_prepared_brazier_carries_into_battle()
 	_network_gateway()
 	_upper_city()
+	_vat_gardens()
 	_tollkeeper_interposition()
 	_brawl_consumes_help()
 	_dual_wielder_armor()
@@ -686,6 +687,50 @@ func _upper_city() -> void:
 	_expect(state.mode == "map" and state.flags.has("tollkeeper_done") and not state.party[0].dead
 		and state.party[0].implants.get("eyes") == "glass_eyes" and state.party[0].humanism_max == 87,
 		"the forced implant costs 13 Humanism max without killing the hero")
+
+func _vat_gardens() -> void:
+	var session: Session = _new(4)
+	session._place("upper_city")
+	session._state.positions[0] = [10, 2]
+	_expect(not _send(session, "interact", 0, {"option":"inner_door"}), "the Péager gates the gardens")
+	session._state.flags.tollkeeper_done = true
+	_expect(_send(session, "interact", 0, {"option":"inner_door"}) and session._state.map == "vat_gardens",
+		"the Ville haute opens onto the gardens")
+	session._state.positions[0] = [4, 9]
+	_expect(_send(session, "interact", 0, {"option":"garden_register"}) and session._state.flags.has("LORE_Z2_TRM_01"),
+		"the register reveals decades of immersion")
+	for row: Array in [["garden_attendant", [15,9]], ["garden_husk", [14,3]]]:
+		session._state.positions[0] = row[1]
+		_expect(_send(session, "interact", 0, {"option":row[0]}) and session._state.context.id == row[0],
+			"the gardens open combat with " + row[0])
+		session._combat._damage(session._state.context.foe.hp, "torso")
+	session._state.positions[0] = [6, 7]
+	session._state.party[0].humanism = 60
+	_expect(_send(session, "interact", 0, {"option":"garden_vat_west"})
+		and session._state.context.actor == 0 and not session.view_for(1).context.has("prompt"),
+		"only the selected hero receives the garden vat's invitation")
+	var hero: Dictionary = session._state.party[0]
+	var hp: int = hero.hp
+	_expect(not _send(session, "vat", 1, {"option":"enter"})
+		and _send(session, "vat", 0, {"option":"back_away"}) and hero.humanism == 58
+		and session._state.context.vision_beat == "kingdom", "refusing causes forced entry and the golden vision")
+	for beat: String in ["silhouettes", "monster"]:
+		_expect(not _send(session, "vat", 0, {"option":"wake"}), "wake opens after the reveal")
+		_expect(_send(session, "vat", 0, {"option":"stay"}) and _send(session, "vat", 1, {"option":"wait"})
+			and _send(session, "vat", 2, {"option":"wait"})
+			and session._state.context.vision_beat == beat and not session.view_for(1).context.has("vision_beat"),
+			"the shared turns advance the private vision to " + beat)
+	_expect(hero.hp == hp - 4 and hero.humanism == 52, "two rounds drain four life and six Humanism")
+	session._dice = Dice.new(_seed_for_d20(20))
+	_expect(_send(session, "vat", 0, {"option":"wake"}) and session._state.mode == "map"
+		and session._state.flags.has("LORE_Z2_VIS_01"), "the hero wakes with the garden vision fragment")
+	session._state.positions[0] = [4, 5]
+	_expect(_send(session, "interact", 0, {"option":"sleeping_petitioner"})
+		and _send(session, "choose", 0, {"option":"listen"})
+		and not _send(session, "choose", 0, {"option":"listen"}), "the sleeper's first trust step cannot be repeated")
+	session._dice = Dice.new(_seed_for_d20(20))
+	_expect(_send(session, "choose", 0, {"option":"reassure"}) and session._state.mode == "map"
+		and session._state.flags.has("LORE_Z2_PNJ_01") and not hero.dead, "reassuring the sleeper resolves the encounter without a fight")
 
 func _seed_for_d20(face: int) -> int:
 	for seed_value in range(1000):

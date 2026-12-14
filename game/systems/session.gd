@@ -41,7 +41,7 @@ func view_for(slot: int) -> Dictionary:
 	var context: Dictionary = view.get("context", {})
 	if view.mode == "vat":
 		if context.actor != slot:
-			for key: String in ["prompt", "options", "wake_failures", "advantage"]:
+			for key: String in ["prompt", "options", "wake_failures", "advantage", "vision_beat"]:
 				context.erase(key)
 			if context.phase == "inside": context.turn_used.erase(str(context.actor))
 		elif context.phase == "inside":
@@ -411,6 +411,9 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if event.has("requires_flag") and not _state.flags.has(event.requires_flag): return false
 			if event.has("destination"):
 				_place(event.destination)
+			elif event.has("vat") and not _state.flags.has(id + "_done"):
+				var vat: Dictionary = _stories.vat_definition(event.vat)
+				_stories.open_vat(_choose(vat.target), "call", event.vat, id)
 			elif event.has("fragment"):
 				_discover(event.fragment, event.text)
 			elif event.has("text"):

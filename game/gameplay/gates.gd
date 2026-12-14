@@ -354,6 +354,7 @@ func _render_map() -> void:
 		if event.has("requires_flag") and not _state.flags.has(event.requires_flag): continue
 		if event.has("enemy") and _state.flags.has(event.enemy + "_done"): continue
 		if event.has("encounter") and _state.flags.has(event.encounter + "_done"): continue
+		if event.has("vat") and _state.flags.has(id + "_done"): continue
 		if event.has("dialogue") and _state.flags.has(event.dialogue + "_done"): continue
 		if (id == "sentinel" and _state.flags.has("sentinel_done")) or (id == "lost_beauty" and _state.flags.has("lost_beauty_done")): continue
 		rows[int(event.y)][int(event.x)] = event.glyph
@@ -518,6 +519,7 @@ func _render_story() -> void:
 			if not allowed: continue
 			if not special and c.options_used.has(row.id): continue
 			if special and ((row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue
+			if special and row.get("once", false) and c.used.has(row.id): continue
 			if special or slot == actor:
 				var label: String = row.label
 				if row.has("dc"): label += " · DD %d" % row.dc
@@ -541,7 +543,8 @@ func _render_vat() -> void:
 		"call":
 			if c.has("prompt"):
 				_view.text = "[Murmure isolé : %s]\n%s\n\nLes témoins te voient fixer le verre." % [hero.name, c.prompt]
-				_action(c.options.resist, "vat", c.actor, {"option": "resist"})
+				for option: String in c.options:
+					_action(c.options[option], "vat", c.actor, {"option": option})
 			else:
 				_view.text = "%s fixe le verre. Vous n’entendez pas le murmure." % hero.name
 		"charmed":
@@ -556,7 +559,7 @@ func _render_vat() -> void:
 			if _coop != null and not c.has("sleep"):
 				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
 				if not c.turn_used.has(str(c.actor)):
-					_action(c.options.wake, "vat", c.actor, {"option": "wake"})
+					if c.options.has("wake"): _action(c.options.wake, "vat", c.actor, {"option": "wake"})
 					_action(c.options.stay, "vat", c.actor, {"option": "stay"})
 					return
 				for slot: int in range(3):
@@ -566,7 +569,7 @@ func _render_vat() -> void:
 				return
 			if c.has("prompt") and not c.turn_used.has(str(c.actor)):
 				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
-				_action(c.options.wake, "vat", c.actor, {"option": "wake"})
+				if c.options.has("wake"): _action(c.options.wake, "vat", c.actor, {"option": "wake"})
 				_action(c.options.stay, "vat", c.actor, {"option": "stay"})
 			else:
 				_render_vat_witness(c)

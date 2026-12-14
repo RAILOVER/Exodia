@@ -1,4 +1,16 @@
 {
+  "garden_attendant": {
+    "name": "Bras de service",
+    "hp": 18, "ac": 13, "dex": 1, "rank": "front", "xp": 100,
+    "zones": {"right_arm":{"name":"Pince","hp":6,"aim":-3}},
+    "attacks": [{"id":"grab","name":"Pince de service","zone":"right_arm","hit":3,"die":6,"status":"restrained","status_dc":13}]
+  },
+  "garden_husk": {
+    "name": "Dormeur creux",
+    "hp": 23, "ac": 12, "dex": 2, "rank": "front", "xp": 125, "dark": true,
+    "zones": {"head":{"name":"Tête","hp":6,"aim":-5}},
+    "attacks": [{"id":"bite","name":"Morsure de la cuve","zone":"head","hit":4,"die":8,"status":"poisoned","status_dc":12}]
+  },
   "clockwork_patrol": {
     "name": "Patrouille automatique",
     "hp": 22,
