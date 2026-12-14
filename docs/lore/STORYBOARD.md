@@ -1,7 +1,7 @@
 # Storyboard et découpage en zones
 
 > Histoire : [LORE_BIBLE.md](LORE_BIBLE.md). Distribution des fragments : [DISCOVERY.md](DISCOVERY.md).
-> Rendu : monde 3D converti en glyphes ASCII colorés sur fond noir (voir `docs/references/REFERENCES.md`). Ce document décrit ce qu'on doit voir et entendre ; le choix des glyphes, des shaders et des sons appartient aux équipes rendu et audio.
+> Rendu : jeu 2D de type RPG (cartes en tuiles vues de dessus, sprites, écran de combat) habillé en glyphes ASCII colorés sur fond noir, avec une impression de relief sans vraie 3D (voir `docs/BRIEF.md` et `docs/references/REFERENCES.md`). Ce document décrit ce qu'on doit voir et entendre ; le choix des glyphes, des shaders et des sons appartient aux équipes rendu et audio.
 > **[BRIEF]** = demandé par le créateur. Le reste est une proposition de mise en scène.
 
 ## 1. Règles de mise en scène
@@ -12,7 +12,7 @@
 | Ce qu'on ne voit pas nettement | L'ASCII laisse l'imagination finir l'image (retenu des reels). Les horreurs sont des silhouettes de glyphes, jamais des détails |
 | Les glyphes faux | Le Démon et ce qu'il touche s'affichent avec des caractères qui ne correspondent pas à la lumière et qui changent d'une image à l'autre |
 | Le passé a une autre palette | Scènes de l'an 0 et du royaume florissant : glyphes dorés et blancs, denses, stables. An 50 : gris, bleu froid, glyphes clairsemés |
-| Caméra | En jeu : troisième personne ou isométrique, derrière le chef de groupe. Dans les scènes : plans fixes, lents, peu de coupes |
+| Caméra | En jeu : vue de dessus 2D centrée sur le chef de groupe, comme un RPG classique. Dans les scènes : images fixes ou plans 2D lents, peu de coupes |
 | Pas de voix off | Aucun narrateur. Texte à l'écran seulement quand quelqu'un parle ou qu'on lit |
 | Durées | Une scène clé dure 40 à 90 secondes. L'étreinte est la plus longue |
 
