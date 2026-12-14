@@ -7,31 +7,9 @@ RPG d'horreur 2D co-op à 3 (jouable en solo avec une équipe de 3), habillé en
 
 ## Direction artistique validée
 
-<<<<<<< HEAD
 | Exploration | Combat |
 |---|---|
 | ![Exploration](docs/art/mockups/exploration.png) | ![Combat](docs/art/mockups/combat.png) |
-||||||| 41712c2
-| Rôle | Dossier | Livrable de formation |
-|------|---------|-----------------------|
-| Lore & storyboard | `docs/lore/` | Bible du lore, chronologie, storyboard |
-| Game design | `docs/design/` | Fiche de perso, classes, Humanisme, combat, interactions |
-| Rendu ASCII & animation | `game/` + `docs/art/` | Prototype Godot du rendu ASCII + bible visuelle |
-| Audio | `audio/` + `docs/audio/` | Bible sonore + banque de sons/musiques libres |
-| Dev gameplay | `game/` | Exploration, combat, dialogues |
-| Dev réseau | `game/` | Co-op à 3, lobbies, invitations |
-| QA | `docs/qa/` | Rapports de test |
-=======
-| Rôle | Dossier | Livrable de formation |
-|------|---------|-----------------------|
-| Lore & storyboard | `docs/lore/` | Bible du lore, chronologie, storyboard |
-| Game design | `docs/design/` | Fiche de perso, classes, Humanisme, combat, interactions |
-| Rendu ASCII & animation | `game/` + `docs/art/` | Prototype Godot du rendu ASCII + bible visuelle |
-| Audio | `game/audio/` + `docs/audio/` | Bible sonore, banque de sons/musiques libres et branchement du son dans le jeu |
-| Dev gameplay | `game/` | Exploration, combat, dialogues |
-| Dev réseau | `game/` | Co-op à 3, lobbies, invitations |
-| QA | `docs/qa/` | Rapports de test |
->>>>>>> origin/main
 
 Maquettes fixes, pas encore dans le jeu. Scripts et sources pour les reproduire : [tools/ascii_mock/](tools/ascii_mock/README.md).
 
