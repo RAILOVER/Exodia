@@ -18,8 +18,8 @@
 
 ### 2.1 Ce que fait le meneur
 
-- Il se déplace librement. Lui seul peut : changer de zone (porte, escalier, sortie), lancer un repos, ouvrir un dialogue avec un PNJ **non ciblé**, basculer l'équipe en tour par tour, valider une décision d'équipe.
-- La caméra de chaque joueur reste centrée sur son propre personnage.
+- Il se déplace librement. Lui seul peut : changer de zone (porte, escalier, sortie), lancer un repos, ouvrir un dialogue avec un PNJ **non ciblé**, engager un affrontement avec un ennemi visible sur la carte, valider une décision d'équipe.
+- La carte est en tuiles vues de dessus (`COMBAT_AND_INTERACTIONS.md`, section 1). La caméra de chaque joueur reste centrée sur son propre personnage ; les affrontements, les dialogues et les rencontres spéciales s'ouvrent sur le même écran pour les trois.
 
 ### 2.2 Ce que font les suiveurs
 
@@ -33,12 +33,12 @@
 
 - « Passer le flambeau » : le meneur le propose à un suiveur, qui accepte. Hors combat et hors dialogue seulement.
 - Un suiveur peut le demander ; le meneur a 15 secondes pour répondre, sans réponse la demande est acceptée.
-- Automatique si le meneur est À terre, mort, Possédé ou déconnecté : le suiveur suivant dans l'ordre des joueurs devient meneur.
+- Automatique si le meneur est À terre, Possédé ou déconnecté : le suiveur suivant dans l'ordre des joueurs devient meneur.
 - Le personnage avec la Séquelle Mutisme ne peut pas ouvrir de dialogue ; un suiveur le fait à sa place.
 
 ### 2.4 Décisions d'équipe
 
-Repos long, départ d'une zone sans retour, sacrifice d'un objet commun, abandon d'un allié À terre : vote à 3, majorité simple, 20 secondes, la voix du meneur tranche les égalités.
+Repos long, départ d'une zone sans retour, sacrifice d'un objet commun, pose d'un implant qui ferait d'un personnage une Coquille : vote à 3, majorité simple, 20 secondes, la voix du meneur tranche les égalités.
 
 ## 3. Interpellations : quand le monde s'adresse à un seul
 
@@ -100,7 +100,8 @@ Certaines interpellations portent l'étiquette `isolated` : Murmures du démon, 
 
 - Chaque joueur contrôle son personnage. Les alliés consécutifs dans l'initiative jouent en même temps.
 - Délai de tour : 60 secondes par joueur (réglable par l'hôte : 30, 60, 90, illimité). À la fin : action Esquiver automatique.
-- Un joueur dont le personnage est À terre regarde ; il lance lui-même ses jets contre la mort (un clic, dé à l'écran).
+- Un joueur dont le personnage est À terre regarde ; il lance lui-même ses jets contre la mort (un clic, dé à l'écran). Les deux autres voient ses jets et le nombre d'échecs : le relever devient la priorité de l'équipe, puisque sa mort serait la défaite des trois.
+- Rencontres spéciales : mêmes règles d'écran, avec l'engagé et ses témoins (`SPECIAL_ENCOUNTERS.md`, section 2.3).
 - Les actions d'un joueur sont validées par l'hôte dans l'ordre de réception ; deux actions incompatibles (même objet ramassé) : la première gagne, la seconde est annulée et remboursée.
 
 ## 5. Butin, inventaire, échanges
@@ -110,11 +111,14 @@ Certaines interpellations portent l'étiquette `isolated` : Murmures du démon, 
 - Échange libre entre personnages à 1 case, hors combat ; en combat, donner un objet coûte une action bonus.
 - Les rations et les objets de soin sont volontairement trop peu nombreux pour trois : le partage est une décision de jeu.
 
-## 6. Mort et remplacement
+## 6. Les trois restent en vie
 
-- Un joueur dont le personnage est mort ou Perdu (Coquille) passe en **spectateur** : il voit par la caméra du meneur et garde Avis et pointage.
-- Au **prochain feu de camp**, il crée un nouvel envoyé (un survivant d'une expédition précédente, trouvé près du feu), au niveau de l'équipe moins 1 (minimum 1), avec le kit de départ de sa classe, Humanisme 80.
-- Si les trois personnages sont morts ou Perdus : fin de partie, retour à la dernière sauvegarde de feu de camp.
+Règle du créateur : « si un des heros meurent les deux autres perdent aussi. il faut que les 3 restent toujours en vie ».
+
+- Dès qu'un personnage meurt ou est Perdu (Coquille), la partie s'arrête pour les trois : scène de mort montrée sur les trois écrans, écran de défaite commun, retour à la **dernière sauvegarde de feu de camp**.
+- Il n'y a **pas de spectateur**, pas de personnage de remplacement, pas de partie à deux. Personne n'attend sur le banc : tout le monde recommence ensemble.
+- L'écran de défaite indique à tous qui est mort, de quoi, et le dernier jet décisif (dé, bonus, DD). Il ne désigne pas de coupable, mais il montre les choix : la leçon doit être partagée.
+- Conséquence de design : chaque mort possible (piège, faim, infection, Emprise, rencontre spéciale) doit laisser au moins un tour ou un geste aux deux autres pour l'empêcher (S'interposer, Aider, Rappel, Retenue). Même la Belle égarée laisse un round aux témoins entre les deux jets de Séduction (`SPECIAL_ENCOUNTERS.md`, section 2.4).
 
 ## 7. Connexions
 
@@ -125,7 +129,7 @@ Certaines interpellations portent l'étiquette `isolated` : Murmures du démon, 
 | Déconnexion d'un invité | Son personnage passe en suivi automatique et en IA de combat (section 8.2). Les interpellations qui le visent sont re-ciblées sur la règle suivante ; s'il n'y en a pas, l'hôte choisit pour lui |
 | Retour | À tout moment hors combat ; en combat, au début du round suivant. Il reprend son personnage |
 | Déconnexion de l'hôte | La session s'arrête pour tous ; reprise à la dernière sauvegarde de feu de camp |
-| Arrivée en cours de partie | Un nouveau joueur prend un personnage piloté par l'IA, ou en crée un au prochain feu de camp |
+| Arrivée en cours de partie | Un nouveau joueur prend un personnage piloté par l'IA. Il n'y a jamais de création de personnage en cours de partie : l'équipe reste la même du début à la fin |
 | Sauvegarde | Chez l'hôte. Elle contient les trois personnages. Les invités n'emportent pas leur personnage dans une autre partie |
 
 ## 8. Version solo
@@ -185,7 +189,7 @@ Tous les tirages aléatoires se font chez l'hôte. Un invité ne reçoit jamais 
 
 1. Les suiveurs doivent-ils être **strictement attachés** au meneur (aucun déplacement libre), ou la cordée de 8 cases proposée ici convient-elle ? Le brief dit qu'ils « suivent » le meneur ; la cordée garde cela tout en laissant chacun fouiller.
 2. Les Pactes secrets peuvent-ils aller jusqu'à la trahison (nuire à un allié) ? Proposition actuelle : non, jamais d'attaque directe.
-3. Un joueur dont le personnage meurt attend le prochain feu de camp pour revenir. Trop dur pour une soirée entre amis ? Alternative : il prend le contrôle d'un PNJ de passage.
+3. Avec la défaite commune, les feux de camp doivent être assez proches pour qu'une mort ne coûte pas une soirée. Proposition : un feu de camp toutes les 15 à 20 minutes de jeu, et jamais plus de 5 minutes avant une rencontre spéciale mortelle. Le créateur veut-il en plus une sauvegarde automatique à l'entrée de chaque zone ?
 4. Les invités peuvent-ils garder leur personnage d'une partie à l'autre (progression personnelle), ou tout reste dans la sauvegarde de l'hôte ?
 5. Faut-il un tchat vocal intégré, ou compte-t-on sur Steam et Discord ?
 6. Le délai de 45 secondes par choix d'interpellation convient-il, ou faut-il le laisser illimité par défaut ?

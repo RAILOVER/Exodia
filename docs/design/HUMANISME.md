@@ -44,8 +44,8 @@ Chaque perte est réduite par *Volonté de fer* (-2, minimum 1) et augmentée de
 | Première rencontre d'un type de monstre (Effroi) | 1d6 | Sauvegarde SAG DD 12 : moitié (arrondi inférieur) |
 | Découvrir une scène d'horreur marquée (charnier, salle de torture, journal clé) | 2 à 6 selon la scène (`trauma_value`) | Sauvegarde SAG DD 12 : moitié |
 | Tomber à 0 PV | 5 | aucun |
-| Voir un allié tomber à 0 PV (à 8 cases ou moins) | 2 | aucun |
-| Mort d'un allié | 15 (25 si c'est son Lien) | aucun |
+| Voir un allié tomber à 0 PV (même affrontement, ou à 8 cases ou moins sur la carte) | 2 | aucun |
+| Voir un allié perdre un membre | 8 (12 si c'est son Lien) | aucun |
 | Membre blessé | 3 | aucun |
 | Membre perdu ou amputé | 8 (4 si Amputation propre) | aucun |
 | Tuer un humain non corrompu | 10 | aucun |
@@ -87,11 +87,11 @@ L'Humanisme courant ne dépasse jamais `humanism_max`. Aucun moyen ne remonte le
 | Implant | Emplacement | Chrome | Effet |
 |---------|-------------|--------|-------|
 | Prothèse de bras (`basic_arm`) | bras | 5 | Remplace un bras perdu, sans bonus |
-| Bras armé (`weapon_arm`) | bras | 15 | Arme intégrée au choix à la pose : lame (1d10 tranchant) ou lance-carreaux (1d8, 12 cases). Ne peut pas être désarmée. +2 aux jets de Force faits avec ce bras |
-| Poigne hydraulique (`hydraulic_grip`) | bras | 10 | +2 en Athlétisme, Pousser envoie 2 cases plus loin, coup de poing 1d8 |
+| Bras armé (`weapon_arm`) | bras | 15 | Arme intégrée au choix à la pose : lame (1d10 tranchant) ou lance-carreaux (1d8, à distance). Ne peut pas être désarmée. +2 aux jets de Force faits avec ce bras |
+| Poigne hydraulique (`hydraulic_grip`) | bras | 10 | +2 en Athlétisme, avantage pour Pousser, coup de poing 1d8 |
 | Prothèses de jambes (`basic_legs`) | jambes | 5 | Remplace une ou deux jambes perdues, sans bonus |
-| Jambes à pistons (`piston_legs`) | jambes | 12 | +2 cases de déplacement, saut doublé, aucun dégât de chute jusqu'à 6 m |
-| Yeux de verre (`glass_eyes`) | yeux | 10 | Vision nocturne 8 cases, +2 en Perception, affiche les PV de zone des ennemis |
+| Jambes à pistons (`piston_legs`) | jambes | 12 | +2 à l'initiative, avantage pour Fuir, sur la carte franchit les trous d'une case, aucun dégât de chute |
+| Yeux de verre (`glass_eyes`) | yeux | 10 | Voit sans lumière (rayon de 8 cases sur la carte, aucun malus d'obscurité en affrontement), +2 en Perception, affiche les PV de zone des ennemis |
 | Derme tressé (`woven_skin`) | peau | 12 | +1 CA, résistance au feu. Désavantage en Persuasion face aux humains |
 | Filtre sanguin (`blood_filter`) | cœur | 8 | Immunité au poison, Satiété perdue 25 % moins vite |
 | Cœur-pompe (`pump_heart`) | cœur | 15 | Immunité à l'Hémorragie, +1 PV par niveau, avantage aux jets contre la mort |
@@ -117,7 +117,7 @@ Repères : 26 de Chrome ou plus (2 à 3 implants moyens) interdit le palier Enti
 ### 5.3 Seuil machine
 
 - `humanism_max <= 25` : avertissement permanent « Seuil machine » sur la fiche, visible de toute l'équipe.
-- `humanism_max <= 0` : le personnage devient une **Coquille**. Il est perdu sans jet ni Rappel possible (section 6.3).
+- `humanism_max <= 0` : le personnage devient une **Coquille** : il est Perdu sans jet ni Rappel possible, ce qui est la défaite des trois (section 6.3). L'écran de pose d'implant affiche un avertissement rouge et demande la confirmation des trois joueurs quand la pose ferait tomber `humanism_max` à 0 ou moins.
 - L'écran de pose affiche toujours le maximum avant et après, et bloque derrière une double confirmation toute pose qui ferait passer sous 25.
 
 ## 6. Emprise du démon
@@ -129,9 +129,10 @@ Quand `humanism` atteint 0 : état Emprise, compteur de crises `grip_count += 1`
 ### 6.2 Pendant l'Emprise
 
 - En combat, au début de chacun de ses tours, jet d'emprise 1d20 :
-  - 1 à 10 : le démon joue le tour (IA : se déplace vers l'allié le plus proche et utilise sa meilleure attaque).
+  - 1 à 10 : le démon joue le tour (IA : passe au rang avant et attaque l'allié le plus proche, de préférence au même rang, avec sa meilleure attaque).
   - 11 à 20 : le joueur joue normalement.
 - Hors combat, toutes les 5 minutes, une crise de 3 rounds : tirage 1d6. 1-2 : attaque l'allié le plus proche ; 3-4 : fuit vers la cuve ou la zone corrompue la plus proche ; 5-6 : reste figé et parle avec la voix du démon (révèle un fragment de lore fourni par l'agent Lore).
+- Si le personnage sous Emprise tue un allié, c'est la défaite des trois comme toute autre mort (`COMBAT_AND_INTERACTIONS.md`, section 3.6). Ses attaques sur un allié À terre ne sont jamais des coups critiques automatiques : les jets contre la mort normaux s'appliquent, ce qui laisse un tour pour le maîtriser.
 - Un allié peut le maîtriser : opposition d'Athlétisme, le personnage sous Emprise est Entravé tant que l'allié maintient la prise (action à chaque tour).
 - Tous ses dialogues n'offrent que des options `[Murmure]`.
 - Il ne regagne pas d'Humanisme par le repos.
@@ -141,14 +142,15 @@ Quand `humanism` atteint 0 : état Emprise, compteur de crises `grip_count += 1`
 | Issue | Condition | Résultat |
 |-------|-----------|----------|
 | Rappel | Un allié au contact dépense une action et réussit Persuasion ou Perspicacité DD 15. Avantage si c'est son Lien. +2 si l'Ancrage du possédé est présenté. Réussite automatique avec Absolution | `humanism = 10`, +1 Cicatrice (`humanism_max -= 5`), +1 Séquelle |
-| Perdu | `grip_count` atteint 3, ou aucun Rappel réussi après 3 tentatives dans la même Emprise, ou `humanism_max <= 0` | Le personnage quitte l'équipe pour de bon. Il devient un PNJ hostile, la **Coquille**, qui garde son équipement et réapparaît plus loin dans le château comme ennemi nommé |
+| Perdu | `grip_count` atteint 3, ou aucun Rappel réussi après 3 tentatives dans la même Emprise, ou `humanism_max <= 0` | Le personnage devient une **Coquille** : ses glyphes se figent en métal, il se tourne vers ses compagnons avec la voix du démon. Scène montrée aux trois joueurs, puis **défaite des trois** et retour à la dernière sauvegarde, exactement comme une mort |
 
-Un personnage Perdu est remplacé selon les règles de `COOP.md` (section « Mort et remplacement »).
+Être Perdu compte comme une mort : il n'y a ni remplacement ni partie qui continue à deux (`COOP.md`, section 6). Le compteur `grip_count` et les tentatives de Rappel sont donc des alarmes pour toute l'équipe : la troisième Emprise d'un personnage est une menace de défaite commune.
 
 ## 7. Interaction avec les cuves
 
-- Palier Fêlé ou pire : en passant à 2 cases d'une cuve active, sauvegarde SAG DD 13 (DD 15 au palier Au bord) ou le personnage marche vers la cuve et y entre à son prochain tour, sauf si un allié le retient (opposition d'Athlétisme).
-- La vision elle-même est décrite dans `VERTICAL_SLICE.md` (section 8).
+- Palier Fêlé ou pire : en passant à 2 cases d'une cuve active, sauvegarde SAG DD 13 (DD 15 au palier Au bord) ou le personnage marche vers la cuve et y entre au tic suivant, sauf si un allié le retient (opposition d'Athlétisme).
+- Une fois dedans, la cuve se joue comme une rencontre spéciale (`SPECIAL_ENCOUNTERS.md`, section 4) : coût de 3 Humanisme par round, minimum 5, maximum 15 (5 rounds). La cuve ne tue pas : elle laisse à 1 PV au minimum.
+- La version de la tranche jouable est décrite dans `VERTICAL_SLICE.md`.
 
 ## 8. Séquelles
 
@@ -183,7 +185,7 @@ Départ 100. Portes du château : découverte du charnier, sauvegarde ratée : -
 
 ## Questions ouvertes
 
-1. Un personnage Perdu (Coquille) est-il vraiment perdu pour toujours, ou le créateur veut-il une quête pour le ramener ?
+1. Être Perdu (Coquille) est traité ici comme une mort, donc comme une défaite des trois. Le créateur le confirme-t-il, ou veut-il que la Coquille devienne un affrontement final que les deux autres doivent gagner (sans le tuer) pour éviter la défaite ?
 2. Sous Emprise en co-op, veut-on que le joueur garde parfois la main sur son personnage hostile (trahison jouée par le joueur) plutôt qu'une IA ?
 3. L'alcool et l'opium comme moyens de remonter : acceptable pour le classement d'âge visé sur Steam et itch.io ?
 4. Le cannibalisme comme source de nourriture et de traumatisme : à garder ?

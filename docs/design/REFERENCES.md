@@ -1,6 +1,7 @@
 # Références du game design
 
 > Rôle : Game design. Pour chaque référence : ce que j'ai étudié, ce que j'en retiens pour nos règles, ce que j'écarte.
+> Correction du créateur (`docs/BRIEF.md`) : le jeu est un **RPG 2D comme Fear & Hunger** (cartes en tuiles vues de dessus, sprites, écran de combat), pas de la 3D. Les premières versions de ces documents supposaient une grille tactique libre à la BG3 ; ce n'est plus une décision valable. De BG3 on garde les interactions, pas l'espace.
 > Les références visuelles (reels, planches, image du démon) sont analysées par ailleurs dans `docs/references/REFERENCES.md` ; je ne note ici que ce qui touche aux règles.
 
 ## 1. Références du brief
@@ -11,7 +12,16 @@
 - Méthode : `python3 tools/fetch_fnh_reference.py`, copie dans `~/fnh-ref`, **hors du dépôt**. Consultation seule : aucun fichier, texte, image, son, carte ni nom propre du jeu n'a été repris. Les règles de nos documents sont réécrites avec nos propres chiffres et notre propre vocabulaire.
 - Limite : le serveur a refusé une partie des images (erreurs « trop de requêtes ») ; un second passage a porté la copie à environ 986 Mo. Tous les fichiers de données (`www/data/*.json`) ont été obtenus, et c'est surtout sur eux que porte l'étude ; les dossiers d'images et de sons ont été parcourus.
 
-Fichiers de données étudiés : acteurs, classes, états, système (liste des variables et interrupteurs), ennemis, groupes d'ennemis, compétences, événements communs.
+Fichiers de données étudiés : acteurs, classes, états, système (liste des variables et interrupteurs), ennemis, groupes d'ennemis, compétences, événements communs, cartes (événements).
+
+**Écran de combat et événements (étude refaite après la correction du créateur)**
+
+| Ce que j'ai observé | Ce que nous en faisons |
+|---------------------|------------------------|
+| Réglage système : combat en vue de face (`sideView` désactivé). Les ennemis sont dessinés face au joueur sur un décor fixe ; l'équipe n'a pas de sprite ni de position à l'écran, seulement ses fenêtres d'état. Aucune case, aucun déplacement pendant le combat | Écran d'affrontement séparé et fixe (`COMBAT_AND_INTERACTIONS.md`, section 1). Nous ajoutons seulement deux rangs par camp (section 3.2), car l'équipe compte trois envoyés |
+| Sur les 169 cartes, environ 2 300 pages d'événements lancent un combat, dont environ 2 100 au contact (le joueur touche l'événement ou l'événement touche le joueur) | Exploration en tuiles, combat déclenché par le contact avec un sprite visible ; l'état du lieu passe dans l'affrontement (section 3.1) |
+| 220 groupes d'ennemis, environ 2 400 pages d'événements de combat, dont plus de la moitié conditionnelles (numéro du tour, PV d'un ennemi, interrupteur, état d'un personnage) | Les réactions des ennemis et des rencontres spéciales sont des pages conditionnelles : `reactions` avec `when` (`SPECIAL_ENCOUNTERS.md`, section 2.5) |
+| Les événements de combat posent des questions et font parler pendant l'affrontement ; certains combats se terminent sans tuer | Base de nos rencontres spéciales, avec en plus les dés montrés de BG3 |
 
 | Ce que j'ai observé dans les données | Ce que nous en faisons |
 |--------------------------------------|------------------------|
@@ -49,16 +59,17 @@ Ce que j'écarte : les morts sans avertissement ni jet (nous annonçons toujours
 
 | Ce que je retiens | Où |
 |-------------------|----|
-| Action, action bonus, réaction, déplacement fractionnable | Combat, section 3.2 |
-| Initiative au d4 et alliés consécutifs qui jouent ensemble | Combat, section 3.1 |
-| Pousser et Sauter en action bonus, Tremper l'arme, Lancer objets et créatures, avantage de hauteur | Combat, sections 3.3 et 3.4 |
-| Surfaces et réactions entre éléments | Combat, section 7 |
+| Action, action bonus, réaction | Combat, sections 3.3 et 3.4 |
+| Initiative au d4 et alliés consécutifs qui jouent ensemble | Combat, section 3.3 |
+| Pousser, Tremper l'arme, Lancer objets et créatures, usage du décor | Combat, sections 3.4 et 7.3, ramenés aux rangs |
+| Surfaces et réactions entre éléments | Combat, section 7, une surface par rang |
+| Plusieurs solutions à chaque obstacle (parler, se faufiler, forcer, détourner) | Tranche verticale, sections 6.5 et 7 |
 | Dé montré à l'écran en dialogue, DD affiché, bonus ajoutés avant le lancer | Combat, section 8.3 |
 | Options de dialogue étiquetées par classe, lignée, historique | Combat, section 8.3 |
 | Bonus de caractéristique +2 / +1 libres à la création | Fiche, section 3 |
 | Les autres joueurs écoutent un dialogue et voient les choix | Co-op, section 3 |
 
-Ce que j'écarte : les dés karmiques (le jeu doit rester dur), la résurrection, le repos long gratuit, et le fait que le meilleur parleur du groupe puisse prendre tous les dialogues (chez nous, c'est le PNJ qui choisit à qui il parle).
+Ce que j'écarte : le déplacement libre, la hauteur, les portées en mètres et le Saut (correction du créateur : pas de grille tactique), les dés karmiques (le jeu doit rester dur), la résurrection, le repos long gratuit, et le fait que le meilleur parleur du groupe puisse prendre tous les dialogues (chez nous, c'est le PNJ qui choisit à qui il parle).
 
 ### 1.3 Donjons & Dragons
 
@@ -71,7 +82,14 @@ Ce que j'écarte : les dés karmiques (le jeu doit rester dur), la résurrection
 - Page : https://store.steampowered.com/app/1721470/Poppy_Playtime/
 - Citée dans le brief pour l'origine du mal (un adulte qui veut sauver un proche et crée un monstre). Retenu côté règles : les lieux racontent l'histoire par des journaux et des enregistrements trouvés ; un antagoniste qui parle au joueur. Utilisé pour les scènes d'horreur marquées (`trauma_value`) et les Murmures.
 
-### 1.5 Reels du brief (rendu ASCII)
+### 1.5 Undertale (rencontres spéciales)
+
+- Page : https://store.steampowered.com/app/391540/Undertale/
+- Citée par le créateur : « des combats "speciaux" un peu comme dans undertale ou faut pas forcement tuer le monstre ».
+- Retenu : un menu d'actions propre à chaque monstre à côté de l'attaque ; épargner devient possible quand on a trouvé ce qui calme ou satisfait le monstre ; les indices sont dans ses répliques et son dessin. Modèle des verbes, des pistes et des indices (`SPECIAL_ENCOUNTERS.md`, section 2).
+- Changé : chez nous, épargner rapporte autant d'XP que tuer, les rencontres se jouent à trois avec témoins, et **réussir peut être le piège** (la Belle égarée), ce qui est la marque de l'horreur voulue par le créateur.
+
+### 1.6 Reels du brief (rendu ASCII)
 
 Liens : https://www.instagram.com/reel/DdcO6OMzC2E/ , https://www.instagram.com/reel/Df_JH2FhK_G/ , https://www.instagram.com/reel/Dfv8tyuSaig/ , https://www.instagram.com/reel/Dg5rKcuz56A/ , https://www.instagram.com/reel/DgI-KB2zWoT/ , https://www.instagram.com/reel/DgKlpeizP9L/
 
@@ -83,7 +101,8 @@ Je me suis appuyé sur les planches et l'analyse déjà présentes dans `docs/re
 | Le contour bleu froid sur la main du premier reel | Les implants s'affichent en glyphes bleus ; l'Humanisme perdu en rouge |
 | Les glyphes peuvent se brouiller, tomber, se recomposer | Hallucinations, texte brouillé des Murmures pour les témoins, vision de cuve |
 | Le feu, l'eau et la lumière se lisent très bien en glyphes colorés | Surfaces et niveaux de lumière comme systèmes de jeu centraux |
-| Ce qu'on ne voit qu'à moitié laisse imaginer le pire | Obscurité qui ne montre que les glyphes à 1 case ; cuves suggérées |
+| Ce qu'on ne voit qu'à moitié laisse imaginer le pire | Obscurité qui ne montre que les glyphes à 1 case ; cuves et scène de la Belle égarée suggérées par silhouettes et sons |
+| Les scènes en perspective et isométriques des reels | Traitement d'image seulement, pas une forme de jeu. Le jeu reste en tuiles vues de dessus ; la profondeur vient des couches de glyphes, des ombres et des lumières 2D (correction du créateur) |
 
 ## 2. Références que j'ai cherchées
 
@@ -93,7 +112,7 @@ Je me suis appuyé sur les planches et l'analyse déjà présentes dans `docs/re
 |-----------|------|---------------------|
 | Cyberpunk RED, perte d'Humanité | https://theroleplayersguild.com/articles/cyberpunk-red/cyberware-guides/cpr-humanity-loss-guide | Chaque implant coûte de l'Humanité ; une part de la perte est définitive (baisse du maximum) et l'autre se soigne. C'est le modèle de nos deux valeurs `humanism` et `humanism_max` ; à zéro, le personnage n'est plus jouable |
 | Caves of Qud, cybernétique | https://wiki.cavesofqud.com/wiki/Cybernetics et https://store.steampowered.com/app/333640/Caves_of_Qud/ | Implants par emplacement du corps, posés dans un lieu dédié, avec un budget limité. Modèle de nos 8 emplacements et de la table d'opération |
-| Darkest Dungeon | https://store.steampowered.com/app/262060/Darkest_Dungeon/ | Le stress monte par l'obscurité, les coups et la vue des alliés qui tombent ; au seuil, le personnage craque et gagne un travers durable ; le repos au camp le fait redescendre. Modèle des Séquelles, de la lumière et de la Veillée |
+| Darkest Dungeon | https://store.steampowered.com/app/262060/Darkest_Dungeon/ | Combat de face avec des rangs, sans grille : modèle de nos rangs avant et arrière. Le stress monte par l'obscurité, les coups et la vue des alliés qui tombent ; au seuil, le personnage craque et gagne un travers durable ; le repos au camp le fait redescendre. Modèle des Séquelles, de la lumière et de la Veillée |
 | Disco Elysium | https://store.steampowered.com/app/632470/Disco_Elysium__The_Final_Cut/ | Des voix intérieures proposent des options de dialogue, utiles et dangereuses. Modèle des options `[Murmure]` |
 | World of Horror | https://store.steampowered.com/app/913740/WORLD_OF_HORROR/ | Deux jauges (corps et raison) qui s'usent à chaque événement, choix courts à conséquences. Modèle des scènes d'horreur à valeur fixe |
 
@@ -121,6 +140,8 @@ Je me suis appuyé sur les planches et l'analyse déjà présentes dans `docs/re
 2. **L'Humanisme a deux pentes** : se briser (rattrapable par les autres) ou devenir machine (définitif). Les jeux étudiés n'ont qu'une des deux.
 3. **La mutilation mène à l'implant, l'implant mène au démon.** Les trois systèmes (membres, implants, Humanisme) forment une seule boucle.
 4. **Dureté lisible.** La violence de Fear & Hunger, mais avec les dés et les DD montrés comme dans BG3 : on sait toujours pourquoi on a perdu.
+5. **Réussir peut être le piège.** Les rencontres spéciales empruntent la forme d'Undertale, mais un jet réussi peut tuer.
+6. **Les trois vivent ou perdent ensemble.** Une seule mort est la défaite de toute l'équipe : ni Fear & Hunger ni BG3 n'imposent cela, et c'est ce qui rend chaque choix d'un joueur important pour les deux autres.
 
 ## Questions ouvertes
 

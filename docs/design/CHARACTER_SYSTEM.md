@@ -48,7 +48,7 @@ Valeurs dérivées :
 | Points de vie max (`hp_max`) | niveau 1 : dé de vie max + mod CON ; niveaux suivants : moyenne du dé arrondie au supérieur + mod CON |
 | Classe d'armure (`ac`) | 10 + mod DEX + armure + bouclier (plafond de DEX selon l'armure) |
 | Initiative | d4 + mod DEX (comme BG3 ; égalité : DEX la plus haute, puis tirage) |
-| Déplacement | 6 cases par tour (1 case = 1,5 m) |
+| Rang de départ | avant ou arrière, au choix du joueur (`rank`), modifiable hors combat |
 | Perception passive | 10 + mod SAG + maîtrise éventuelle |
 | Emplacements d'inventaire | 10 + mod FOR (minimum 6) |
 | DD des rites / liturgies / gadgets | 8 + bonus de maîtrise + mod de la caractéristique de classe |
@@ -57,15 +57,13 @@ Valeurs dérivées :
 
 ## 4. Lignées (5)
 
-Toutes donnent 6 cases de déplacement sauf mention contraire.
-
 | Lignée | Trait 1 | Trait 2 | Contrepartie |
 |--------|---------|---------|--------------|
 | Humain (`human`) | 1 maîtrise de compétence au choix | Réserve d'Élan max 4 au lieu de 3 | aucune |
-| Elfe (`elf`) | Vision nocturne 4 cases | Avantage aux jets de sauvegarde contre Charmé (cuves comprises) | Mémoire longue : chaque perte d'Humanisme par traumatisme est augmentée de 1 |
-| Nain (`dwarf`) | +1 PV par niveau | Avantage aux sauvegardes contre le poison, maîtrise de Technologie | Déplacement 5 cases |
+| Elfe (`elf`) | Vision nocturne : voit à 4 cases dans le noir sur la carte, pas de désavantage dans un affrontement dans l'obscurité | Avantage aux jets de sauvegarde contre Charmé (cuves comprises) | Mémoire longue : chaque perte d'Humanisme par traumatisme est augmentée de 1 |
+| Nain (`dwarf`) | +1 PV par niveau | Avantage aux sauvegardes contre le poison, maîtrise de Technologie | Jambes courtes : changer de rang coûte une action au lieu d'une action bonus |
 | Sang-mêlé des Marches (`marcher`) | Acharnement : 1 fois par repos long, tombe à 1 PV au lieu de 0 | Maîtrise d'Intimidation | Désavantage aux jets de Persuasion face aux PNJ humains non corrompus |
-| Menu-peuple (`smallfolk`) | Relance tout 1 naturel sur un d20 (garde le second résultat) | Peut traverser la case d'une créature plus grande | Déplacement 5 cases, pas d'arme à deux mains « lourde » |
+| Menu-peuple (`smallfolk`) | Relance tout 1 naturel sur un d20 (garde le second résultat) | Se faufile : avantage aux jets pour Fuir et pour se libérer de l'état Entravé | Pas d'arme à deux mains « lourde » ; changer de rang coûte une action |
 
 ## 5. Historiques (10)
 
@@ -78,13 +76,13 @@ Chaque historique donne 2 maîtrises de compétence, 1 objet et une option de di
 | Clerc défroqué (`lapsed_cleric`) | Perspicacité, Histoire | Livre de prières annoté |
 | Contrebandier (`smuggler`) | Tromperie, Escamotage | Outils de crochetage |
 | Érudit (`scholar`) | Arcanes, Histoire | Carnet et encre |
-| Noble déchu (`fallen_noble`) | Persuasion, Histoire | Chevalière (vaut 25 écus) |
+| Noble déchu (`fallen_noble`) | Persuasion, Séduction | Chevalière (vaut 25 écus) |
 | Chasseur (`hunter`) | Survie, Perception | Collet (1 piège) |
 | Ferronnier (`tinker`) | Technologie, Investigation | 2 ferrailles |
 | Bourreau (`executioner`) | Intimidation, Médecine | Cagoule |
-| Saltimbanque (`performer`) | Représentation, Acrobaties | Flûte |
+| Saltimbanque (`performer`) | Représentation, Séduction | Flûte |
 
-## 6. Compétences (16)
+## 6. Compétences (17)
 
 | Caractéristique | Compétences |
 |-----------------|-------------|
@@ -92,10 +90,11 @@ Chaque historique donne 2 maîtrises de compétence, 1 objet et une option de di
 | Dextérité | Acrobaties (`acrobatics`), Discrétion (`stealth`), Escamotage (`sleight`) |
 | Intelligence | Arcanes (`arcana`), Histoire (`history`), Investigation (`investigation`), Technologie (`technology`) |
 | Sagesse | Médecine (`medicine`), Perception (`perception`), Perspicacité (`insight`), Survie (`survival`) |
-| Charisme | Intimidation (`intimidation`), Persuasion (`persuasion`), Tromperie (`deception`), Représentation (`performance`) |
+| Charisme | Intimidation (`intimidation`), Persuasion (`persuasion`), Tromperie (`deception`), Représentation (`performance`), Séduction (`seduction`) |
 
 Jet de compétence : `d20 + mod de caractéristique + bonus de maîtrise si maîtrisée`. « Expertise » double le bonus de maîtrise.
 Si l'historique et la classe donnent la même compétence, le joueur en choisit une autre librement à la place.
+**Séduction** est la compétence demandée par le créateur (« ses points de séduction ») : plaire, attirer, flatter, se faire désirer. Elle ouvre des options `[Séduction DD n]` dans les dialogues et les rencontres spéciales. Elle marche mieux que la Persuasion sur ceux qui se sentent seuls ou vaniteux, et c'est aussi l'appât préféré de ce qui vit dans le château : y réussir n'est pas toujours une bonne nouvelle (`SPECIAL_ENCOUNTERS.md`).
 Technologie remplace les outils de D&D : serrures mécaniques, terminaux, machines, implants.
 
 ## 7. Classes (8)
@@ -104,11 +103,11 @@ Abréviations : DV = dé de vie, JS = jets de sauvegarde maîtrisés.
 
 | Classe | DV | Carac. clé | JS | Armures | Armes | Compétences (au choix) |
 |--------|----|-----------|----|---------|-------|------------------------|
-| Lame-jurée (`sworn_blade`) | d10 | FOR ou DEX | FOR, CON | toutes, boucliers | toutes | 2 parmi Athlétisme, Acrobaties, Intimidation, Perception, Survie, Histoire |
+| Lame-jurée (`sworn_blade`) | d10 | FOR ou DEX | FOR, CON | toutes, boucliers | toutes | 2 parmi Athlétisme, Acrobaties, Intimidation, Perception, Survie, Histoire, Séduction |
 | Forcené (`berserker`) | d12 | FOR | FOR, CON | légères, intermédiaires, boucliers | toutes | 2 parmi Athlétisme, Intimidation, Perception, Survie |
-| Ombre (`shade`) | d8 | DEX | DEX, INT | légères | simples, épée courte, rapière, arbalète de poing | 4 parmi Acrobaties, Discrétion, Escamotage, Tromperie, Perception, Investigation, Perspicacité, Persuasion |
+| Ombre (`shade`) | d8 | DEX | DEX, INT | légères | simples, épée courte, rapière, arbalète de poing | 4 parmi Acrobaties, Discrétion, Escamotage, Tromperie, Perception, Investigation, Perspicacité, Persuasion, Séduction |
 | Veneur (`huntsman`) | d10 | DEX, SAG | FOR, DEX | légères, intermédiaires, boucliers | toutes | 3 parmi Survie, Perception, Discrétion, Athlétisme, Médecine, Investigation |
-| Confesseur (`confessor`) | d8 | SAG | SAG, CHA | légères, intermédiaires, boucliers | simples | 2 parmi Perspicacité, Médecine, Persuasion, Histoire, Intimidation |
+| Confesseur (`confessor`) | d8 | SAG | SAG, CHA | légères, intermédiaires, boucliers | simples | 2 parmi Perspicacité, Médecine, Persuasion, Histoire, Intimidation, Séduction |
 | Occultiste (`occultist`) | d6 | INT | INT, SAG | aucune | dague, bâton, arbalète légère | 2 parmi Arcanes, Histoire, Investigation, Perspicacité, Tromperie |
 | Mécaniste (`mechanist`) | d8 | INT | CON, INT | légères, intermédiaires, boucliers | simples, arbalètes, armes à poudre | Technologie + 2 parmi Investigation, Arcanes, Perception, Escamotage, Histoire |
 | Chirurgien (`surgeon`) | d8 | SAG | CON, SAG | légères | simples, scie d'os | Médecine + 2 parmi Investigation, Perspicacité, Survie, Intimidation, Persuasion |
@@ -133,26 +132,26 @@ L'XP est commune à l'équipe (combats, découvertes, dialogues résolus). Les n
 ### 7.2 Capacités par classe, niveaux 1 à 5
 
 **Lame-jurée**
-- N1 : *Second souffle* (action bonus, soigne 1d10 + niveau, 1 par repos court). *Style de combat* au choix : Défense (+1 CA), Duel (+2 dégâts à une main), Arme lourde (relance les 1 et 2 des dés de dégâts), Protection (réaction : désavantage à une attaque contre un allié adjacent, bouclier requis).
+- N1 : *Second souffle* (action bonus, soigne 1d10 + niveau, 1 par repos court). *Style de combat* au choix : Défense (+1 CA), Duel (+2 dégâts à une main), Arme lourde (relance les 1 et 2 des dés de dégâts), Protection (réaction : désavantage à une attaque contre un allié du même rang, bouclier requis).
 - N2 : *Sursaut* (1 action supplémentaire ce tour, 1 par repos court).
-- N3 : Voie. *Briseur* : le malus des attaques visées est réduit de 2 et les dégâts de zone sont +1d4. *Rempart* : les ennemis adjacents ont désavantage pour attaquer un autre que lui.
+- N3 : Voie. *Briseur* : le malus des attaques visées est réduit de 2 et les dégâts de zone sont +1d4. *Rempart* : tant qu'il tient le rang avant, les ennemis ont désavantage pour attaquer au contact un autre que lui.
 - N5 : *Attaque supplémentaire* (2 attaques par action Attaquer).
 
 **Forcené**
 - N1 : *Rage* (action bonus, 2 par repos long, 10 rounds) : +2 aux dégâts de mêlée, résistance aux dégâts contondants, perforants et tranchants, avantage aux jets de Force, impossible de lancer un rite ou de parler en combat. *Défense sans armure* : CA = 10 + mod DEX + mod CON.
 - N2 : *Témérité* : avantage à ses attaques de mêlée ce tour, les attaques contre lui ont l'avantage jusqu'à son prochain tour.
 - N3 : Voie. *Écorché* : ignore les malus de zones blessées pendant la Rage. *Fléau* : pendant la Rage, Pousser devient gratuit une fois par tour.
-- N5 : *Attaque supplémentaire*, +2 cases de déplacement.
+- N5 : *Attaque supplémentaire* ; changer de rang devient gratuit une fois par tour.
 - Coût humain : terminer une Rage pendant laquelle il a tué un humanoïde non corrompu coûte 2 Humanisme.
 
 **Ombre**
-- N1 : *Attaque sournoise* +1d6 une fois par tour (avec avantage, ou si un allié est adjacent à la cible ; +2d6 au N3, +3d6 au N5). *Expertise* dans 2 compétences.
-- N2 : *Ruse* : Foncer, Se désengager ou Se cacher en action bonus.
-- N3 : Voie. *Assassin* : coup critique automatique contre une cible Surprise. *Monte-en-l'air* : Escamotage et crochetage en action bonus, escalade sans surcoût.
+- N1 : *Attaque sournoise* +1d6 une fois par tour (avec avantage, ou si un allié au rang avant menace la même cible ; +2d6 au N3, +3d6 au N5). *Expertise* dans 2 compétences.
+- N2 : *Ruse* : une seconde action bonus par tour, réservée à Changer de rang ou Se cacher ; il peut Se cacher depuis le rang avant.
+- N3 : Voie. *Assassin* : coup critique automatique pendant un round d'Embuscade. *Monte-en-l'air* : Escamotage et crochetage en action bonus, avantage pour escalader et sauter sur la carte.
 - N5 : *Esquive instinctive* (réaction : divise par 2 les dégâts d'une attaque vue).
 
 **Veneur**
-- N1 : *Proie* (action bonus, utilisations = bonus de maîtrise par repos long) : +1d6 dégâts contre la cible marquée, avantage en Perception et Survie pour la pister. *Pisteur* : l'équipe ne peut pas être Surprise tant qu'il est conscient et à 4 cases ou moins du meneur.
+- N1 : *Proie* (action bonus, utilisations = bonus de maîtrise par repos long) : +1d6 dégâts contre la cible marquée, avantage en Perception et Survie pour la pister. *Pisteur* : l'équipe ne peut pas subir de Surprise tant qu'il est conscient.
 - N2 : *Style* : Archerie (+2 au toucher à distance) ou Deux armes (ajoute le mod aux dégâts de la seconde arme). *Collets* : pose 2 pièges par repos long (1d8 perforant + Entravé, sauvegarde DEX DD 13).
 - N3 : Voie. *Traqueur de monstres* : voit les PV de zone des ennemis et a l'avantage aux sauvegardes contre les attaques annoncées (voir combat). *Maître-chien* : compagnon animal (CA 13, 11 PV, morsure +4, 1d6+2).
 - N5 : *Attaque supplémentaire*.
@@ -160,11 +159,11 @@ L'XP est commune à l'équipe (combats, découvertes, dialogues résolus). Les n
 **Confesseur** (liturgies, caractéristique SAG)
 - Emplacements : N1 : 2 de rang 1 ; N2 : 3 ; N3 : 4 + 2 de rang 2 ; N4 : 4 + 3 ; N5 : 4 + 3 + 2 de rang 3. Liturgies préparées = mod SAG + niveau. Récupération au repos long.
 - N1 : *Absolution* (au feu de camp, 1 par repos long) : un allié regagne 1d8 + mod SAG Humanisme.
-- N2 : *Renvoi des corrompus* (1 par repos court) : les corrompus à 6 cases font une sauvegarde SAG ou fuient 3 rounds.
+- N2 : *Renvoi des corrompus* (1 par repos court) : tous les ennemis corrompus font une sauvegarde SAG ou perdent leur action pendant 3 rounds (ils fuient si l'affrontement le permet).
 - N3 : Voie. *Miséricorde* : ses soins rendent aussi 1 Humanisme (1 fois par cible et par repos long). *Inquisition* : +1d8 dégâts radiants une fois par tour contre une cible Possédée ou corrompue.
 - N5 : *Renvoi* détruit les corrompus de 15 PV max ou moins.
-- Liturgies mineures (à volonté) : Flamme sacrée (sauvegarde DEX, 1d8 radiant, 12 cases), Assistance (+1d4 à un jet de compétence), Lumière (objet lumineux, 6 cases, 1 heure).
-- Rang 1 : Soin des plaies (1d8 + SAG, contact), Parole de réconfort (action bonus, 12 cases, 1d4 + SAG), Bénédiction (3 alliés, +1d4 attaques et sauvegardes, concentration 10 rounds), Injonction (sauvegarde SAG ou obéit à un mot : Fuis, Lâche, À terre), Sanctuaire (action bonus : pour attaquer la cible il faut réussir une sauvegarde SAG).
+- Liturgies mineures (à volonté) : Flamme sacrée (sauvegarde DEX, 1d8 radiant, à distance), Assistance (+1d4 à un jet de compétence), Lumière (objet lumineux, 4 cases sur la carte, 60 tics).
+- Rang 1 : Soin des plaies (1d8 + SAG, contact), Parole de réconfort (action bonus, à distance, 1d4 + SAG), Bénédiction (3 alliés, +1d4 attaques et sauvegardes, concentration 10 rounds), Injonction (sauvegarde SAG ou obéit à un mot : Fuis, Lâche, À terre), Sanctuaire (action bonus : pour attaquer la cible il faut réussir une sauvegarde SAG).
 - Rang 2 : Arme spirituelle, Restauration partielle (retire Aveuglé, Empoisonné ou Paralysé), Immobilisation de personne, Aide (+5 PV max à 3 alliés jusqu'au repos long).
 
 **Occultiste** (rites, caractéristique INT)
@@ -173,16 +172,16 @@ L'XP est commune à l'équipe (combats, découvertes, dialogues résolus). Les n
 - N2 : *Façonnage* : ses rites de zone épargnent jusqu'à 2 alliés.
 - N3 : Voie. *Hémomancien* : Saignée coûte `2 x rang` PV ; +1 dégât par dé sur une cible qui saigne. *Parle-machine* : peut cibler les machines et les implants avec Injonction (DD de rite), avantage en Technologie sur les terminaux.
 - N5 : rites de rang 3.
-- Rites mineurs : Trait de feu (1d10 feu, 12 cases, enflamme les surfaces), Poigne électrique (contact, 1d8 foudre, avantage contre armure métallique, électrise l'eau), Main spectrale (manipule un objet à 6 cases).
-- Rang 1 : Échardes (3 projectiles, 1d4+1 chacun, touche toujours), Nappe d'huile (surface 3 x 3 cases, sauvegarde DEX ou À terre), Sommeil (endort 5d8 PV de créatures, les plus faibles d'abord), Brume (nuage rayon 3 cases, vision bloquée), Bouclier (réaction, +5 CA jusqu'au prochain tour), Onde de choc (cône 3 cases, 2d8 tonnerre, pousse de 2 cases, sauvegarde CON pour moitié).
-- Rang 2 : Fracassement (3d8 tonnerre, rayon 2 cases), Pas brumeux (action bonus, téléportation 6 cases), Nuée de lames (surface 2 x 2, 4d4), Immobilisation de personne.
+- Rites mineurs : Trait de feu (1d10 feu, à distance, enflamme les surfaces), Poigne électrique (contact, 1d8 foudre, avantage contre armure métallique, électrise l'eau), Main spectrale (utilise à distance un élément de décor ou un objet de la carte à 6 cases).
+- Rang 1 : Échardes (3 projectiles, 1d4+1 chacun, touche toujours), Nappe d'huile (huile sur un rang, sauvegarde DEX ou À terre), Sommeil (endort 5d8 PV de créatures, les plus faibles d'abord), Brume (fumée sur un rang), Bouclier (réaction, +5 CA jusqu'au prochain tour), Onde de choc (rang avant ennemi, 2d8 tonnerre, repousse au rang arrière, sauvegarde CON pour moitié).
+- Rang 2 : Fracassement (3d8 tonnerre, un rang), Pas brumeux (action bonus : change de rang et se libère d'Entravé), Nuée de lames (un rang, 4d4 au début du tour de chaque créature, 3 rounds), Immobilisation de personne.
 
 **Mécaniste** (gadgets, caractéristique INT)
 - N1 : *Bricolage* : à chaque repos long, fabrique `mod INT + 1` gadgets (1 ferraille chacun). *Diagnostic* : identifie machines et implants, expertise en Technologie sur les machines.
 - N2 : *Réglage* : améliore 2 objets jusqu'au prochain repos long (arme +1 au toucher et aux dégâts, armure +1 CA, lanterne qui ne s'éteint pas).
 - N3 : Voie. *Artilleur* : pose une tourelle (CA 14, 10 PV, tir +5, 1d8, 10 rounds, 1 par repos court). *Greffeur* : peut poser un implant hors table d'opération ; les implants qu'il pose coûtent 20 % d'Humanisme en moins (arrondi au supérieur pour le coût).
 - N5 : les dés de dégâts de ses gadgets sont doublés.
-- Gadgets : Fumigène (nuage rayon 2 cases, 3 rounds), Bombe à huile (surface d'huile rayon 2), Fiole incendiaire (1d6 feu, surface de feu rayon 1), Pile voltaïque (1d8 foudre, électrise), Fusée éclairante (lumière 8 cases, 10 rounds), Mâchoire (piège, 1d8 + Entravé DD 13).
+- Gadgets : Fumigène (fumée sur un rang, 3 rounds), Bombe à huile (huile sur un rang), Fiole incendiaire (1d6 feu, feu sur un rang), Pile voltaïque (1d8 foudre, électrise), Fusée éclairante (éclaire l'affrontement 10 rounds ; lumière 8 cases sur la carte), Mâchoire (piège, 1d8 + Entravé DD 13).
 
 **Chirurgien**
 - N1 : *Trousse* (`3 + mod SAG` utilisations par repos long, action) : arrête une Hémorragie et soigne 1d6 + mod SAG. *Anatomie* : malus des attaques visées réduit de 2 ; +1d4 dégâts sur les attaques visées contre des créatures de chair. *Amputation propre* : ampute sans jet ; la cible perd 1d4 PV au lieu de 2d6 et 4 Humanisme au lieu de 8.
@@ -195,12 +194,12 @@ L'XP est commune à l'équipe (combats, découvertes, dialogues résolus). Les n
 | Don | Effet |
 |-----|-------|
 | Robuste (`tough`) | +2 PV par niveau |
-| Vigilant (`alert`) | +2 à l'initiative, ne peut pas être Surpris |
+| Vigilant (`alert`) | +2 à l'initiative ; il joue normalement pendant un round de Surprise |
 | Maître des armes lourdes (`great_weapon_master`) | Option par attaque : -5 au toucher, +10 dégâts (armes à deux mains) |
 | Tireur d'élite (`sharpshooter`) | Ignore l'abri partiel ; malus des attaques visées à distance réduit de 2 |
 | Bagarreur (`brawler`) | Poings et armes improvisées : 1d4 + FOR ; Lancer un objet en action bonus |
-| Mobile (`mobile`) | +2 cases ; pas d'attaque d'opportunité de la cible qu'il vient d'attaquer |
-| Sentinelle (`sentinel`) | Son attaque d'opportunité met le déplacement de la cible à 0 |
+| Mobile (`mobile`) | Changer de rang est gratuit une fois par tour ; +2 aux jets pour Fuir |
+| Sentinelle (`sentinel`) | S'interposer ne consomme pas sa réaction une fois par round ; l'ennemi dont il a pris le coup a désavantage à sa prochaine attaque |
 | Ambidextre (`dual_wielder`) | Ajoute le mod aux dégâts de la seconde arme ; +1 CA avec deux armes |
 | Volonté de fer (`iron_will`) | Chaque perte d'Humanisme par traumatisme est réduite de 2 (minimum 1) |
 | Chair avant tout (`flesh_first`) | Regagne 50 % d'Humanisme en plus au repos. Perdu définitivement au premier implant |
@@ -208,7 +207,7 @@ L'XP est commune à l'équipe (combats, découvertes, dialogues résolus). Les n
 | Estomac de fer (`iron_stomach`) | Satiété perdue 25 % moins vite ; immunisé à l'intoxication alimentaire |
 | Secouriste (`field_medic`) | Relever un allié lui rend 1d6 + 2 PV au lieu de 1 ; Stabiliser en action bonus |
 | Coriace (`hardy`) | Avantage aux sauvegardes CON contre mutilation, Hémorragie et Infection |
-| Œil de lynx (`keen_eye`) | Pas de désavantage dans l'obscurité jusqu'à 4 cases |
+| Œil de lynx (`keen_eye`) | Pas de désavantage dans un affrontement dans l'obscurité ; voit à 4 cases dans le noir sur la carte |
 | Chanceux (`lucky`) | 2 relances de d20 par repos long |
 | Beau parleur (`silver_tongue`) | +1 CHA ; son « Souffle » en dialogue donne 1d6 au lieu de 1d4 (voir `COOP.md`) |
 | Lecteur des Anciens (`ancient_reader`) | Lit la langue des machines : textes de terminaux lisibles, +2 en Technologie et Histoire sur les vestiges |
@@ -219,10 +218,10 @@ Emplacements : main principale, main secondaire, armure, tête, dos, 2 talismans
 
 | Arme | Dégâts | Propriétés |
 |------|--------|-----------|
-| Dague | 1d4 perforant | simple, finesse, légère, lancer 4 cases |
+| Dague | 1d4 perforant | simple, finesse, légère, lancer |
 | Gourdin | 1d4 contondant | simple, légère |
-| Hachette | 1d6 tranchant | simple, légère, lancer 4 cases |
-| Lance | 1d6 perforant (1d8 à deux mains) | simple, lancer 4 cases, allonge 2 |
+| Hachette | 1d6 tranchant | simple, légère, lancer |
+| Lance | 1d6 perforant (1d8 à deux mains) | simple, lancer, allonge (atteint le rang arrière) |
 | Masse | 1d6 contondant | simple |
 | Épée courte | 1d6 perforant | finesse, légère |
 | Rapière | 1d8 perforant | finesse |
@@ -230,10 +229,10 @@ Emplacements : main principale, main secondaire, armure, tête, dos, 2 talismans
 | Hache de bataille | 1d12 tranchant | deux mains, lourde |
 | Maillet | 2d6 contondant | deux mains, lourde |
 | Scie d'os | 1d6 tranchant | simple ; +2 aux attaques visées sur un bras ou une jambe ; sert à amputer |
-| Arc court | 1d6 perforant | portée 12 cases, deux mains |
-| Arbalète légère | 1d8 perforant | portée 12 cases, rechargement (1 tir par tour) |
-| Arbalète de poing | 1d6 perforant | portée 6 cases, légère |
-| Pistolet à mèche | 1d10 perforant | portée 6 cases, rechargement (action), bruit : alerte la zone |
+| Arc court | 1d6 perforant | distance, deux mains |
+| Arbalète légère | 1d8 perforant | distance, rechargement (1 tir par tour) |
+| Arbalète de poing | 1d6 perforant | distance courte, légère |
+| Pistolet à mèche | 1d10 perforant | distance courte, rechargement (action), bruit : alerte la zone |
 
 | Armure | CA | Plafond DEX | Remarque |
 |--------|----|-------------|----------|
@@ -261,13 +260,13 @@ Kits de départ (en plus de l'objet d'historique) : chaque personnage reçoit 2 
 ## 10. Ancrage, Lien, Tempérament
 
 - **Ancrage** (`anchor`) : un objet personnel choisi à la création (lettre, médaillon, jouet d'enfant, mèche de cheveux, instrument, portrait, alliance, carnet). Au feu de camp, le contempler rend 5 Humanisme (1 fois par repos long). S'il est perdu, donné ou détruit : -10 Humanisme et plus de bonus.
-- **Lien** (`bond`) : un autre membre de l'équipe. À 2 cases ou moins de lui : +1 aux sauvegardes de Sagesse. S'il meurt : -25 Humanisme au lieu de -15.
+- **Lien** (`bond`) : un autre membre de l'équipe. Au même rang que lui en affrontement, ou à 2 cases de lui sur la carte : +1 aux sauvegardes de Sagesse. Le voir tomber à 0 PV coûte 4 Humanisme au lieu de 2.
 - **Tempérament** (`temperament`) : Protecteur, Cynique, Dévot, Curieux, Brutal, Craintif. Sert (a) aux répliques automatiques des compagnons en solo et (b) à gagner de l'Élan : agir selon son tempérament dans un choix marqué rend 1 point d'Élan (1 fois par repos long).
 - **Élan** (`resolve`, 0 à 3) : 1 point = relancer un d20 de compétence ou de sauvegarde. Se gagne par les actes humains (voir `HUMANISME.md`).
 
 ## 11. Apparence
 
-Le rendu étant en glyphes ASCII sur modèle 3D (références : reels 4 et 5), l'apparence se règle sur la silhouette, la couleur et les glyphes, pas sur les traits fins du visage.
+Le jeu est en 2D : chaque personnage est un sprite converti en glyphes colorés, assemblé par couches (corps, coiffe, dos, arme). L'apparence se règle sur la silhouette, la couleur et les glyphes, pas sur les traits fins du visage.
 
 | Réglage | Options | Identifiant |
 |---------|---------|-------------|
@@ -282,7 +281,7 @@ Le rendu étant en glyphes ASCII sur modèle 3D (références : reels 4 et 5), l
 | Voix | 4 timbres | `voice` |
 | Nom, pronom | texte libre (20 caractères), elle / il / iel | `name`, `pronoun` |
 
-L'état du personnage se lit sur son apparence : chaque implant remplace la zone du corps par des glyphes bleu froid (référence : contour bleu du reel 1) ; sous 50 d'Humanisme les glyphes du personnage se teintent de rouge et se mettent à trembler ; un membre perdu disparaît du modèle.
+L'état du personnage se lit sur son apparence : chaque implant remplace la zone du corps par des glyphes bleu froid (référence : contour bleu du reel 1) ; sous 50 d'Humanisme les glyphes du personnage se teintent de rouge et se mettent à trembler ; un membre perdu disparaît du sprite (carte et écran d'affrontement).
 
 ## 12. Équipe de 3 en solo
 
@@ -300,7 +299,7 @@ L'état du personnage se lit sur son apparence : chaque implant remplace la zone
   "abilities": {"str": 8, "dex": 14, "con": 14, "int": 12, "wis": 17, "cha": 10},
   "skills": ["medicine", "investigation", "insight", "survival", "perception"],
   "feats": ["field_medic"],
-  "hp": 10, "hp_max": 10, "ac": 13,
+  "hp": 10, "hp_max": 10, "ac": 13, "rank": "back",
   "humanism": 100, "humanism_max": 100, "satiety": 100, "resolve": 0,
   "body": {"head": "ok", "torso": "ok", "arm_l": "ok", "arm_r": "ok", "leg_l": "ok", "leg_r": "ok"},
   "implants": {},
