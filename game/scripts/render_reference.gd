@@ -58,7 +58,7 @@ func _ready() -> void:
 	world.add_child(player)
 	player.get_child(1).rotation.y = PI  # face the gate
 
-	var monster := Node3D.new()
+	var monster := CharacterBody3D.new()
 	monster.name = "Monster"
 	monster.set_script(MONSTER_SCRIPT)
 	monster.position = Vector3(1.0, 0.0, -9.0)

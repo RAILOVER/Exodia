@@ -1,4 +1,4 @@
-extends Node3D
+extends CharacterBody3D
 ## Reference monster: wakes up, stalks the player slowly, stops at arm's length.
 ## Tagged MONSTER (own glyph ramp), red emissive eyes and a blood-red light.
 
@@ -16,6 +16,14 @@ var _busy := false
 
 
 func _ready() -> void:
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.45
+	capsule.height = 2.0
+	shape.shape = capsule
+	shape.position.y = 1.0
+	add_child(shape)
+
 	_model = MODEL.instantiate()
 	add_child(_model)
 	_animation = _model.get_node("AnimationPlayer")
@@ -40,7 +48,7 @@ func _ready() -> void:
 	_animation.play("Skeletons_Inactive_Floor_Pose")
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if target == null or _busy:
 		return
 	var offset := target.global_position - global_position
@@ -54,7 +62,8 @@ func _process(delta: float) -> void:
 		return
 	rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), 4.0 * delta)
 	if distance > STOP_DISTANCE:
-		global_position += offset.normalized() * SPEED * delta
+		velocity = offset.normalized() * SPEED
+		move_and_slide()
 		_play("Walking_D_Skeletons")
 	else:
 		_busy = true
