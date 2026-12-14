@@ -310,7 +310,9 @@ func _prepared_brazier_carries_into_battle() -> void:
 		_expect(_send(session, "interact", 0, {"option": "braziers"}), "overturn the brazier on the map")
 		session._state.flags.oil_barrel = true
 		_events.clear()
-		session._combat.open("sentinel", terrain)
+		session._state.positions[0] = [10, 15] if terrain == "bridge" else [10, 11]
+		_expect(_send(session, "interact", 0, {"option": "bridge" if terrain == "bridge" else "sentinel"}),
+			"start the encounter through the host dispatcher")
 		var context: Dictionary = session.snapshot().context
 		var exploded: bool = _events.any(func(event: Dictionary) -> bool:
 			return event.type == "roll" and event.label == "oil_explosion")
