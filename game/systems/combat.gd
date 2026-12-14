@@ -45,17 +45,22 @@ func _front_alive() -> bool:
 		if hero.hp > 0 and hero.rank == "front": return true
 	return false
 
-func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: bool = false) -> Dictionary:
+func can_strike(actor: int, secondary: bool = false) -> bool:
 	var hero: Dictionary = _session._state.party[actor]
 	var weapon_id: String = hero.secondary if secondary else hero.weapon
-	if weapon_id.is_empty(): return {}
+	if weapon_id.is_empty() or (hero.injuries.get("right_arm") == "lost" and not secondary): return false
+	return not _session._data.characters.weapons[weapon_id].get("ranged", false) or _session._afford(actor, {"bolts": 1})
+
+func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: bool = false) -> Dictionary:
+	if not can_strike(actor, secondary): return {}
+	var hero: Dictionary = _session._state.party[actor]
+	var weapon_id: String = hero.secondary if secondary else hero.weapon
 	var weapon: Dictionary = _session._data.characters.weapons[weapon_id]
 	var ranged: bool = weapon.get("ranged", false)
+	if ranged: _session._pay(actor, {"bolts": 1})
 	var stat: int = Characters.modifier(hero.abilities.dex if ranged else hero.abilities.str)
 	if weapon.get("finesse", false): stat = maxi(stat, Characters.modifier(hero.abilities.dex))
 	var bonus: Dictionary = {"arme": stat, "maîtrise": 2, "visée": aim}
-	if hero.injuries.get("right_arm") == "lost" and not secondary:
-		return {}
 	var roll: Dictionary = _session._roll(actor, ac, bonus, label, edge)
 	if not roll.success: return {}
 	var damage: Dictionary = _session._dice.damage(weapon.die, 2 if roll.natural == 20 else 1, stat)
@@ -87,11 +92,10 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if target != "torso" and target not in foe.zones: return false
 			if target != "torso" and foe.zones[target] <= 0: return false
 			var secondary: bool = cmd.get("secondary", false) == true
+			if not can_strike(actor, secondary): return false
 			var weapon_id: String = hero.secondary if secondary else hero.weapon
-			if weapon_id.is_empty() or (hero.injuries.get("right_arm") == "lost" and not secondary): return false
 			var ranged: bool = _session._data.characters.weapons[weapon_id].get("ranged", false)
 			if not ranged and (hero.rank != "front" or foe.rank != "front"): return false
-			if ranged and not _session._pay(actor, {"bolts": 1}): return false
 			var aim: int = 0 if target == "torso" else int(def.zones[target].aim)
 			var key: String = str(actor)
 			var edge: int = int(c.help.has(key)) - int(hero.injuries.get("head") == "lost")

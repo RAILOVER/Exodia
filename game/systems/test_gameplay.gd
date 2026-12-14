@@ -26,6 +26,7 @@ func _run() -> void:
 	_implant_requires_explicit_choice()
 	_stun_cancels_telegraph()
 	_rear_rank_blocks_guillotine()
+	_vat_attacks_spend_ammunition()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -34,12 +35,12 @@ func _send(session: Session, type: String, actor: int = 0, fields: Dictionary = 
 	command.merge({"type": type, "actor": actor, "revision": session.snapshot().revision})
 	return session.dispatch(JSON.parse_string(JSON.stringify(command)))
 
-func _new(seed_value: int) -> Session:
+func _new(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 	var session := Session.new(true, seed_value)
 	session.event_emitted.connect(func(event: Dictionary) -> void: _events.append(event))
 	var catalog: Dictionary = session.catalog()
 	for slot in range(3):
-		var sheet: Dictionary = catalog.characters.presets[slot].duplicate(true)
+		var sheet: Dictionary = catalog.characters.presets[presets[slot]].duplicate(true)
 		sheet.bond = (slot + 1) % 3
 		if not _send(session, "create", slot, {"sheet": sheet}):
 			_expect(false, "start: preset %d" % slot)
@@ -276,3 +277,16 @@ func _rear_rank_blocks_guillotine() -> void:
 			return event.type == "telegraph" or (event.type == "roll" and event.label == "Guillotine"))
 		_expect(not attempted and context.announcement.is_empty(),
 			"from the rear the sentinel can neither announce nor execute Guillotine")
+
+func _vat_attacks_spend_ammunition() -> void:
+	for option: String in ["break_glass", "attack_cables"]:
+		var session: Session = _new(4, [0, 1, 3])
+		session._stories.open_vat(0, "inside")
+		var shooter: Dictionary = session._state.party[2]
+		shooter.items.bolts = 0
+		var before: Dictionary = session.snapshot()
+		_expect(not _send(session, "vat", 2, {"option": option}) and session.snapshot() == before,
+			option + " with no ammunition neither rolls nor uses a turn")
+		shooter.items.bolts = 1
+		_expect(_send(session, "vat", 2, {"option": option}) and shooter.items.bolts == 0,
+			option + " spends a bolt on the attack roll")
