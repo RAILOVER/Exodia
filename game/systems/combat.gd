@@ -273,7 +273,6 @@ func _enemy_turn() -> void:
 				return
 		for move: Dictionary in def.attacks:
 			if move.get("telegraph", false) or not _legal(move, foe): continue
-			if not move.get("ranged", false) and foe.rank != "front": continue
 			if c.round == 1 or not move.get("ranged", false) or attack.is_empty(): attack = move
 			if c.round == 1: break
 		if attack.get("ranged", false) and c.round == 1:
@@ -301,7 +300,9 @@ func _enemy_turn() -> void:
 			_session._emit("injury", {"actor": target.slot, "zone": zone, "severity": injury})
 
 func _legal(attack: Dictionary, foe: Dictionary) -> bool:
-	return int(foe.zones.get(attack.zone, 1)) > 0 and (not attack.get("sight", false) or int(foe.zones.get("head", 1)) > 0)
+	return (attack.get("ranged", false) or foe.rank == "front") \
+		and int(foe.zones.get(attack.zone, 1)) > 0 \
+		and (not attack.get("sight", false) or int(foe.zones.get("head", 1)) > 0)
 
 func _end(outcome: String) -> void:
 	var c: Dictionary = _session._state.context

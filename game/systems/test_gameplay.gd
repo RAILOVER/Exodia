@@ -25,6 +25,7 @@ func _run() -> void:
 	_combat()
 	_implant_requires_explicit_choice()
 	_stun_cancels_telegraph()
+	_rear_rank_blocks_guillotine()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -258,3 +259,20 @@ func _stun_cancels_telegraph() -> void:
 	_expect(_send(session, "combat", actor, {"option": "talk", "target": "password"}), "talk after a Guillotine warning")
 	_expect(session.snapshot().last_roll.success and context.announcement.is_empty(),
 		"a successful stun consumes the turn and cancels the pending Guillotine")
+
+func _rear_rank_blocks_guillotine() -> void:
+	for pending: bool in [false, true]:
+		var session: Session = _new(4)
+		session._combat.open("sentinel", "esplanade")
+		var context: Dictionary = session._state.context
+		context.round = 2
+		context.foe.rank = "back"
+		if pending:
+			context.announcement = {"id": "guillotine", "actor": 0}
+			context.last_cut = 2
+		_events.clear()
+		session._combat._enemy_turn()
+		var attempted: bool = _events.any(func(event: Dictionary) -> bool:
+			return event.type == "telegraph" or (event.type == "roll" and event.label == "Guillotine"))
+		_expect(not attempted and context.announcement.is_empty(),
+			"from the rear the sentinel can neither announce nor execute Guillotine")
