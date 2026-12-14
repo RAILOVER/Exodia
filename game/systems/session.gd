@@ -244,6 +244,14 @@ func _move(delta: Array) -> bool:
 			_combat.open("sentinel", "bridge" if int(tile[1]) >= 16 else "esplanade")
 	return true
 
+static func has_two_standing_heroes(party: Array) -> bool:
+	var standing: int = 0
+	for hero: Dictionary in party:
+		if hero.hp > 0:
+			standing += 1
+			if standing == 2: return true
+	return false
+
 func _interact(id: String, actor: int, command: Dictionary) -> bool:
 	var hero: Dictionary = _state.party[actor]
 	var method: Variant = command.get("method")
@@ -281,6 +289,7 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if _state.flags.has("sentinel_done"): return false
 			var tile: Array = _state.positions[_state.leader]
 			if method == "stealth":
+				if not has_two_standing_heroes(_state.party): return false
 				var successes: int = 0
 				for member: Dictionary in _state.party:
 					if member.hp <= 0: continue

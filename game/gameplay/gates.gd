@@ -297,6 +297,7 @@ func _render_map() -> void:
 	var directions := {"north": "Nord", "south": "Sud", "west": "Ouest", "east": "Est"}
 	for direction: String in Session.DELTAS:
 		_action(directions[direction], "move", leader, {"option": direction})
+	var has_help: bool = Session.has_two_standing_heroes(_state.party)
 	for id: String in nearby:
 		if id != "table": _action(nearby[id], "interact", leader, {"option": id})
 		match id:
@@ -308,7 +309,8 @@ func _render_map() -> void:
 				_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"})
 				for hero: Dictionary in _state.party: _action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"})
 			"bridge":
-				_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
+				if has_help:
+					_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
 			"table":
 				_heading(nearby[id])
 				if _state.flags.has("implant_used"): continue

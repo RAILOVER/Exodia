@@ -26,6 +26,7 @@ func _run() -> void:
 	_combat()
 	_carried_ally_after_fleeing()
 	_long_rest_heals_a_carried_ally()
+	_group_stealth_requires_two_standing_heroes()
 	_implant_requires_explicit_choice()
 	_stun_cancels_telegraph()
 	_rear_rank_blocks_guillotine()
@@ -330,6 +331,26 @@ func _long_rest_heals_a_carried_ally() -> void:
 			and session._checkpoint.party[0].hp == expected_hp,
 			"carried ally gets and saves the normal long-rest healing (fed=%s, HP=%d, expected=%d, rations=%d)"
 			% [fed, hero.hp, expected_hp, hero.items.ration])
+
+func _group_stealth_requires_two_standing_heroes() -> void:
+	var session: Session = _flee_with_downed_leader()
+	session._state.party[2].hp = 0
+	session._state.party[2].carried = true
+	session._state.positions[1] = [10, 16]
+	var before: Dictionary = session.snapshot()
+	var fields := {"option": "bridge", "method": "stealth"}
+	var accepted: bool = _send(session, "interact", 1, fields)
+	var state: Dictionary = session.snapshot()
+	_expect(not accepted and state == before, "lone bridge stealth is refused before rolling (accepted=%s, mode=%s)"
+		% [accepted, state.mode])
+	if not accepted:
+		session._state.party[2].hp = 1
+		session._state.party[2].carried = false
+		_events.clear()
+		_expect(_send(session, "interact", 1, fields)
+			and _events.filter(func(event: Dictionary) -> bool:
+				return event.type == "roll" and event.label == "group_stealth").size() == 2,
+			"two standing heroes can still attempt group stealth")
 
 func _implant_requires_explicit_choice() -> void:
 	var session: Session = _new(4)
