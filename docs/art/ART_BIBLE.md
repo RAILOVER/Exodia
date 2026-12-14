@@ -24,7 +24,7 @@ Règles fixes :
 
 | Élément | Valeur | Où |
 |---|---|---|
-| Lignes de cellules | 68 par défaut (réglable de 40 à 240 par pas de 6, Page préc. / Page suiv.) | `AsciiView.rows` |
+| Lignes de cellules | 68 par défaut (réglable par pas de 6, Page préc. / Page suiv.), bornées pour garder des cellules d'au moins 10 px et au moins 100 colonnes ; fenêtre minimale 1024 × 576 | `AsciiView.rows`, `MIN_CELL_PX`, `MIN_COLS` |
 | Colonnes en 16:9 | 121 (cible des reels 4-5 : 100 à 140) | calculé |
 | Cellule en 1080p | 15,9 × 15,9 px | calculé |
 | Cellule en 720p | 10,6 × 10,6 px | calculé |
