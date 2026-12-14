@@ -204,6 +204,8 @@ func _creation_preview() -> void:
 		_data.characters.classes[_draft.class_id].name, spent, str(_draft.abilities), _draft.bonus_two, _draft.bonus_one, ", ".join(_draft.skills)]
 
 func _render_creation() -> void:
+	if FileAccess.file_exists(Session.SAVE_PATH):
+		_action("Charger le dernier feu", "load", 0)
 	if _slot >= 3:
 		_title.text = "Les Portes — Choisir le meneur"
 		_view.text = _party_text()

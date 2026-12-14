@@ -7,6 +7,8 @@ const Dice = preload("res://systems/dice.gd")
 const Characters = preload("res://systems/characters.gd")
 const Combat = preload("res://systems/combat.gd")
 const Stories = preload("res://systems/stories.gd")
+const SAVE_VERSION := 1
+const SAVE_PATH := "user://camp-save.json"
 const DELTAS := {"north": [0, -1], "south": [0, 1], "west": [-1, 0], "east": [1, 0]}
 
 var _authority: bool
@@ -14,6 +16,7 @@ var _dice: Dice
 var _state: Dictionary
 var _data: Dictionary = {}
 var _checkpoint: Dictionary
+var _save_path: String = SAVE_PATH
 var _events: Array[Dictionary] = []
 var _dispatching := false
 var _combat: Combat
@@ -76,6 +79,8 @@ func dispatch(command: Dictionary, permitted_slot: int = -1) -> bool:
 		return false
 	if permitted_slot != -1 and permitted_slot != int(actor):
 		return false
+	if kind == "load" and permitted_slot != -1:
+		return false
 	_dispatching = true
 	_events.clear()
 	var accepted: bool = _execute(command, int(actor))
@@ -92,6 +97,8 @@ func _execute(command: Dictionary, actor: int) -> bool:
 		return false
 	match _state.mode:
 		"creation":
+			if command.type == "load" and actor == 0:
+				return _load_checkpoint()
 			if command.type == "create" and command.get("sheet") is Dictionary:
 				var sheet: Dictionary = Characters.build(command.sheet, actor, _data.characters)
 				if not sheet.is_empty():
@@ -282,6 +289,8 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 				return true
 			_checkpoint = snapshot()
 			_emit("checkpoint", {"text": "Feu de camp sauvegardé. Mangez, allumez une torche ou contemplez un Ancrage."})
+			if not _save_path.is_empty() and not _write_checkpoint():
+				_emit("save_failed", {"text": "Écriture impossible. Le feu reste un point de reprise pour cette session."})
 		"refugee":
 			if _state.flags.has("refugee_done"): return false
 			_stories.open_dialogue("refugee")
@@ -553,3 +562,51 @@ func _carry_fleeing_party(actor: int) -> void:
 func _to_map() -> void:
 	_state.mode = "map"
 	_state.context = {}
+
+func _write_checkpoint() -> bool:
+	var temporary: String = _save_path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null: return false
+	file.store_string(JSON.stringify({"version": SAVE_VERSION, "checkpoint": _checkpoint}))
+	var written: bool = file.get_error() == OK
+	file.close()
+	return written and DirAccess.rename_absolute(temporary, _save_path) == OK
+
+func _load_checkpoint() -> bool:
+	if _save_path.is_empty() or not FileAccess.file_exists(_save_path): return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
+	if not parsed is Dictionary or parsed.get("version") != SAVE_VERSION: return false
+	var saved: Variant = parsed.get("checkpoint")
+	if not saved is Dictionary or saved.get("mode") != "map" or not _data.gates.has(saved.get("map")) \
+			or not Characters.is_integer(saved.get("leader")) or saved.leader < 0 or saved.leader >= 3 \
+			or not saved.get("party") is Array or saved.party.size() != 3 \
+			or not saved.get("positions") is Array or saved.positions.size() != 3 \
+			or not saved.get("flags") is Dictionary or not Characters.is_integer(saved.get("steps")):
+		return false
+	var tiles: Array = _data.gates[saved.map].tiles
+	for slot in range(3):
+		var tile: Variant = saved.positions[slot]
+		var hero: Variant = saved.party[slot]
+		if not tile is Array or tile.size() != 2 or not Characters.is_integer(tile[0]) or not Characters.is_integer(tile[1]): return false
+		if tile[1] < 0 or tile[1] >= tiles.size() or tile[0] < 0 or tile[0] >= tiles[int(tile[1])].length(): return false
+		if not hero is Dictionary or hero.get("slot") != slot or not Characters.is_integer(hero.get("hp")) \
+				or not _data.characters.classes.has(hero.get("class_id")) or not hero.get("items") is Dictionary \
+				or not hero.get("abilities") is Dictionary or not hero.get("appearance") is Dictionary:
+			return false
+	saved = _restore_integers(saved)
+	saved.merge({"revision": _state.revision, "context": {}, "last_roll": {}, "last_event": {}}, true)
+	_checkpoint = saved.duplicate(true)
+	_state = saved
+	_emit("restored", {"map": _state.map, "positions": _state.positions})
+	return true
+
+func _restore_integers(value: Variant) -> Variant:
+	if value is Dictionary:
+		for key: Variant in value:
+			value[key] = _restore_integers(value[key])
+	elif value is Array:
+		for index in value.size():
+			value[index] = _restore_integers(value[index])
+	elif value is float and Characters.is_integer(value):
+		return int(value)
+	return value

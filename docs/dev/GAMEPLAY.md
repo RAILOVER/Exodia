@@ -13,7 +13,7 @@ godot --headless --path game --script res://systems/test_gameplay.gd
 
 Sans scène explicite, `godot --path game` lance le salon réseau de la branche principale (après import du projet). Les données JSON doivent être incluses dans le filtre d'export Godot (`data/*.json`).
 
-En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. Flèches ou boutons pour marcher ; les deux autres prennent les anciennes tuiles de la cordée. Interagir près d'un glyphe avec les boutons à droite. On peut suivre la chaussée jusqu'au camp et au réfugié, explorer le sentier est, ou traverser le pont. Une fois au corps de garde, la table n'oblige personne à se greffer ; après la cuve, ouvrir le bilan. Le feu sauvegarde l'avancée de la **session** ; le prototype n'écrit pas de fichier de sauvegarde.
+En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur, ou choisir « Charger le dernier feu » au menu. Flèches ou boutons pour marcher ; les deux autres prennent les anciennes tuiles de la cordée. Interagir près d'un glyphe avec les boutons à droite. On peut suivre la chaussée jusqu'au camp et au réfugié, explorer le sentier est, ou traverser le pont. Une fois au corps de garde, la table n'oblige personne à se greffer ; après la cuve, ouvrir le bilan.
 
 ## Architecture
 
@@ -40,6 +40,8 @@ En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. F
 - Après une fuite réussie, un envoyé à 0 PV est stabilisé et reste dans la cordée (`party[slot].carried`), sans action ni déplacement autonome et sans jet contre la mort sur la carte. Si le meneur est à terre, l'envoyé qui a réussi la fuite prend la tête. Au feu de camp ou après une victoire, l'envoyé à terre se relève à 1 PV. De nouveaux dégâts interrompent la stabilisation et comptent comme un échec (deux sur un critique) ; à l'ouverture d'un combat le portage cesse et les jets reprennent au premier tour de l'envoyé.
 
 ## Ajouter du contenu
+
+Le feu (interaction simple ou repos long) écrit `user://camp-save.json`, un objet JSON `{"version":1,"checkpoint":{…}}` remplacé après écriture du fichier temporaire. Seule la session d’autorité écrit, y compris lorsqu’un pair déclenche le feu. `load` (acteur 0, révision courante) est une commande locale du menu de création, refusée aux sièges réseau. Un fichier illisible ou de version inconnue laisse la session inchangée. Les dés et la révision réseau ne sont pas repris du disque. Le lobby réseau conserve sa propre interface.
 
 Les cinq fichiers `data/*.json` sont des objets à clés stables en anglais. Les libellés sont en français. Le chargement attend des données locales de confiance ; il n'y a pas de langage de scripts dans le JSON.
 

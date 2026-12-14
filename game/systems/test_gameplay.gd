@@ -21,6 +21,7 @@ func _expect(ok: bool, label: String) -> void:
 func _run() -> void:
 	_dice()
 	_creation()
+	_disk_checkpoint()
 	_dialogue_vat()
 	_special()
 	_combat()
@@ -45,6 +46,7 @@ func _send(session: Session, type: String, actor: int = 0, fields: Dictionary = 
 
 func _new(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 	var session := Session.new(true, seed_value)
+	session._save_path = ""
 	session.event_emitted.connect(func(event: Dictionary) -> void: _events.append(event))
 	var catalog: Dictionary = session.catalog()
 	for slot in range(3):
@@ -55,6 +57,39 @@ func _new(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 	if not _send(session, "start"):
 		_expect(false, "start: assembled party")
 	return session
+
+func _disk_checkpoint() -> void:
+	var path := "user://test-camp-%d.json" % OS.get_process_id()
+	var host: Session = _new(4)
+	host._save_path = path
+	host._state.positions[0] = [3, 33]
+	host._state.flags.test_checkpoint = true
+	var replica := Session.new(false)
+	replica._save_path = path
+	_expect(replica.apply_snapshot(host.snapshot())
+		and not _send(replica, "interact", 0, {"option": "camp"})
+		and not FileAccess.file_exists(path), "a replica cannot write a camp save")
+	var gateway := Gateway.new(host)
+	_expect(gateway.apply_command(0, {"type": "interact", "option": "camp", "revision": host.snapshot().revision}).accepted
+		and FileAccess.file_exists(path), "an authenticated camp action writes only on its host")
+	var payload: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_expect(payload.version == 1 and payload.checkpoint.flags.test_checkpoint, "camp save is versioned JSON")
+	var fresh := Session.new(true, 4)
+	fresh._save_path = path
+	_expect(not Gateway.new(fresh).apply_command(0, {"type": "load", "revision": 0}).accepted,
+		"a remote seat cannot load the host's local file")
+	_expect(_send(fresh, "load") and fresh.snapshot().positions[0] == [3, 33]
+		and fresh.snapshot().party == host.snapshot().party and fresh.snapshot().revision == 1,
+		"the menu loads the camp into a fresh authority and uses its revision")
+	payload.version += 1
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(payload))
+	file.close()
+	var unknown := Session.new(true)
+	unknown._save_path = path
+	_expect(not _send(unknown, "load") and unknown.snapshot().mode == "creation",
+		"unknown versions leave the menu session untouched")
+	DirAccess.remove_absolute(path)
 
 func _walk(session: Session, direction: String, count: int) -> void:
 	for step in range(count):
