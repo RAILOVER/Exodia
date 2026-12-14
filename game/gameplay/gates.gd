@@ -74,7 +74,13 @@ func _on_lobby_updated(_players: Array[Dictionary]) -> void:
 func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 	var command: Dictionary = fields.duplicate(true)
 	command.merge({"type": kind, "actor": actor, "revision": _state.revision}, true)
-	var accepted: bool = _session.dispatch(command) if _coop == null else _coop.submit_gameplay(command) == OK
+	var accepted: bool
+	if _coop == null:
+		accepted = _session.dispatch(command)
+	elif kind == "load" and _is_offline():
+		accepted = _coop._dispatch_trusted(command)
+	else:
+		accepted = _coop.submit_gameplay(command) == OK
 	if not accepted:
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 
@@ -235,8 +241,14 @@ func _creation_preview() -> void:
 		_draft.name, _data.characters.lineages[_draft.lineage].name, _data.characters.backgrounds[_draft.background].name,
 		_data.characters.classes[_draft.class_id].name, spent, str(_draft.abilities), _draft.bonus_two, _draft.bonus_one, ", ".join(_draft.skills)]
 
+func _is_offline() -> bool:
+	return _coop == null or (_coop.is_game_host() and _coop.transport.mode == NetTransport.MODE_SOLO)
+
+func _has_camp_save() -> bool:
+	return FileAccess.file_exists(Session.SAVE_PATH)
+
 func _render_creation() -> void:
-	if _coop == null and FileAccess.file_exists(Session.SAVE_PATH):
+	if _is_offline() and _has_camp_save():
 		_action("Charger le dernier feu", "load", 0)
 	if _coop != null and not _prepare_coop_sheet():
 		var complete: bool = _state.party.all(func(hero: Dictionary) -> bool: return not hero.is_empty())

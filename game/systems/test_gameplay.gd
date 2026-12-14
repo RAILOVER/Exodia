@@ -9,6 +9,12 @@ var _failures := 0
 var _checks := 0
 var _events: Array[Dictionary] = []
 
+class SaveMenu extends "res://gameplay/gates.gd":
+	var test_save_path: String
+
+	func _has_camp_save() -> bool:
+		return FileAccess.file_exists(test_save_path)
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -23,6 +29,7 @@ func _run() -> void:
 	_creation()
 	_character_catalog()
 	_disk_checkpoint()
+	_offline_lobby_load()
 	_dialogue_vat()
 	_special()
 	_combat()
@@ -96,6 +103,36 @@ func _disk_checkpoint() -> void:
 	unknown._save_path = path
 	_expect(not _send(unknown, "load") and unknown.snapshot().mode == "creation",
 		"unknown versions leave the menu session untouched")
+	DirAccess.remove_absolute(path)
+
+func _offline_lobby_load() -> void:
+	var coop := CoopSession.new()
+	root.add_child(coop)
+	_expect(coop.create_lobby(NetTransport.MODE_SOLO, "Test", {"seed": 4}) == OK
+		and coop.set_ready(true) == OK and coop.start_game() == OK, "start the offline lobby")
+	var path := "user://test-offline-camp-%d.json" % OS.get_process_id()
+	var checkpoint: Session = _new(4)
+	checkpoint._save_path = path
+	checkpoint._state.positions[0] = [3, 33]
+	_expect(_send(checkpoint, "interact", 0, {"option": "camp"}) and FileAccess.file_exists(path),
+		"write the offline camp fixture")
+	coop._gameplay._save_path = path
+	var menu := SaveMenu.new()
+	menu.test_save_path = path
+	menu.bind_coop(coop)
+	root.add_child(menu)
+	var load_button: Button
+	for child: Node in menu._actions.get_children():
+		if child is Button and child.text == "Charger le dernier feu":
+			load_button = child
+			break
+	_expect(load_button != null, "the offline lobby's creation menu offers to load its camp save")
+	if load_button != null:
+		load_button.pressed.emit()
+		_expect(coop.state.mode == "map" and coop.state.positions[0] == [3, 33]
+			and menu._state.revision == coop.state.revision, "pressing Load restores the offline lobby's authoritative state")
+	menu.free()
+	coop.free()
 	DirAccess.remove_absolute(path)
 
 func _walk(session: Session, direction: String, count: int) -> void:
