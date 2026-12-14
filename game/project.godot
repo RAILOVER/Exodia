@@ -1,11 +1,25 @@
+; Engine configuration file.
 config_version=5
 
 [application]
 
 config/name="Exodia"
+config/description="RPG d'horreur co-op en vue de dessus, rendu ASCII (nom provisoire)"
 run/main_scene="res://ui/lobby/lobby_screen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+run/max_fps=0
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="disabled"
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+textures/canvas_textures/default_texture_filter=1
