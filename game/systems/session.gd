@@ -311,6 +311,7 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 			if not _party_has("postern_key") and not _check(actor, "sleight", 12, id).success: return true
 			_enter_guardroom()
 		"winch":
+			if method == "assist" and not has_two_standing_heroes(_state.party): return false
 			var skill: String = "athletics" if method in ["athletics", "assist"] else "technology"
 			if _check(actor, skill, 15 if skill == "athletics" else 12, id, 1 if method == "assist" else 0).success:
 				_state.flags.gate_open = true

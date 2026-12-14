@@ -27,6 +27,7 @@ func _run() -> void:
 	_carried_ally_after_fleeing()
 	_long_rest_heals_a_carried_ally()
 	_group_stealth_requires_two_standing_heroes()
+	_winch_assist_requires_a_standing_ally()
 	_implant_requires_explicit_choice()
 	_stun_cancels_telegraph()
 	_rear_rank_blocks_guillotine()
@@ -351,6 +352,25 @@ func _group_stealth_requires_two_standing_heroes() -> void:
 			and _events.filter(func(event: Dictionary) -> bool:
 				return event.type == "roll" and event.label == "group_stealth").size() == 2,
 			"two standing heroes can still attempt group stealth")
+
+func _winch_assist_requires_a_standing_ally() -> void:
+	var session: Session = _flee_with_downed_leader()
+	session._state.party[2].hp = 0
+	session._state.party[2].carried = true
+	session._state.positions[1] = [19, 2]
+	var before: Dictionary = session.snapshot()
+	var fields := {"option": "winch", "method": "assist"}
+	var accepted: bool = _send(session, "interact", 1, fields)
+	var state: Dictionary = session.snapshot()
+	_expect(not accepted and state == before, "lone winch assist is refused before rolling (accepted=%s, roll=%s, edge=%s)"
+		% [accepted, state.last_roll.get("label"), state.last_roll.get("edge")])
+	if not accepted:
+		_expect(_send(session, "interact", 1, {"option": "winch"})
+			and session.snapshot().last_roll.edge == 0, "the winch still supports the unassisted technology check")
+		session._state.party[2].hp = 1
+		session._state.party[2].carried = false
+		_expect(_send(session, "interact", 1, fields)
+			and session.snapshot().last_roll.edge == 1, "a standing helper still grants advantage at the winch")
 
 func _implant_requires_explicit_choice() -> void:
 	var session: Session = _new(4)

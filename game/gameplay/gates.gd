@@ -302,7 +302,8 @@ func _render_map() -> void:
 		if id != "table": _action(nearby[id], "interact", leader, {"option": id})
 		match id:
 			"winch":
-				_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
+				if has_help:
+					_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
 			"vat":
 				_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"})
 			"camp":
