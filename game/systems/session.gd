@@ -259,8 +259,7 @@ func _interact(id: String, actor: int, command: Dictionary) -> bool:
 					member.death_successes = 0
 				if method == "rest":
 					var fed: bool = _pay(member.slot, {"ration": 1})
-					if not downed:
-						member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
+					member.hp = member.hp_max if fed else maxi(int(member.hp), ceili(int(member.hp_max) / 2.0))
 					if fed:
 						member.satiety = mini(100, int(member.satiety) + 40)
 						_humanism(member.slot, 10)

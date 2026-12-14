@@ -25,6 +25,7 @@ func _run() -> void:
 	_special()
 	_combat()
 	_carried_ally_after_fleeing()
+	_long_rest_heals_a_carried_ally()
 	_implant_requires_explicit_choice()
 	_stun_cancels_telegraph()
 	_rear_rank_blocks_guillotine()
@@ -315,6 +316,20 @@ func _carried_ally_after_fleeing() -> void:
 	_expect(_send(session, "vat", 1, {"option": "stay"})
 		and _send(session, "vat", 2, {"option": "wait"})
 		and session.snapshot().context.round == 2, "the vat proceeds without a turn from the carried ally")
+
+func _long_rest_heals_a_carried_ally() -> void:
+	for fed: bool in [true, false]:
+		var session: Session = _flee_with_downed_leader()
+		session._state.positions[1] = [3, 33]
+		var hero: Dictionary = session._state.party[0]
+		hero.items.ration = int(fed)
+		_expect(_send(session, "interact", 1, {"option": "camp", "method": "rest"}),
+			"long rest works as the first action at the campfire")
+		var expected_hp: int = hero.hp_max if fed else ceili(int(hero.hp_max) / 2.0)
+		_expect(hero.hp == expected_hp and not hero.carried and hero.items.ration == 0
+			and session._checkpoint.party[0].hp == expected_hp,
+			"carried ally gets and saves the normal long-rest healing (fed=%s, HP=%d, expected=%d, rations=%d)"
+			% [fed, hero.hp, expected_hp, hero.items.ration])
 
 func _implant_requires_explicit_choice() -> void:
 	var session: Session = _new(4)
