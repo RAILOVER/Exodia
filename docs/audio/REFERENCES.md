@@ -74,7 +74,7 @@ Consultation seule. Aucun fichier, son, nom de piste ou nom propre du jeu n'est 
 | Pixabay | [pixabay.com/sound-effects](https://pixabay.com/sound-effects/) | Licence Pixabay (gratuite, pas CC0) | Pas utilisé pour l'instant, possible plus tard |
 | Sonniss GDC bundles | [sonniss.com/gameaudiogdc](https://sonniss.com/gameaudiogdc) | Libre de droits, gratuit, pas CC0 | Possible plus tard si on accepte sa licence |
 
-Le détail fichier par fichier (source, auteur, licence) est dans [audio/CREDITS.md](../../audio/CREDITS.md).
+Le détail fichier par fichier (source, auteur, licence) est dans [game/audio/CREDITS.md](../../game/audio/CREDITS.md).
 
 ## 5. Documentation technique
 

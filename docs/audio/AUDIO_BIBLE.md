@@ -40,14 +40,29 @@ Mesures et écoute détaillées dans [REFERENCES.md](REFERENCES.md), section 2.
 
 ## 4. Organisation dans Godot
 
+La banque est dans le projet, sous `game/audio/` (chargée en `res://audio/...`). Le montage de démonstration est dans `game/audio/demo/`, qui n'est pas importé par Godot.
+
 | Bus | Contenu | Remarque |
 |---|---|---|
-| `Master` | Tout | Limiteur en fin de chaîne |
-| `Music` | `audio/music/` | Baisse automatique (ducking) quand une voix ou un événement important joue |
-| `Ambience` | `audio/ambience/`, boucles des cuves | Une réverbération par zone (château = longue, bas-fonds = courte et humide) |
-| `SFX` | `audio/sfx/` sauf interface | Sons de la carte en `AudioStreamPlayer2D` (positionnés), sons de combat en non positionné |
-| `UI` | `audio/sfx/ui/`, `audio/sfx/dialogue/` | Jamais affecté par les effets d'Humanisme, pour rester lisible |
-| `Humanism` (envoi) | Effets de folie (section 12) | Appliqués seulement sur la machine du joueur concerné |
+| `Master` | Tout | Limiteur en fin de chaîne (à ajouter) |
+| `Music` | `game/audio/music/` | Fondu enchaîné de 2 s entre deux musiques |
+| `Ambience` | `game/audio/ambience/` et détails ponctuels | Fondu enchaîné de 2 s ; une réverbération par zone reste à régler |
+| `SFX` | `game/audio/sfx/`, interface comprise | Non positionné pour l'instant ; les sons de carte passeront en `AudioStreamPlayer2D` |
+| `Voice` | Bips de dialogue, rires, cris, murmures | Prévu pour les voix enregistrées (Q-A1) |
+| `Humanism` (envoi, plus tard) | Effets de folie (section 12) | Appliqués seulement sur la machine du joueur concerné |
+
+### Branchement dans le jeu
+
+- `game/audio/audio_director.gd` est un autoload (`AudioDirector`). Il écoute `event_emitted` et `state_changed` de la session (contrat dans [docs/dev/GAMEPLAY.md](../dev/GAMEPLAY.md)). L'hôte ou le solo appelle `AudioDirector.bind_session(session)`. Un joueur en réseau appelle `on_event()` et `on_state()` avec les vues de la passerelle.
+- `game/audio/sound_map.json` est la seule table à modifier pour changer un son. Elle contient :
+  - `cues` : les sons, avec leurs variations au hasard (fichier, hauteur, volume) ;
+  - `events` : le son de chaque événement, avec des cas selon un champ (par exemple `phase` pour la cuve) ;
+  - `music`, `ambience`, `ambience_details` : la musique et l'ambiance selon le mode et la zone ;
+  - `footsteps`, `map_transitions`, `enter`, `tracks` : les pas, les portes, l'entrée dans une rencontre et la montée des jauges ;
+  - `sequences` : les scènes réglées à la seconde (les 6 phases de la Belle égarée, l'horreur de la cuve, la défaite).
+- Une séquence bloquante retient les sons suivants jusqu'à sa fin : la cloche de la défaite sonne après le rire, pas pendant la décapitation.
+- Les volumes de Musique, Ambiance, Effets et Voix se règlent avec `AudioDirector.set_bus_volume()` et sont gardés dans `user://audio_settings.cfg`.
+- Test sans écran : `godot --headless --path game --script res://audio/test_audio.gd`. Il vérifie que chaque événement émis par la tranche « Les Portes » a un son et que chaque fichier référencé existe.
 
 Co-op à trois : chaque joueur entend la carte depuis **son** héros. Les effets d'Humanisme sont locaux (un joueur fou entend des choses que les deux autres n'entendent pas). Les sons de combat et les événements importants sont les mêmes pour tous.
 
@@ -273,13 +288,13 @@ Bilan : la banque couvre presque tout. Manquent surtout **les voix** (annonces, 
 | Musique | Stéréo, -16 LUFS intégrés, crête max -1,5 dBTP |
 | Ambiances | Stéréo, -23 LUFS intégrés, crête max -2 dBTP |
 | Bruitages | Mono si court ou mono à la source, silence de début retiré, crête normalisée à -1 dBFS. Le volume relatif se règle dans Godot |
-| Boucles | Dans Godot, activer `loop` sur l'import des fichiers `music/` et `ambience/` (et `sfx/tanks/*_loop.ogg`). Les points de boucle sont à vérifier à l'oreille ; certaines pistes ont une fin non bouclable (à corriger par fondu en jeu ou par recoupe) |
+| Boucles | `loop` est activé à l'import des fichiers `music/` et `ambience/` (à faire aussi pour `sfx/tanks/*_loop.ogg` s'ils deviennent des boucles). Les points de boucle sont à vérifier à l'oreille ; certaines pistes ont une fin non bouclable (à corriger par fondu en jeu ou par recoupe) |
 | Noms | Anglais, minuscules, `catégorie/objet_variante_00.ogg` |
-| Dossiers | `audio/music`, `audio/ambience`, `audio/sfx/{doors,footsteps,combat,ui,dialogue,tanks,demon,special,defeat}`, `audio/demo` |
-| Licences | CC0 uniquement pour l'instant. Toute nouvelle source doit être ajoutée à `audio/CREDITS.md` |
+| Dossiers | `game/audio/music`, `game/audio/ambience`, `game/audio/sfx/{doors,footsteps,combat,ui,dialogue,tanks,demon,special,defeat}`, `game/audio/demo` |
+| Licences | CC0 uniquement pour l'instant. Toute nouvelle source doit être ajoutée à `game/audio/CREDITS.md` |
 | Interdit | Aucun son tiré de Fear & Hunger, rien de payant |
 
-Démo : `audio/demo/vertical_slice_demo.ogg`, montage d'environ 1 min 20 fait uniquement avec la banque (portes du château, cuves, combat, rencontre de séduction et décapitation, défaite du groupe).
+Démo : `game/audio/demo/vertical_slice_demo.ogg`, montage d'environ 1 min 20 fait uniquement avec la banque (portes du château, cuves, combat, rencontre de séduction et décapitation, défaite du groupe).
 
 ## 17. Questions ouvertes (décisions du créateur)
 
