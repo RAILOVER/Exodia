@@ -7,6 +7,7 @@ var relay_url: String = ""
 var _peer: ENetMultiplayerPeer
 var _peers: Array[int] = []
 var _peer_events: Array[Vector2i] = []
+var _disconnecting: Dictionary = {}
 var _deadline: int = 0
 var _port: int = NetProtocol.DEFAULT_PORT
 var _public_host: String = ""
@@ -87,6 +88,7 @@ func leave_lobby() -> void:
 		peer.close()
 	_peers.clear()
 	_peer_events.clear()
+	_disconnecting.clear()
 	_deadline = 0
 	relay_url = ""
 	_public_host = ""
@@ -131,7 +133,7 @@ func poll() -> void:
 
 
 func send_to_peer(peer_id: int, message: Dictionary) -> Error:
-	if _peer == null or not _peers.has(peer_id):
+	if _peer == null or not _peers.has(peer_id) or _disconnecting.has(peer_id):
 		return ERR_UNAVAILABLE
 	var packet: PackedByteArray = var_to_bytes(message)
 	if packet.size() > NetProtocol.MAX_PACKET_BYTES:
@@ -170,6 +172,8 @@ func _wire_peer() -> void:
 
 
 func _queue_peer_event(peer_id: int, connected: int) -> void:
+	if connected == 0:
+		_disconnecting[peer_id] = true
 	_peer_events.append(Vector2i(peer_id, connected))
 
 
@@ -180,6 +184,7 @@ func _on_peer_connected(peer_id: int) -> void:
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
+	_disconnecting.erase(peer_id)
 	if _peer != null and _peers.has(peer_id):
 		_peers.erase(peer_id)
 		peer_disconnected.emit(peer_id)

@@ -35,6 +35,7 @@ func _run() -> void:
 	_vat_shards_preserve_one_hp()
 	_prepared_brazier_carries_into_battle()
 	_network_gateway()
+	_host_leader_transfer()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -465,6 +466,26 @@ func _prepared_brazier_carries_into_battle() -> void:
 			return event.type == "roll" and event.label == "oil_explosion")
 		_expect(context.fire == (terrain == "esplanade") and exploded == (terrain == "esplanade"),
 			"the prepared brazier lights the esplanade and ignites prepared oil, but does not reach the bridge")
+
+func _host_leader_transfer() -> void:
+	var unstarted := Session.new()
+	_expect(not _send(unstarted, "transfer_leader", 1), "cannot transfer leadership before the party exists")
+	var session: Session = _new(4)
+	_expect(not Gateway.new(session).apply_command(1, {
+		"type": "transfer_leader", "actor": 1, "revision": session.snapshot().revision,
+	}).accepted, "only the local authority can transfer leadership")
+	_expect(_send(session, "transfer_leader", 1) and session.snapshot().leader == 1,
+		"host can transfer leadership to a connected successor")
+	_expect(_send(session, "move", 1, {"option": "north"}), "new leader moves the party")
+	session._state.party[0].hp = 0
+	session._state.party[0].carried = true
+	var before: Dictionary = session.snapshot()
+	_expect(not _send(session, "transfer_leader", 0) and session.snapshot() == before,
+		"a carried hero at zero HP cannot become leader")
+	session._defeat(2, "combat")
+	before = session.snapshot()
+	_expect(not _send(session, "transfer_leader", 0) and session.snapshot() == before,
+		"a zero-HP survivor cannot become leader even during defeat")
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)

@@ -4,7 +4,8 @@ const Session = preload("res://systems/session.gd")
 const Characters = preload("res://systems/characters.gd")
 const SIGILS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%&*"
 
-var _session := Session.new()
+var _session: Session
+var _coop: CoopSession
 var _data: Dictionary
 var _state: Dictionary
 var _slot := 0
@@ -17,11 +18,23 @@ var _log: Label
 var _lines: Array[String] = []
 var _combat_card := false
 var _trap_playing := false
+var _trap_revision := -1
+
+func bind_coop(coop: CoopSession) -> void:
+	_coop = coop
+	_slot = -1
 
 func _ready() -> void:
-	_data = _session.catalog()
-	_session.state_changed.connect(_render)
-	_session.event_emitted.connect(_event)
+	if _coop == null:
+		_session = Session.new()
+		_data = _session.catalog()
+		_session.state_changed.connect(_render)
+		_session.event_emitted.connect(_event)
+	else:
+		_data = _coop.gameplay_catalog()
+		_coop.state_updated.connect(_render)
+		_coop.event_received.connect(_event)
+		_coop.lobby_updated.connect(_on_lobby_updated)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["top", "bottom", "left", "right"]: margin.add_theme_constant_override("margin_" + side, 12)
@@ -47,13 +60,22 @@ func _ready() -> void:
 	_log = Label.new()
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_log)
-	_preset(0)
-	_render(_session.snapshot())
+	if _coop == null:
+		_preset(0)
+	_render(_current_state())
+
+func _current_state() -> Dictionary:
+	return _session.snapshot() if _coop == null else _coop.state
+
+func _on_lobby_updated(_players: Array[Dictionary]) -> void:
+	if not _current_state().is_empty():
+		_render(_current_state())
 
 func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 	var command: Dictionary = fields.duplicate(true)
 	command.merge({"type": kind, "actor": actor, "revision": _state.revision}, true)
-	if not _session.dispatch(command):
+	var accepted: bool = _session.dispatch(command) if _coop == null else _coop.submit_gameplay(command) == OK
+	if not accepted:
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 
 func _button(label: String, action: Callable) -> void:
@@ -64,6 +86,8 @@ func _button(label: String, action: Callable) -> void:
 
 func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
 	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
+	if _coop != null and not (_coop.is_game_host() if type == "start" else _coop.can_control_slot(actor)):
+		return
 	_button(label, _send.bind(type, actor, fields))
 
 func _heading(text: String) -> void:
@@ -72,10 +96,14 @@ func _heading(text: String) -> void:
 	_actions.add_child(label)
 
 func _render(snapshot: Dictionary) -> void:
+	if snapshot.is_empty():
+		return
 	_state = snapshot
 	for child: Node in _actions.get_children():
 		_actions.remove_child(child)
 		child.queue_free()
+	if _coop != null:
+		_button("Quitter la partie", _coop.leave_lobby)
 	if _state.mode == "creation":
 		_render_creation()
 		return
@@ -92,7 +120,9 @@ func _render(snapshot: Dictionary) -> void:
 			if _trap_playing:
 				_title.text = "La Belle égarée"
 				_view.text = "          @   @\n           @ @\n            &\n\nLes silhouettes se rejoignent. Puis le silence."
-				_play_trap()
+				if _trap_revision != int(_state.revision):
+					_trap_revision = int(_state.revision)
+					_play_trap()
 			else:
 				_title.text = "Défaite des trois"
 				_view.text = "%s est mort.\nLes autres ne peuvent pas continuer." % hero.name
@@ -111,7 +141,7 @@ func _play_trap() -> void:
 	_view.text = ""
 	await get_tree().create_timer(1.0).timeout
 	_trap_playing = false
-	if _state.mode == "defeat": _render(_session.snapshot())
+	if _state.mode == "defeat": _render(_current_state())
 
 func _event(event: Dictionary) -> void:
 	match event.type:
@@ -125,7 +155,7 @@ func _event(event: Dictionary) -> void:
 		"damage_roll": _lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
 		"cutscene":
 			if event.id == "lost_beauty_death": _trap_playing = true
-		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _state.party[event.actor].name])
+		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _current_state().party[event.actor].name])
 		"witness_clue": pass
 		"restored": _lines.clear()
 		"vat_vision": _lines.append("Un instant, la vision vous rend 2 PV qui ne vous appartiennent pas.")
@@ -159,6 +189,8 @@ func _next_slot() -> void:
 		_log.text = "Fiche invalide : vérifiez les points, les compétences, l’équipement et le lien."
 		return
 	_send("create", _slot, {"sheet": _draft})
+	if _coop != null:
+		return
 	_slot += 1
 	_page = 0
 	if _slot < 3: _preset(_slot)
@@ -204,6 +236,16 @@ func _creation_preview() -> void:
 		_data.characters.classes[_draft.class_id].name, spent, str(_draft.abilities), _draft.bonus_two, _draft.bonus_one, ", ".join(_draft.skills)]
 
 func _render_creation() -> void:
+	if _coop != null and not _prepare_coop_sheet():
+		var complete: bool = _state.party.all(func(hero: Dictionary) -> bool: return not hero.is_empty())
+		_title.text = "Les Portes — Choisir le meneur" if complete else "Les Portes — Création en cours"
+		_view.text = _party_text()
+		if complete and _coop.is_game_host():
+			for hero: Dictionary in _state.party:
+				_action(hero.name, "start", hero.slot)
+		else:
+			_heading("En attente des autres envoyés.")
+		return
 	if _slot >= 3:
 		_title.text = "Les Portes — Choisir le meneur"
 		_view.text = _party_text()
@@ -262,6 +304,18 @@ func _render_creation() -> void:
 	if _page < steps.size() - 1: _button("Étape suivante", _goto.bind(_page + 1))
 	if _page > 0: _button("Étape précédente", _goto.bind(_page - 1))
 	_button("Valider cette fiche", _next_slot)
+
+func _prepare_coop_sheet() -> bool:
+	if _slot >= 0 and _state.party[_slot].is_empty() and _coop.can_control_slot(_slot):
+		return true
+	_slot = -1
+	for slot: int in range(3):
+		if _state.party[slot].is_empty() and _coop.can_control_slot(slot):
+			_slot = slot
+			_page = 0
+			_preset(slot)
+			return true
+	return false
 
 func _party_text() -> String:
 	var rows: Array[String] = []
@@ -329,6 +383,7 @@ func _input(event: InputEvent) -> void:
 	if _state.get("mode") != "map" or not event is InputEventKey or not event.pressed or event.echo: return
 	var directions: Dictionary = {KEY_UP: "north", KEY_DOWN: "south", KEY_LEFT: "west", KEY_RIGHT: "east"}
 	if event.keycode in directions:
+		if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
 		_send("move", _state.leader, {"option": directions[event.keycode]})
 		get_viewport().set_input_as_handled()
 
@@ -419,8 +474,11 @@ func _render_vat() -> void:
 	_title.text = "La cuve — " + hero.name
 	match c.phase:
 		"call":
-			_view.text = "[Murmure isolé : %s]\n%s\n\nLes témoins te voient fixer le verre." % [hero.name, c.prompt]
-			_action(c.options.resist, "vat", c.actor, {"option": "resist"})
+			if c.has("prompt"):
+				_view.text = "[Murmure isolé : %s]\n%s\n\nLes témoins te voient fixer le verre." % [hero.name, c.prompt]
+				_action(c.options.resist, "vat", c.actor, {"option": "resist"})
+			else:
+				_view.text = "%s fixe le verre. Vous n’entendez pas le murmure." % hero.name
 		"charmed":
 			_view.text = "La main de %s s’approche de la vitre.\nRound %d / 2" % [hero.name, c.round]
 			if not c.turn_used.has(str(c.actor)):
@@ -430,16 +488,29 @@ func _render_vat() -> void:
 				_action(ally.name + " : Retenir", "vat", ally.slot, {"option": "hold"})
 				_action(ally.name + " : Attendre", "vat", ally.slot, {"option": "wait"})
 		"inside":
-			var description: String = "Témoins : le verre est froid. Derrière, un sourire immobile.\nSommeil : %d · Verre : %d PV · Câbles : %d" % [c.sleep, c.glass_hp, c.cables]
-			if not c.turn_used.has(str(c.actor)):
+			if _coop != null and not c.has("sleep"):
+				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
+				if not c.turn_used.has(str(c.actor)):
+					_action(c.options.wake, "vat", c.actor, {"option": "wake"})
+					_action(c.options.stay, "vat", c.actor, {"option": "stay"})
+					return
+				for slot: int in range(3):
+					if slot != int(c.actor) and _coop.can_control_slot(slot):
+						_render_vat_witness(_coop.hosted_gameplay_view(slot).context)
+						break
+				return
+			if c.has("prompt") and not c.turn_used.has(str(c.actor)):
 				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
 				_action(c.options.wake, "vat", c.actor, {"option": "wake"})
 				_action(c.options.stay, "vat", c.actor, {"option": "stay"})
 			else:
-				_view.text = description
-				for ally: Dictionary in _state.party:
-					if ally.slot == c.actor or c.turn_used.has(str(ally.slot)): continue
-					_heading(ally.name)
-					for pair: Array in [["call_anchor", "Appeler par son Ancrage"], ["break_glass", "Briser le verre"],
-							["cut_cables", "Débrancher les câbles"], ["attack_cables", "Attaquer les câbles"], ["wait", "Attendre"]]:
-						_action(pair[1], "vat", ally.slot, {"option": pair[0]})
+				_render_vat_witness(c)
+
+func _render_vat_witness(c: Dictionary) -> void:
+	_view.text = "Témoins : le verre est froid. Derrière, un sourire immobile.\nSommeil : %d · Verre : %d PV · Câbles : %d" % [c.sleep, c.glass_hp, c.cables]
+	for ally: Dictionary in _state.party:
+		if ally.slot == c.actor or c.turn_used.has(str(ally.slot)): continue
+		_heading(ally.name)
+		for pair: Array in [["call_anchor", "Appeler par son Ancrage"], ["break_glass", "Briser le verre"],
+				["cut_cables", "Débrancher les câbles"], ["attack_cables", "Attaquer les câbles"], ["wait", "Attendre"]]:
+			_action(pair[1], "vat", ally.slot, {"option": pair[0]})

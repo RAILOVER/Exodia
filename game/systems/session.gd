@@ -76,6 +76,8 @@ func dispatch(command: Dictionary, permitted_slot: int = -1) -> bool:
 		return false
 	if permitted_slot != -1 and permitted_slot != int(actor):
 		return false
+	if kind == "transfer_leader" and permitted_slot != -1:
+		return false
 	_dispatching = true
 	_events.clear()
 	var accepted: bool = _execute(command, int(actor))
@@ -90,6 +92,16 @@ func dispatch(command: Dictionary, permitted_slot: int = -1) -> bool:
 func _execute(command: Dictionary, actor: int) -> bool:
 	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0:
 		return false
+	if command.type == "transfer_leader":
+		if _state.mode == "creation" or actor == _state.leader:
+			return false
+		var successor: Dictionary = _state.party[actor]
+		if successor.hp <= 0 or successor.dead:
+			return false
+		_state.leader = actor
+		_checkpoint.leader = actor
+		_emit("leader_changed", {"actor": actor})
+		return true
 	match _state.mode:
 		"creation":
 			if command.type == "create" and command.get("sheet") is Dictionary:
