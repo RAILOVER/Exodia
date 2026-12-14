@@ -13,7 +13,7 @@ godot --headless --path game --script res://systems/test_gameplay.gd
 
 Sans scène explicite, `godot --path game` lance le salon réseau de la branche principale (après import du projet). Les données JSON doivent être incluses dans le filtre d'export Godot (`data/*.json`).
 
-En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. Flèches ou boutons pour marcher ; les deux autres prennent les anciennes tuiles de la cordée. Interagir près d'un glyphe avec les boutons à droite. On peut suivre la chaussée jusqu'au camp et au réfugié, explorer le sentier est, ou traverser le pont. Une fois au corps de garde, la table n'oblige personne à se greffer ; après la cuve, ouvrir le bilan. Le feu sauvegarde l'avancée de la **session** ; le prototype n'écrit pas de fichier de sauvegarde.
+En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur, ou choisir « Charger le dernier feu » au menu. Flèches ou boutons pour marcher ; les deux autres prennent les anciennes tuiles de la cordée. Interagir près d'un glyphe avec les boutons à droite. On peut suivre la chaussée jusqu'au camp et au réfugié, explorer le sentier est, ou traverser le pont. Une fois au corps de garde, la table n'oblige personne à se greffer ; après la cuve, ouvrir le bilan.
 
 ## Architecture
 
@@ -41,6 +41,10 @@ En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur. F
 
 ## Ajouter du contenu
 
+Les huit classes et dix-huit dons sont sélectionnables à la création. Le catalogue couvre les fiches et kits de départ, pas la progression complète ni les capacités qui dépendent de sous-systèmes absents (rites, gadgets, états et éclairage détaillé). En combat, `combat` accepte les options `brawl` (Bagarreur) et `stabilize` (Secouriste, `target` = siège), et le champ booléen `power` sur `attack` (Maître des armes lourdes).
+
+Le feu (interaction simple ou repos long) écrit `user://camp-save.json`, un objet JSON `{"version":1,"checkpoint":{…}}` remplacé après écriture du fichier temporaire. Seule la session d’autorité écrit, y compris lorsqu’un pair déclenche le feu. `load` (acteur 0, révision courante) est une commande locale du menu de création, refusée aux sièges réseau. Un fichier illisible ou de version inconnue laisse la session inchangée. Les dés et la révision réseau ne sont pas repris du disque. Le lobby réseau conserve sa propre interface.
+
 Les cinq fichiers `data/*.json` sont des objets à clés stables en anglais. Les libellés sont en français. Le chargement attend des données locales de confiance ; il n'y a pas de langage de scripts dans le JSON.
 
 - **Personnage** : `characters.json` contient les quatre classes de la tranche, cinq lignées, dix historiques, dix-sept compétences, six dons, l'équipement, les implants et les prêts-à-jouer. Partir d'une entrée de `presets` pour une fiche, adapter la maîtrise libre de l'Humain et remplacer les doublons de maîtrise. Le Lien est l'indice d'un autre membre de l'équipe.
@@ -59,6 +63,8 @@ Les cinq fichiers `data/*.json` sont des objets à clés stables en anglais. Les
 
 ## Périmètre du prototype
 
+Après la résolution de la cuve, la sortie nord du corps de garde mène à la Ville haute. Ses points d’intérêt utilisent la commande existante `interact` : `destination` change de carte, `requires_flag` contrôle l’accès, et `fragment` enregistre un indice facultatif à l’examen. La première consigne passe par le dialogue ciblé ; le terminal Medusa puis l’affiche complètent les fragments Z1 sans identifier la voix actuelle. Le Péager accepte la conformité, l’autorisation, la panne suivie d’un forçage ou le combat ; la conformité ouvre la porte au prix d’une greffe, sans mort. Les jardins ne sont pas jouables.
+
 Le rendu texte/glyphes, le solo et les commandes sont livrés ; la synchronisation Steam/itch, le son, l'éclairage d'ambiance, les sprites et la recette à trois machines ne font pas partie de cette branche. Les témoins solo se jouent à la main. Les combats et le décor ont les trajectoires principales de la tranche (zones, dialogue, chute sur le pont, feu/huile/eau, évitement), mais pas le catalogue exhaustif de capacités, altérations, interactions de surfaces et blessures du document de design. La Satiété est liée aux pas, pas au temps réel ; il n'y a pas de simulation hors session. L'Emprise complète et la progression après le niveau 1 sont hors tranche.
 
 ## Questions ouvertes
@@ -67,3 +73,6 @@ Le rendu texte/glyphes, le solo et les commandes sont livrés ; la synchronisati
 - Conserver la perte d'un bras dès le premier combat ? Le Mécaniste ou l'Occultiste dans les quatre classes de démonstration ?
 - Le démon doit-il rester une voix, et la cuve proposer une vision liée à chaque Ancrage plutôt qu'une vision commune du passé ?
 - Jusqu'où permettre l'agression du réfugié au-delà des options actuelles ? Confirmer la durée cible de 20–30 minutes après le test à trois.
+- Ville haute : château continu ou ville autour (STORYBOARD S-6) ? Les fragments clés restent facultatifs ; confirmer s’ils doivent le rester et si les témoins peuvent lire le fragment adressé (DISCOVERY D1/D6).
+- Confirmer les textes définitifs des fragments et la traduction dès la première version (DISCOVERY D5), ainsi que le périmètre de lecture propre au Lecteur des Anciens (CHARACTER_SYSTEM).
+- Le Péager peut finir en combat comme dans SPECIAL_ENCOUNTERS ; confirmer si certaines rencontres doivent rester impossibles à tuer et si le coût d’Humanisme des mises à mort doit être étendu.

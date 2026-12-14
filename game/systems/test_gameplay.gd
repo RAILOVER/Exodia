@@ -9,6 +9,12 @@ var _failures := 0
 var _checks := 0
 var _events: Array[Dictionary] = []
 
+class SaveMenu extends "res://gameplay/gates.gd":
+	var test_save_path: String
+
+	func _has_camp_save() -> bool:
+		return FileAccess.file_exists(test_save_path)
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -21,6 +27,9 @@ func _expect(ok: bool, label: String) -> void:
 func _run() -> void:
 	_dice()
 	_creation()
+	_character_catalog()
+	_disk_checkpoint()
+	_offline_lobby_load()
 	_dialogue_vat()
 	_special()
 	_combat()
@@ -35,6 +44,11 @@ func _run() -> void:
 	_vat_shards_preserve_one_hp()
 	_prepared_brazier_carries_into_battle()
 	_network_gateway()
+	_upper_city()
+	_tollkeeper_interposition()
+	_brawl_consumes_help()
+	_dual_wielder_armor()
+	_sentinel_interception_requires_a_hit()
 	_host_leader_transfer()
 	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -46,6 +60,7 @@ func _send(session: Session, type: String, actor: int = 0, fields: Dictionary = 
 
 func _new(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 	var session := Session.new(true, seed_value)
+	session._save_path = ""
 	session.event_emitted.connect(func(event: Dictionary) -> void: _events.append(event))
 	var catalog: Dictionary = session.catalog()
 	for slot in range(3):
@@ -56,6 +71,69 @@ func _new(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 	if not _send(session, "start"):
 		_expect(false, "start: assembled party")
 	return session
+
+func _disk_checkpoint() -> void:
+	var path := "user://test-camp-%d.json" % OS.get_process_id()
+	var host: Session = _new(4)
+	host._save_path = path
+	host._state.positions[0] = [3, 33]
+	host._state.flags.test_checkpoint = true
+	var replica := Session.new(false)
+	replica._save_path = path
+	_expect(replica.apply_snapshot(host.snapshot())
+		and not _send(replica, "interact", 0, {"option": "camp"})
+		and not FileAccess.file_exists(path), "a replica cannot write a camp save")
+	var gateway := Gateway.new(host)
+	_expect(gateway.apply_command(0, {"type": "interact", "option": "camp", "revision": host.snapshot().revision}).accepted
+		and FileAccess.file_exists(path), "an authenticated camp action writes only on its host")
+	var payload: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_expect(payload.version == 1 and payload.checkpoint.flags.test_checkpoint, "camp save is versioned JSON")
+	var fresh := Session.new(true, 4)
+	fresh._save_path = path
+	_expect(not Gateway.new(fresh).apply_command(0, {"type": "load", "revision": 0}).accepted,
+		"a remote seat cannot load the host's local file")
+	_expect(_send(fresh, "load") and fresh.snapshot().positions[0] == [3, 33]
+		and fresh.snapshot().party == host.snapshot().party and fresh.snapshot().revision == 1,
+		"the menu loads the camp into a fresh authority and uses its revision")
+	payload.version += 1
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(payload))
+	file.close()
+	var unknown := Session.new(true)
+	unknown._save_path = path
+	_expect(not _send(unknown, "load") and unknown.snapshot().mode == "creation",
+		"unknown versions leave the menu session untouched")
+	DirAccess.remove_absolute(path)
+
+func _offline_lobby_load() -> void:
+	var coop := CoopSession.new()
+	root.add_child(coop)
+	_expect(coop.create_lobby(NetTransport.MODE_SOLO, "Test", {"seed": 4}) == OK
+		and coop.set_ready(true) == OK and coop.start_game() == OK, "start the offline lobby")
+	var path := "user://test-offline-camp-%d.json" % OS.get_process_id()
+	var checkpoint: Session = _new(4)
+	checkpoint._save_path = path
+	checkpoint._state.positions[0] = [3, 33]
+	_expect(_send(checkpoint, "interact", 0, {"option": "camp"}) and FileAccess.file_exists(path),
+		"write the offline camp fixture")
+	coop._gameplay._save_path = path
+	var menu := SaveMenu.new()
+	menu.test_save_path = path
+	menu.bind_coop(coop)
+	root.add_child(menu)
+	var load_button: Button
+	for child: Node in menu._actions.get_children():
+		if child is Button and child.text == "Charger le dernier feu":
+			load_button = child
+			break
+	_expect(load_button != null, "the offline lobby's creation menu offers to load its camp save")
+	if load_button != null:
+		load_button.pressed.emit()
+		_expect(coop.state.mode == "map" and coop.state.positions[0] == [3, 33]
+			and menu._state.revision == coop.state.revision, "pressing Load restores the offline lobby's authoritative state")
+	menu.free()
+	coop.free()
+	DirAccess.remove_absolute(path)
 
 func _walk(session: Session, direction: String, count: int) -> void:
 	for step in range(count):
@@ -109,6 +187,30 @@ func _creation() -> void:
 	_expect(not _send(source, "move", 1, {"option":"north"}), "follower cannot move the group")
 	_walk(source, "north", 1)
 	_expect(source.snapshot().positions == [[10,36],[10,37],[10,38]], "followers keep the trail")
+
+func _character_catalog() -> void:
+	var session := Session.new(true, 4)
+	var data: Dictionary = session.catalog().characters
+	var classes := {"sworn_blade": 10, "berserker": 12, "shade": 8, "huntsman": 10,
+		"confessor": 8, "occultist": 6, "mechanist": 8, "surgeon": 8}
+	var feats := ["tough", "alert", "great_weapon_master", "sharpshooter", "brawler", "mobile", "sentinel",
+		"dual_wielder", "iron_will", "flesh_first", "chrome_tolerance", "iron_stomach", "field_medic", "hardy",
+		"keen_eye", "lucky", "silver_tongue", "ancient_reader"]
+	_expect(data.classes.size() == classes.size() and data.feats.size() == feats.size(), "complete character catalog")
+	for id: String in classes:
+		var draft: Dictionary = data.presets[0].duplicate(true)
+		var job: Dictionary = data.classes[id]
+		draft.class_id = id
+		var known: Array = data.backgrounds[draft.background].skills + job.get("fixed", [])
+		draft.skills = []
+		for skill: String in job.skills:
+			if skill not in known and draft.skills.size() < int(job.choices): draft.skills.append(skill)
+		draft.skills.append("nature" if data.skills.has("nature") else "seduction" if "seduction" not in draft.skills else "technology")
+		for feat: String in feats:
+			draft.feat = feat
+			var hero: Dictionary = Characters.build(draft, 0, data)
+			_expect(not hero.is_empty() and hero.feat == feat and hero.hp_max == classes[id] + 2 + (2 if feat == "tough" else 0)
+				and hero.saves == job.saves and hero.weapon == job.kits[0].weapon, "valid %s / %s" % [id, feat])
 
 func _dialogue_vat() -> void:
 	var session: Session = _new(374)
@@ -466,6 +568,149 @@ func _prepared_brazier_carries_into_battle() -> void:
 			return event.type == "roll" and event.label == "oil_explosion")
 		_expect(context.fire == (terrain == "esplanade") and exploded == (terrain == "esplanade"),
 			"the prepared brazier lights the esplanade and ignites prepared oil, but does not reach the bridge")
+
+func _upper_city() -> void:
+	var session: Session = _new(4)
+	session._place("guardroom")
+	session._state.positions[0] = [5, 2]
+	var transition := {"option": "upper_city_gate"}
+	_expect(not _send(session, "interact", 0, transition), "the Ville haute is gated by the vat resolution")
+	session._state.flags.vat_done = true
+	_expect(_send(session, "interact", 0, transition) and session.snapshot().map == "upper_city"
+		and session.snapshot().positions == [[10, 13], [10, 14], [10, 15]],
+		"the passage from Les Portes places the three heroes in the Ville haute")
+	session._state.positions[0] = [10, 12]
+	session._state.party[2].humanism = 60
+	_expect(_send(session, "interact", 0, {"option": "first_instruction"})
+		and session.snapshot().mode == "dialogue" and session.snapshot().context.actor == 2,
+		"the waiting Fidèle addresses the lowest-Humanism hero")
+	_expect(not _send(session, "choose", 0, {"option": "answer"})
+		and _send(session, "choose", 2, {"option": "answer"})
+		and _send(session, "choose", 2, {"option": "ask"})
+		and session.snapshot().flags.has("LORE_Z1_PNJ_01"), "only the addressee can discover the Fidèle's testimony")
+	for row: Array in [["schedule", [6, 8], "LORE_Z1_TRM_01"], ["upper_poster", [14, 5], "LORE_Z1_OBJ_01"]]:
+		_expect(not session.snapshot().flags.has(row[2]), "the fragment is not revealed before examination")
+		session._state.positions[0] = row[1]
+		_expect(_send(session, "interact", 0, {"option": row[0]}) and session.snapshot().last_event.get("id") == row[2]
+			and session.snapshot().flags.has(row[2]), "the map reveals " + row[2])
+	for row: Array in [["patrol", [4, 10], "clockwork_patrol"], ["enforcer", [16, 8], "obedient_enforcer"]]:
+		session._state.positions[0] = row[1]
+		_expect(_send(session, "interact", 0, {"option": row[0]}) and session.snapshot().mode == "combat"
+			and session.snapshot().context.id == row[2], "the map opens combat with " + row[2])
+		session._combat._damage(int(session.snapshot().context.foe.hp), "torso")
+	session._state.positions[0] = [10, 3]
+	_expect(_send(session, "interact", 0, {"option": "inner_checkpoint"}) and session.snapshot().mode == "special"
+		and session.snapshot().context.clues.has("table"), "the Péager makes the implant threat visible")
+	_expect(not _send(session, "choose", 0, {"option": "submit"}), "only an engaged hero can accept examination")
+	for seed_value in range(100):
+		if Dice.new(seed_value).die(20) == 20:
+			session._dice = Dice.new(seed_value)
+			break
+	_expect(_send(session, "choose", 0, {"option": "answer"})
+		and _send(session, "choose", 0, {"option": "submit"}), "the Péager resolves compliance in two steps")
+	var state: Dictionary = session.snapshot()
+	_expect(state.mode == "map" and state.flags.has("tollkeeper_done") and not state.party[0].dead
+		and state.party[0].implants.get("eyes") == "glass_eyes" and state.party[0].humanism_max == 87,
+		"the forced implant costs 13 Humanism max without killing the hero")
+
+func _seed_for_d20(face: int) -> int:
+	for seed_value in range(1000):
+		if Dice.new(seed_value).die(20) == face: return seed_value
+	return -1
+
+func _tollkeeper_interposition() -> void:
+	var session: Session = _new(4)
+	session._stories.open_special("tollkeeper")
+	session._state.context.actor = 0
+	var success_seed: int = _seed_for_d20(20)
+	session._dice = Dice.new(success_seed)
+	_expect(_send(session, "choose", 0, {"option": "answer"}) and session.snapshot().context.tracks.compliance == 1,
+		"the original speaker accepts the first compliance step")
+	session._dice = Dice.new(success_seed)
+	_expect(_send(session, "gesture", 1, {"option": "interpose"}) and session.snapshot().context.actor == 1,
+		"the witness takes over after a successful interposition")
+	session._dice = Dice.new(success_seed)
+	_expect(_send(session, "choose", 1, {"option": "answer"}), "the new speaker can answer the Péager")
+	var state: Dictionary = session.snapshot()
+	_expect(state.mode == "special" and state.context.get("tracks", {}).get("compliance") == 1
+		and state.party[1].humanism_max == 100, "answering after interposition cannot trigger the implant")
+	_expect(_send(session, "choose", 1, {"option": "submit"}) and session.snapshot().party[1].humanism_max == 87,
+		"the replacement speaker reaches the trap only after accepting examination")
+
+func _brawl_consumes_help() -> void:
+	var session: Session = _new(4)
+	session._combat.open("sentinel", "esplanade")
+	var context: Dictionary = session._state.context
+	context.order = [1, 0, 2, 3]
+	context.index = 0
+	session._state.party[1].rank = "front"
+	session._state.party[0].rank = "front"
+	session._state.party[0].feat = "brawler"
+	_expect(_send(session, "combat", 1, {"option": "assist", "target": 0}), "an ally helps the brawler")
+	_expect(_send(session, "combat", 0, {"option": "brawl"}), "the brawler attacks unarmed")
+	var roll: Dictionary = session.snapshot().last_roll
+	_expect(roll.label == "brawl" and roll.edge == 1 and not context.help.has("0"),
+		"the punch uses and consumes Help (edge=%d, pending=%s)" % [roll.edge, context.help.has("0")])
+
+func _dual_wielder_armor() -> void:
+	var session: Session = _new(4)
+	var data: Dictionary = session._data.characters
+	var draft: Dictionary = data.presets[0].duplicate(true)
+	draft.class_id = "huntsman"
+	draft.skills = ["survival", "perception", "medicine", "seduction"]
+	draft.feat = "dual_wielder"
+	var archer: Dictionary = Characters.build(draft, 0, data)
+	_expect(archer.ac == 13, "a shortbow and backup sword grant no dual-wield armor (AC=%d)" % archer.ac)
+
+	draft = data.presets[1].duplicate(true)
+	draft.bond = 2
+	draft.feat = "dual_wielder"
+	draft.rank = "front"
+	var duelist: Dictionary = Characters.build(draft, 1, data)
+	draft.feat = "alert"
+	var normal_ac: int = Characters.build(draft, 1, data).ac
+	_expect(duelist.ac == normal_ac + 1, "two one-handed weapons grant +1 AC")
+	session._state.party[1] = duelist
+	duelist.hp = 100
+	session._combat.open("sentinel", "esplanade")
+	var context: Dictionary = session._state.context
+	context.announcement = {"id": "guillotine", "actor": 1}
+	for seed_value in range(1000):
+		var dice: Dice = Dice.new(seed_value)
+		if dice.die(20) != 20: continue
+		dice.damage(8, 4, 2)
+		if dice.die(20) in [2, 3, 4]:
+			session._dice = Dice.new(seed_value)
+			break
+	session._combat._enemy_turn()
+	_expect(duelist.injuries.get("right_arm") == "lost" and duelist.ac == normal_ac,
+		"Guillotine removes the dual-wield bonus when it severs the weapon arm (AC=%d)" % duelist.ac)
+
+func _sentinel_interception_requires_a_hit() -> void:
+	for hit: bool in [false, true]:
+		var session: Session = _new(4)
+		session._combat.open("sentinel", "esplanade")
+		var context: Dictionary = session._state.context
+		var defender: Dictionary = session._state.party[1]
+		defender.feat = "sentinel"
+		defender.rank = "front"
+		defender.hp = 100
+		context.guard["1"] = true
+		context.announcement = {"id": "guillotine", "actor": 0}
+		session._dice = Dice.new(_seed_for_d20(20 if hit else 1))
+		session._combat._enemy_turn()
+		_expect(context.intercept_round.get("1") == context.round and (defender.hp < 100) == hit,
+			"the guarded ally intercepts, and only the hit deals damage")
+		context.guard.clear()
+		context.round += 1
+		context.announcement = {"id": "guillotine", "actor": 0}
+		session._events.clear()
+		session._dice = Dice.new(_seed_for_d20(10))
+		session._combat._enemy_turn()
+		var rolls: Array = session._events.filter(func(event: Dictionary) -> bool:
+			return event.type == "roll" and event.actor == -1)
+		_expect(rolls.size() == 1 and rolls[0].edge == (-1 if hit else 0),
+			"the next enemy attack has disadvantage only after an intercepted hit (previous hit=%s)" % hit)
 
 func _host_leader_transfer() -> void:
 	var unstarted := Session.new()

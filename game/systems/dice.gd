@@ -12,7 +12,7 @@ func die(sides: int) -> int:
 	assert(sides > 0)
 	return _random.randi_range(1, sides)
 
-func check(dc: int, bonuses: Dictionary, edge: int = 0, lucky: bool = false) -> Dictionary:
+func check(dc: int, bonuses: Dictionary, edge: int = 0, lucky: bool = false, retry: bool = false) -> Dictionary:
 	var faces: Array[int] = [die(20)]
 	var rerolls: Array[int] = []
 	if edge != 0:
@@ -29,10 +29,17 @@ func check(dc: int, bonuses: Dictionary, edge: int = 0, lucky: bool = false) -> 
 	var total: int = selected
 	for bonus: int in bonuses.values():
 		total += bonus
+	var retried: bool = retry and selected != 20 and (selected == 1 or total < dc)
+	if retried:
+		var replacement: int = die(20)
+		rerolls.append(replacement)
+		total += replacement - selected
+		selected = replacement
 	return {
 		"faces": faces, "rerolls": rerolls, "edge": signi(edge), "natural": selected,
 		"bonuses": bonuses.duplicate(), "total": total, "dc": dc,
-		"success": selected == 20 or (selected != 1 and total >= dc)
+		"success": selected == 20 or (selected != 1 and total >= dc),
+		"retried": retried
 	}
 
 func damage(sides: int, count: int, bonus: int) -> Dictionary:

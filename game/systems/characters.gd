@@ -2,6 +2,7 @@ extends RefCounted
 
 const ABILITIES := ["str", "dex", "con", "int", "wis", "cha"]
 const POINT_COST := [0, 1, 2, 3, 4, 5, 7, 9]
+const FEAT_ALIASES := {"healer": "field_medic", "durable": "hardy"}
 
 static func modifier(score: int) -> int:
 	return floori((score - 10) / 2.0)
@@ -14,6 +15,7 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 	var background: Variant = sheet.get("background")
 	var class_id: Variant = sheet.get("class_id")
 	var feat: Variant = sheet.get("feat")
+	feat = FEAT_ALIASES.get(feat, feat)
 	var anchor: Variant = sheet.get("anchor")
 	var temperament: Variant = sheet.get("temperament")
 	var hero_name: Variant = sheet.get("name")
@@ -44,6 +46,7 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 		scores[ability] = int(score) + (2 if ability == bonus_two else 0) + (1 if ability == bonus_one else 0)
 	if spent > 27:
 		return {}
+	if feat == "silver_tongue": scores.cha += 1
 	var job: Dictionary = data.classes[class_id]
 	var origin: Dictionary = data.backgrounds[background]
 	if not is_integer(loadout) or loadout < 0 or loadout >= job.kits.size():
@@ -83,7 +86,7 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 	for pack: Dictionary in [origin.items, kit.get("items", {})]:
 		for item: String in pack:
 			items[item] = int(items.get(item, 0)) + int(pack[item])
-	return {
+	var hero := {
 		"slot": slot, "name": hero_name.strip_edges(), "lineage": lineage, "background": background,
 		"class_id": class_id, "feat": feat, "anchor": anchor, "bond": int(bond), "temperament": temperament,
 		"rank": rank, "appearance": look, "abilities": scores, "skills": known, "saves": job.saves.duplicate(),
@@ -92,9 +95,16 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 		"items": items, "hp": hp, "hp_max": hp, "humanism": 100, "humanism_max": 100, "tier": "whole",
 		"chrome": 0, "implants": {}, "scars": 0, "sequelae": {}, "satiety": 100, "resolve": 0,
 		"death_failures": 0, "death_successes": 0, "carried": false, "dead": false, "endured": false,
-		"injuries": {}, "addressed": 0, "torch_steps": 0
+		"injuries": {}, "addressed": 0, "torch_steps": 0, "lucky_uses": 2 if feat == "lucky" else 0
 	}
+	hero.ac += dual_wield_armor(hero, data.weapons)
+	return hero
+
+static func dual_wield_armor(hero: Dictionary, weapons: Dictionary) -> int:
+	if hero.feat != "dual_wielder" or hero.injuries.get("right_arm") == "lost" or hero.injuries.get("left_arm") == "lost":
+		return 0
+	return int(weapons.has(hero.weapon) and weapons.has(hero.secondary)
+		and not weapons[hero.weapon].get("two_handed", false) and not weapons[hero.secondary].get("two_handed", false))
 
 static func skill_bonus(hero: Dictionary, skill: String, data: Dictionary) -> int:
-	return modifier(hero.abilities[data.skills[skill].ability]) + (2 if skill in hero.skills else 0) \
-		+ (1 if hero.feat == "silver_tongue" and skill in ["persuasion", "deception", "seduction"] else 0)
+	return modifier(hero.abilities[data.skills[skill].ability]) + (2 if skill in hero.skills else 0)

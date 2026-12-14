@@ -74,7 +74,13 @@ func _on_lobby_updated(_players: Array[Dictionary]) -> void:
 func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 	var command: Dictionary = fields.duplicate(true)
 	command.merge({"type": kind, "actor": actor, "revision": _state.revision}, true)
-	var accepted: bool = _session.dispatch(command) if _coop == null else _coop.submit_gameplay(command) == OK
+	var accepted: bool
+	if _coop == null:
+		accepted = _session.dispatch(command)
+	elif kind == "load" and _is_offline():
+		accepted = _coop._dispatch_trusted(command)
+	else:
+		accepted = _coop.submit_gameplay(command) == OK
 	if not accepted:
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 
@@ -109,7 +115,7 @@ func _render(snapshot: Dictionary) -> void:
 		return
 	_view.add_theme_font_size_override("font_size", 15)
 	_view.remove_theme_font_override("font")
-	_title.text = "Les Portes — " + _data.gates[_state.map].name
+	_title.text = _data.gates[_state.map].name
 	match _state.mode:
 		"map": _render_map()
 		"combat": _render_combat()
@@ -235,7 +241,15 @@ func _creation_preview() -> void:
 		_draft.name, _data.characters.lineages[_draft.lineage].name, _data.characters.backgrounds[_draft.background].name,
 		_data.characters.classes[_draft.class_id].name, spent, str(_draft.abilities), _draft.bonus_two, _draft.bonus_one, ", ".join(_draft.skills)]
 
+func _is_offline() -> bool:
+	return _coop == null or (_coop.is_game_host() and _coop.transport.mode == NetTransport.MODE_SOLO)
+
+func _has_camp_save() -> bool:
+	return FileAccess.file_exists(Session.SAVE_PATH)
+
 func _render_creation() -> void:
+	if _is_offline() and _has_camp_save():
+		_action("Charger le dernier feu", "load", 0)
 	if _coop != null and not _prepare_coop_sheet():
 		var complete: bool = _state.party.all(func(hero: Dictionary) -> bool: return not hero.is_empty())
 		_title.text = "Les Portes — Choisir le meneur" if complete else "Les Portes — Création en cours"
@@ -337,6 +351,10 @@ func _render_map() -> void:
 	var nearby: Dictionary = {}
 	for event: Dictionary in map.events:
 		var id: String = event.id
+		if event.has("requires_flag") and not _state.flags.has(event.requires_flag): continue
+		if event.has("enemy") and _state.flags.has(event.enemy + "_done"): continue
+		if event.has("encounter") and _state.flags.has(event.encounter + "_done"): continue
+		if event.has("dialogue") and _state.flags.has(event.dialogue + "_done"): continue
 		if (id == "sentinel" and _state.flags.has("sentinel_done")) or (id == "lost_beauty" and _state.flags.has("lost_beauty_done")): continue
 		rows[int(event.y)][int(event.x)] = event.glyph
 		if absi(int(position[0]) - int(event.x)) + absi(int(position[1]) - int(event.y)) <= int(event.range):
@@ -409,14 +427,19 @@ func _render_combat() -> void:
 		if option != "torso" and int(c.foe.zones[option]) == 0: continue
 		var zone: String = "Torse" if option == "torso" else enemy.zones[option].name
 		_action("Attaquer : " + zone, "combat", actor, {"option": "attack", "target": option})
+		if hero.feat == "great_weapon_master" and _data.characters.weapons[hero.weapon].get("two_handed", false):
+			_action("Attaque puissante : " + zone, "combat", actor, {"option": "attack", "target": option, "power": true})
 		if not hero.secondary.is_empty(): _action("Arme secondaire : " + zone, "combat", actor, {"option": "attack", "target": option, "secondary": true})
 	for option: Array in [["swap", "Changer de rang"], ["guard", "Se protéger"], ["flee", "Fuir"]]:
 		_action(option[1], "combat", actor, {"option": option[0]})
+	if hero.feat == "brawler": _action("Frapper du poing", "combat", actor, {"option": "brawl"})
 	for member: Dictionary in _state.party:
 		if member.slot == actor or member.rank != hero.rank: continue
 		_action("Bandage : " + member.name, "combat", actor, {"option": "heal", "target": member.slot})
 		var action: String = "aid" if member.hp == 0 else "assist"
 		_action(("Relever : " if action == "aid" else "Aider : ") + member.name, "combat", actor, {"option": action, "target": member.slot})
+		if hero.feat == "field_medic" and member.hp == 0 and member.death_successes < 3 and not c.get("medic_used", false):
+			_action("Stabiliser : " + member.name, "combat", actor, {"option": "stabilize", "target": member.slot})
 	for row: Dictionary in enemy.get("talk", []):
 		if not c.talked.has(row.id) and (not row.has("class_id") or row.class_id == hero.class_id):
 			_action("%s (DD %d)" % [row.label, row.dc], "combat", actor, {"option": "talk", "target": row.id})
@@ -450,6 +473,9 @@ func _render_story() -> void:
 		_heading(hero.name)
 		for row: Dictionary in options:
 			var allowed: bool = (not row.has("class_id") or row.class_id == hero.class_id) and (not row.has("min_humanism") or hero.humanism >= row.min_humanism) and (not row.has("max_humanism") or hero.humanism <= row.max_humanism) and (not row.has("requires_flag") or _state.flags.has(row.requires_flag))
+			if row.has("min_chrome") and hero.chrome < row.min_chrome and not hero.implants.values().has("auxiliary_cortex"): continue
+			if row.has("requires_track") and c.get("unlocked_track") != row.requires_track: continue
+			if c.has("unlocked_track") and not row.has("requires_track") and row.get("outcome") != "leave": continue
 			if not allowed: continue
 			if not special and c.options_used.has(row.id): continue
 			if special and ((row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue

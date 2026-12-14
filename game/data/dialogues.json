@@ -1,4 +1,39 @@
 {
+  "waiting_faithful": {
+    "name": "La première consigne",
+    "target": [
+      "lowest_humanism",
+      "least_addressed",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "waiting",
+    "nodes": {
+      "waiting": {
+        "text": "« Vous avez votre consigne ? » L’écran noir s’allume : un œil, puis l’horaire.",
+        "options": [
+          {
+            "id": "answer",
+            "label": "Répondre au Fidèle",
+            "next": "rest"
+          }
+        ]
+      },
+      "rest": {
+        "text": "« 17 h 00. Repos. » Tous s’assoient. Un homme tombe. Personne ne le regarde.",
+        "options": [
+          {
+            "id": "ask",
+            "label": "Depuis quand attendez-vous ?",
+            "effects": {
+              "flag": "LORE_Z1_PNJ_01",
+              "text": "« Des années. Je ne pars pas sans consigne. »"
+            }
+          }
+        ]
+      }
+    }
+  },
   "refugee": {
     "name": "Le réfugié",
     "target": [

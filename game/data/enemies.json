@@ -1,4 +1,146 @@
 {
+  "clockwork_patrol": {
+    "name": "Patrouille automatique",
+    "hp": 22,
+    "ac": 14,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "pulse",
+        "name": "Impulsion",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 6,
+        "ranged": true
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  },
+  "obedient_enforcer": {
+    "name": "Fidèle du contrôle",
+    "hp": 19,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "baton",
+        "name": "Coup de matraque",
+        "zone": "right_arm",
+        "hit": 3,
+        "die": 6,
+        "bonus": 1
+      }
+    ],
+    "loot": {
+      "coins": 4
+    }
+  },
+  "tollkeeper": {
+    "name": "Péager en alarme",
+    "hp": 45,
+    "ac": 16,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "press",
+        "name": "Bras-presse",
+        "zone": "right_arm",
+        "hit": 5,
+        "die": 6,
+        "dice": 2,
+        "bonus": 3
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  },
   "sentinel": {
     "name": "Sentinelle greffée",
     "hp": 26,
