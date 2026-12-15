@@ -16,11 +16,14 @@ const BAKED := "res://assets/baked/battle/"
 const REF := Vector2(1842, 1580)
 const SCENE_H := 1280.0
 const HUD_H := 300.0
-const MONSTER_H := 900.0
-const MONSTER_TOP := 70.0
+# proportions mesurées sur la maquette réelle (pas sur les constantes du
+# pipeline : les glyphes rasterises font ~1,25x la hauteur source) — le
+# monstre est imposant, les pieds proches du sol vers y=1210
+const MONSTER_H := 1110.0
+const MONSTER_TOP := 100.0
 const MONSTER_CX := 921.0
 const HERO_XS := [300.0, 640.0, 1500.0]
-const HERO_H := 470.0
+const HERO_H := 585.0
 const HERO_BOTTOM := 1320.0  # déborde de 40 px sur le HUD
 const TARGET_RECT := Rect2(1270, 330, 380, 230)
 const TARGET_ROW_H := 48.0

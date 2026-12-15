@@ -1,0 +1,146 @@
+"""bake_exploration_assets.py -- produit l'asset pre-cuit de l'ecran d'exploration (R3).
+
+Replication exacte du pipeline de la maquette validee (v9d.py) avec les
+parametres documentes dans tools/ascii_mock/README.md :
+    SRC=v9/map_src2.png DK=0.16 python3 v9d.py 97 v9/map_k.png 12 0.10
+(P=97, QN=12, LT=0.10, DK=0.16). Les heros sont composites dans la scene avant
+conversion, comme sur la maquette. Le texte de la barre de statut n'est PAS
+cuit : il est dessine par le moteur avec les donnees reelles de la partie.
+
+Usage : python3 tools/ascii_bake/bake_exploration_assets.py
+"""
+import os
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+MOCK = os.path.join(ROOT, "tools", "ascii_mock")
+OUT = os.path.join(ROOT, "game", "assets", "baked", "explore")
+FONT = os.path.join(ROOT, "game", "assets", "fonts", "JetBrainsMono-Bold.ttf")
+
+# parametres de la maquette validee (README)
+P, QN, LT, DK = 97.0, 12, 0.10, 0.16
+RAMP = " .,:;-=+*cxoeaO#%@"
+
+
+def trim(im, thr=12):
+    a = np.asarray(im.convert('L'))
+    ys, xs = np.where(a > thr)
+    return im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+def bmask(im, thr=14):
+    a = np.asarray(im.convert('L'))
+    return Image.fromarray(((a > thr) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))
+
+
+def bake_courtyard():
+    src = Image.open(os.path.join(MOCK, "v9", "map_src2.png")).convert('RGB')
+    H = Image.open(os.path.join(MOCK, "v7", "heroes_src.png")).convert('RGB')
+    heroes = [trim(H.crop((100, 180, 520, 820))), trim(H.crop((600, 180, 950, 820))), trim(H.crop((1080, 180, 1420, 820)))]
+    th = 230
+    heroes = [h.resize((int(h.width * th / h.height), th), Image.LANCZOS) for h in heroes]
+    pos = [(760, 400), (690, 590), (800, 770)]
+    comp = src.copy()
+    hm = Image.new('L', src.size, 0)
+    for h, (x, y) in zip(heroes, pos):
+        m = bmask(h)
+        x -= h.width // 2
+        comp.paste(h, (x, y), m)
+        hm.paste(m, (x, y), m)
+    cw, ch, fs = 5, 8, 8
+    Hh, Ww = comp.height, comp.width
+    rows, cols = Hh // ch, Ww // cw
+
+    def cellmean(a):
+        a = a[:rows * ch, :cols * cw]
+        return a.reshape(rows, ch, cols, cw, *a.shape[2:]).mean((1, 3))
+
+    a = np.asarray(comp).astype(np.float32) / 255
+    col = cellmean(a)
+    hmc = cellmean(np.asarray(hm).astype(np.float32) / 255) > 0.4
+    sm = np.asarray(comp.filter(ImageFilter.MedianFilter(11)).convert('L')).astype(np.float32) / 255
+    gx = np.zeros_like(sm)
+    gy = np.zeros_like(sm)
+    gx[:, 2:-2] = sm[:, 4:] - sm[:, :-4]
+    gy[2:-2] = sm[4:] - sm[:-4]
+    g = np.hypot(gx, gy)
+    gc = cellmean(g)
+    gxc = cellmean(gx)
+    gyc = cellmean(gy)
+    ang = (np.degrees(np.arctan2(gyc, gxc)) + 180) % 180
+    lum = col @ np.array([.299, .587, .114])
+    lo, hi = np.percentile(lum, 2), np.percentile(lum, 99.7)
+    v = np.clip((lum - lo) / (hi - lo), 0, 1) ** 0.62
+    t1 = np.percentile(gc, P)
+    t0 = np.percentile(gc, P - 6)
+    dil = np.zeros_like(hmc)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            dil |= np.roll(np.roll(hmc, dy, 0), dx, 1)
+    ring = dil & ~hmc
+    cim = Image.fromarray((cellmean(np.asarray(comp.filter(ImageFilter.MedianFilter(9))).astype(np.float32))).astype(np.uint8))
+    q = cim.quantize(colors=QN, method=Image.Quantize.MEDIANCUT).filter(ImageFilter.ModeFilter(5))
+    lab = np.asarray(q)
+    pal = np.array(q.getpalette()[:QN * 3]).reshape(-1, 3) / 255
+    ll = pal @ np.array([.299, .587, .114])
+    bd = np.zeros_like(hmc)
+    if DK > 0:
+        L = src.convert('L')
+        sl = np.asarray(L).astype(np.float32) / 255
+        cl = np.asarray(L.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))).astype(np.float32) / 255
+        bd |= cellmean(((cl - sl) > DK).astype(np.float32)) > 0.3
+    for dy, dx in ((0, 1), (1, 0)):
+        o = np.roll(np.roll(lab, -dy, 0), -dx, 1)
+        diff = (lab != o) & (np.abs(ll[lab] - ll[o]) > LT)
+        bd |= diff
+    m_ = col.mean(-1, keepdims=True)
+    col = np.clip(m_ + (col - m_) * 1.2, 0, 1)
+    font = ImageFont.truetype(FONT, fs)
+    bx = font.getbbox("M")
+    gw = bx[2] - bx[0] + 1
+    gh = int(fs * 1.25)
+    img = Image.new('RGB', (cols * gw, rows * gh))
+    d = ImageDraw.Draw(img)
+    for r in range(rows):
+        for c in range(cols):
+            if ring[r, c]:
+                continue
+            cc = col[r, c]
+            vv = v[r, c]
+            hero = hmc[r, c]
+            if hero:
+                mm = cc.mean()
+                cc = np.clip(mm + (cc - mm) * 1.3, 0, 1)
+                vv = min(1, 0.3 + vv * 1.3)
+            mx = cc.max() + 1e-4
+            cc = np.clip(cc / mx * (0.22 + 0.9 * vv), 0, 1)
+            if not hero and (gc[r, c] > t1 or bd[r, c]):
+                continue
+            if vv < 0.05:
+                continue
+            if not hero and gc[r, c] > t0:
+                t = ang[r, c]
+                chx = '|' if (t < 22 or t > 158) else ('-' if 68 < t < 112 else ('/' if t < 68 else '\\'))
+                cc = cc * 0.8
+            else:
+                chx = RAMP[min(len(RAMP) - 1, int(vv * (len(RAMP) - 1)))]
+            d.rectangle([c * gw, r * gh, c * gw + gw - 1, r * gh + gh - 1], fill=tuple(int(x * 255 * 0.08) for x in cc))
+            if chx != ' ':
+                d.text((c * gw, r * gh), chx, font=font, fill=tuple(int(x * 255) for x in cc))
+    glow = img.filter(ImageFilter.GaussianBlur(4))
+    img = ImageChops.add(img, glow.point(lambda x: int(x * 0.3)))
+    os.makedirs(OUT, exist_ok=True)
+    out_path = os.path.join(OUT, "courtyard.png")
+    img.save(out_path)
+    print("courtyard.png", img.size)
+
+
+def main():
+    bake_courtyard()
+    print("Assets exploration produits dans", os.path.relpath(OUT, ROOT))
+
+
+if __name__ == "__main__":
+    main()

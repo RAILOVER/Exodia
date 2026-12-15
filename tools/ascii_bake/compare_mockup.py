@@ -26,15 +26,17 @@ REF_W, REF_H = 1842, 1580
 TOL_X = REF_W * 0.02   # 36 px
 TOL_Y = REF_H * 0.02   # 31 px
 
-# Tableau de reference mesure sur la maquette (v9batt3.py / v8c.py) :
-# (x0, y0, x1, y1) dans le repere 1842 x 1580.
-# Le monstre : hauteur 900, sommet y=70, centre x=921, ratio d'aspect du sprite.
-MONSTER_W = int(900 * 486 / 1140)
+# Tableau de reference : proportions mesurees sur la maquette REELLE (le
+# monstre y fait ~1110 px de haut, pas 900 — les glyphes rasterises font
+# ~1,25x la hauteur source de la maquette). Sert de detection de regression
+# de mise en page, pas de validation pixel-par-pixel : le createur privilegie
+# un rendu bien proportionne et jouable a la reproduction stricte.
+MONSTER_W = int(1110 * 486 / 1140)
 TABLE = {
-    "monstre": (921 - MONSTER_W // 2, 70, 921 + MONSTER_W // 2, 70 + 900),
-    "heros_0": (300 - int(470 * 390 / 600) // 2, 1320 - 470, 300 + int(470 * 390 / 600) // 2, 1320),
-    "heros_1": (640 - int(470 * 300 / 600) // 2, 1320 - 470, 640 + int(470 * 300 / 600) // 2, 1320),
-    "heros_2": (1500 - int(470 * 258 / 600) // 2, 1320 - 470, 1500 + int(470 * 258 / 600) // 2, 1320),
+    "monstre": (921 - MONSTER_W // 2, 100, 921 + MONSTER_W // 2, 100 + 1110),
+    "heros_0": (300 - int(585 * 390 / 600) // 2, 1320 - 585, 300 + int(585 * 390 / 600) // 2, 1320),
+    "heros_1": (640 - int(585 * 300 / 600) // 2, 1320 - 585, 640 + int(585 * 300 / 600) // 2, 1320),
+    "heros_2": (1500 - int(585 * 258 / 600) // 2, 1320 - 585, 1500 + int(585 * 258 / 600) // 2, 1320),
     "panneau_cible": (1270, 330, 1650, 560),
     "hud": (0, 1280, 1842, 1580),
 }
