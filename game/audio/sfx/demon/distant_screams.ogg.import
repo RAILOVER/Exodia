@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/distant_screams.ogg-fdd3eb4232d9b22a7a24a6102
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0
