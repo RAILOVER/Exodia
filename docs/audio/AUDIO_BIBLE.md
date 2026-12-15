@@ -53,7 +53,7 @@ La banque est dans le projet, sous `game/audio/` (chargée en `res://audio/...`)
 
 ### Branchement dans le jeu
 
-- `game/audio/audio_director.gd` est un autoload (`AudioDirector`). Il écoute `event_emitted` et `state_changed` de la session (contrat dans [docs/dev/GAMEPLAY.md](../dev/GAMEPLAY.md)). L'hôte ou le solo appelle `AudioDirector.bind_session(session)`. Un joueur en réseau appelle `on_event()` et `on_state()` avec les vues de la passerelle.
+- `game/audio/audio_director.gd` est un autoload (`AudioDirector`). Les sessions directes appellent `AudioDirector.bind_session(session)`. Dans la scène de lobby, l'autoload repère le `CoopSession` de présentation et écoute ses signaux filtrés `event_received` et `state_updated`, pour l'hôte comme pour les invités ; quitter la partie réinitialise les boucles et les séquences. `game/net` ne connaît toujours pas l'audio.
 - `game/audio/sound_map.json` est la seule table à modifier pour changer un son. Elle contient :
   - `cues` : les sons, avec leurs variations au hasard (fichier, hauteur, volume) ;
   - `events` : le son de chaque événement, avec des cas selon un champ (par exemple `phase` pour la cuve) ;

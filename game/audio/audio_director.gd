@@ -1,18 +1,20 @@
 extends Node
 
-## Host and solo sessions bind their Session directly.
-## Network peers use on_event() and on_state() with gateway event_view() and snapshot(slot) data.
+## Direct Session instances bind explicitly.
+## Lobby CoopSession nodes are detected in the scene tree and filtered through the same event/state interface.
 
 const MAP_PATH := "res://audio/sound_map.json"
 const SETTINGS_PATH := "user://audio_settings.cfg"
 
 var played_cues: Array[String] = []
+var played_cue_times: Array[float] = []
 var phases_played: Array[String] = []
 
 var _sound_map: Dictionary = {}
 var _settings := ConfigFile.new()
 var _rng := RandomNumberGenerator.new()
 var _bound_session: Object
+var _bound_kind := ""
 var _previous_snapshot: Dictionary = {}
 var _has_previous_snapshot := false
 var _music_players: Array[AudioStreamPlayer] = []
@@ -33,6 +35,7 @@ var _sequence_generation := 0
 var _queued_events: Array[Dictionary] = []
 var _deferred_snapshot: Dictionary = {}
 var _has_deferred_snapshot := false
+var _skip_next_state_derivation := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -54,8 +57,13 @@ func _ready() -> void:
 			if saved is float or saved is int:
 				set_bus_volume(bus, float(saved), false)
 	_create_players()
+	call_deferred("_scan_for_coop_sessions")
+	if not get_tree().node_added.is_connected(_on_tree_node_added):
+		get_tree().node_added.connect(_on_tree_node_added)
 
 func _exit_tree() -> void:
+	if get_tree() != null and get_tree().node_added.is_connected(_on_tree_node_added):
+		get_tree().node_added.disconnect(_on_tree_node_added)
 	shutdown()
 
 func shutdown() -> void:
@@ -126,35 +134,136 @@ func _create_players() -> void:
 	add_child(_detail_timer)
 
 func bind_session(session: Object) -> void:
-	if _bound_session == session:
+	if _bound_session == session and _bound_kind == "direct":
 		return
 	unbind_session()
 	_bound_session = session
+	_bound_kind = "direct"
 	if _bound_session.has_signal("event_emitted"):
 		_bound_session.connect("event_emitted", Callable(self, "on_event"))
 	if _bound_session.has_signal("state_changed"):
 		_bound_session.connect("state_changed", Callable(self, "on_state"))
+	if _bound_session.has_method("snapshot"):
+		var current: Variant = _bound_session.call("snapshot")
+		if current is Dictionary and not current.is_empty():
+			on_state(current)
+
+func bind_coop_session(session: Object) -> void:
+	if _bound_session == session and _bound_kind == "coop":
+		return
+	if not _is_coop_session(session):
+		return
+	unbind_session()
+	_bound_session = session
+	_bound_kind = "coop"
+	_bound_session.connect("event_received", Callable(self, "on_event"))
+	_bound_session.connect("state_updated", Callable(self, "on_state"))
+	_bound_session.connect("session_ended", Callable(self, "_on_coop_session_ended"))
+	_bound_session.connect("game_started", Callable(self, "_on_coop_game_started"))
+	if _bound_session is Node:
+		(_bound_session as Node).connect("tree_exiting", Callable(self, "_on_coop_tree_exiting"))
+	var current: Variant = _bound_session.get("state")
+	if current is Dictionary and not current.is_empty():
+		on_state(current)
 
 func unbind_session() -> void:
-	_sequence_generation += 1
-	_blocking_sequence = false
 	if _bound_session != null and is_instance_valid(_bound_session):
 		var event_callable := Callable(self, "on_event")
 		var state_callable := Callable(self, "on_state")
-		if _bound_session.is_connected("event_emitted", event_callable):
-			_bound_session.disconnect("event_emitted", event_callable)
-		if _bound_session.is_connected("state_changed", state_callable):
-			_bound_session.disconnect("state_changed", state_callable)
+		if _bound_kind == "direct":
+			if _bound_session.is_connected("event_emitted", event_callable):
+				_bound_session.disconnect("event_emitted", event_callable)
+			if _bound_session.is_connected("state_changed", state_callable):
+				_bound_session.disconnect("state_changed", state_callable)
+		elif _bound_kind == "coop":
+			if _bound_session.is_connected("event_received", event_callable):
+				_bound_session.disconnect("event_received", event_callable)
+			if _bound_session.is_connected("state_updated", state_callable):
+				_bound_session.disconnect("state_updated", state_callable)
+			var ended_callable := Callable(self, "_on_coop_session_ended")
+			var started_callable := Callable(self, "_on_coop_game_started")
+			if _bound_session.is_connected("session_ended", ended_callable):
+				_bound_session.disconnect("session_ended", ended_callable)
+			if _bound_session.is_connected("game_started", started_callable):
+				_bound_session.disconnect("game_started", started_callable)
+			if _bound_session is Node:
+				var exiting_callable := Callable(self, "_on_coop_tree_exiting")
+				if (_bound_session as Node).is_connected("tree_exiting", exiting_callable):
+					(_bound_session as Node).disconnect("tree_exiting", exiting_callable)
 	_bound_session = null
+	_bound_kind = ""
+	_reset_audio_state()
+
+func _reset_audio_state() -> void:
+	_sequence_generation += 1
+	_blocking_sequence = false
 	_previous_snapshot.clear()
 	_has_previous_snapshot = false
 	_queued_events.clear()
 	_deferred_snapshot.clear()
 	_has_deferred_snapshot = false
+	_skip_next_state_derivation = false
 	if _detail_timer != null:
 		_detail_timer.stop()
 	_detail_state_key = ""
 	_detail_config.clear()
+	_stop_all_audio()
+
+func _scan_for_coop_sessions() -> void:
+	if not is_inside_tree():
+		return
+	_scan_for_coop_session(get_tree().root)
+
+func _scan_for_coop_session(node: Node) -> void:
+	if _is_coop_session(node):
+		if _is_presentation_session(node):
+			bind_coop_session(node)
+		return
+	for child: Node in node.get_children():
+		_scan_for_coop_session(child)
+
+func _on_tree_node_added(node: Node) -> void:
+	if not _is_coop_session(node):
+		return
+	if _is_presentation_session(node):
+		bind_coop_session(node)
+	else:
+		call_deferred("_bind_deferred_coop_session", node)
+
+func _bind_deferred_coop_session(node: Object) -> void:
+	if is_instance_valid(node) and _is_coop_session(node) and _is_presentation_session(node):
+		bind_coop_session(node)
+
+func _is_presentation_session(node: Object) -> bool:
+	if not is_inside_tree() or not (node is Node):
+		return false
+	var scene: Node = get_tree().current_scene
+	return scene != null and (scene == node or scene.is_ancestor_of(node as Node))
+
+func _is_coop_session(node: Object) -> bool:
+	return (
+		node != null
+		and node.has_signal("event_received")
+		and node.has_signal("state_updated")
+		and node.has_signal("session_ended")
+		and node.has_signal("game_started")
+		and node.has_method("submit_gameplay")
+		and node.has_method("gameplay_catalog")
+	)
+
+func _on_coop_tree_exiting() -> void:
+	if _bound_kind == "coop":
+		unbind_session()
+
+func _on_coop_session_ended() -> void:
+	_reset_audio_state()
+
+func _on_coop_game_started() -> void:
+	if _bound_session == null or not is_instance_valid(_bound_session):
+		return
+	var current: Variant = _bound_session.get("state")
+	if current is Dictionary and not current.is_empty():
+		on_state(current)
 
 func resolve_event(event: Dictionary) -> Dictionary:
 	var events: Dictionary = _sound_map.get("events", {})
@@ -212,12 +321,27 @@ func get_bus_volume(bus: String) -> float:
 	return clampf(db_to_linear(AudioServer.get_bus_volume_db(index)), 0.0, 1.0)
 
 func on_event(event: Dictionary) -> void:
+	if str(event.get("type", "")) == "restored":
+		_interrupt_for_restore()
+		_execute_action(resolve_event(event))
+		return
 	if _blocking_sequence:
 		_queued_events.append(event.duplicate(true))
 		return
 	_execute_action(resolve_event(event))
 
+func _interrupt_for_restore() -> void:
+	_sequence_generation += 1
+	_blocking_sequence = false
+	_queued_events.clear()
+	_deferred_snapshot.clear()
+	_has_deferred_snapshot = false
+	_skip_next_state_derivation = true
+	_stop_all_sfx()
+
 func on_state(snapshot: Dictionary) -> void:
+	if snapshot.is_empty():
+		return
 	if _blocking_sequence:
 		_deferred_snapshot = snapshot.duplicate(true)
 		_has_deferred_snapshot = true
@@ -225,7 +349,9 @@ func on_state(snapshot: Dictionary) -> void:
 	_apply_state(snapshot)
 
 func _apply_state(snapshot: Dictionary) -> void:
-	if _has_previous_snapshot:
+	var derive_one_shots := _has_previous_snapshot and not _skip_next_state_derivation
+	_skip_next_state_derivation = false
+	if derive_one_shots:
 		_derive_one_shots(_previous_snapshot, snapshot)
 	_apply_loop_state("Music", "music", snapshot)
 	_apply_loop_state("Ambience", "ambience", snapshot)
@@ -236,16 +362,15 @@ func _apply_state(snapshot: Dictionary) -> void:
 func _derive_one_shots(previous: Dictionary, current: Dictionary) -> void:
 	var previous_mode := str(previous.get("mode", ""))
 	var current_mode := str(current.get("mode", ""))
-	if previous_mode == "map" and current_mode == "map":
-		var previous_map := str(previous.get("map", ""))
-		var current_map := str(current.get("map", ""))
-		if previous_map != current_map:
-			var transitions: Dictionary = _sound_map.get("map_transitions", {})
-			var action: Variant = transitions.get(previous_map + ">" + current_map, {})
-			if action is Dictionary:
-				_execute_action(action)
-		else:
-			_play_footstep_if_moved(previous, current, current_map)
+	var previous_map := str(previous.get("map", ""))
+	var current_map := str(current.get("map", ""))
+	if not previous_map.is_empty() and not current_map.is_empty() and previous_map != current_map:
+		var transitions: Dictionary = _sound_map.get("map_transitions", {})
+		var action: Variant = transitions.get(previous_map + ">" + current_map, {})
+		if action is Dictionary:
+			_execute_action(action)
+	elif previous_mode == "map" and current_mode == "map" and previous_map == current_map:
+		_play_footstep_if_moved(previous, current, current_map)
 	var previous_key := state_key(previous)
 	var current_key := state_key(current)
 	if previous_key != current_key:
@@ -368,6 +493,24 @@ func _fade_loop_out(bus: String, seconds: float) -> void:
 	tween.tween_property(player, "volume_db", -60.0, seconds)
 	tween.tween_callback(player.stop)
 	_loop_tweens[player.get_instance_id()] = tween
+
+func _fade_all_loops_out(bus: String, seconds: float) -> void:
+	var players := _music_players if bus == "Music" else _ambience_players
+	for player: AudioStreamPlayer in players:
+		_kill_loop_tween(player)
+		if not player.playing:
+			continue
+		if seconds <= 0.0:
+			player.stop()
+			continue
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_SINE)
+		tween.set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(player, "volume_db", -60.0, seconds)
+		tween.tween_callback(player.stop)
+		_loop_tweens[player.get_instance_id()] = tween
+	_active_indices[bus] = -1
+	_active_cues[bus] = ""
 
 func _kill_loop_tween(player: AudioStreamPlayer) -> void:
 	var id := player.get_instance_id()
@@ -494,7 +637,9 @@ func _play_sequence(sequence_id: String) -> void:
 	if blocking:
 		_blocking_sequence = true
 	if bool(sequence.get("stop_music", false)):
-		_fade_loop_out("Music", 0.3)
+		_fade_all_loops_out("Music", 0.3)
+	if bool(sequence.get("stop_ambience", false)):
+		_fade_all_loops_out("Ambience", 0.3)
 	var steps: Array = sequence.get("steps", [])
 	var previous_at := 0.0
 	for step_value: Variant in steps:
@@ -511,7 +656,7 @@ func _play_sequence(sequence_id: String) -> void:
 				return
 		previous_at = at
 		if bool(step.get("silence", false)):
-			_stop_all_sfx()
+			_stop_all_audio()
 		var action: Dictionary = {}
 		if step.has("cue"):
 			action.cue = step.cue
@@ -521,7 +666,10 @@ func _play_sequence(sequence_id: String) -> void:
 			action.phase = step.phase
 		_execute_action(action)
 	if blocking:
-		await get_tree().create_timer(1.0).timeout
+		var release_wait := 1.0
+		if sequence.has("release_at"):
+			release_wait = maxf(0.0, float(sequence.get("release_at", 0.0)) - previous_at)
+		await get_tree().create_timer(release_wait).timeout
 		if generation != _sequence_generation:
 			return
 		_finish_blocking_sequence()
@@ -539,16 +687,36 @@ func _finish_blocking_sequence() -> void:
 	if apply_deferred:
 		on_state(deferred)
 
+func _stop_all_audio() -> void:
+	for player: AudioStreamPlayer in _music_players:
+		_kill_loop_tween(player)
+		player.stop()
+	for player: AudioStreamPlayer in _ambience_players:
+		_kill_loop_tween(player)
+		player.stop()
+	_active_indices["Music"] = -1
+	_active_indices["Ambience"] = -1
+	_active_cues["Music"] = ""
+	_active_cues["Ambience"] = ""
+	_stop_all_sfx()
+
 func _stop_all_sfx() -> void:
 	for index in range(_sfx_players.size()):
 		_sfx_generation[index] += 1
 		_sfx_players[index].stop()
 		_sfx_players[index].volume_db = 0.0
 
+func clear_played_cues() -> void:
+	played_cues.clear()
+	played_cue_times.clear()
+
 func _record_cue(cue_id: String) -> void:
 	if played_cues.size() >= 256:
 		played_cues.pop_front()
+		if not played_cue_times.is_empty():
+			played_cue_times.pop_front()
 	played_cues.append(cue_id)
+	played_cue_times.append(float(Time.get_ticks_msec()) / 1000.0)
 
 func _record_phase(phase: String) -> void:
 	if phases_played.size() >= 256:
