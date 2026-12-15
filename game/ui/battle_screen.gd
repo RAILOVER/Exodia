@@ -98,6 +98,9 @@ func _ready() -> void:
 	_monster = TextureRect.new()
 	_monster.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_monster.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	# nearest : les glyphes sont de la pixel-art — le filtrage bilineaire
+	# ecrasait les hautes lumieres lors de la mise a l'echelle
+	_monster.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_monster.texture = load(BAKED + "sentinel_battle.png")
 	_monster.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_monster)
@@ -106,6 +109,7 @@ func _ready() -> void:
 		var hero := TextureRect.new()
 		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		hero.texture = load(BAKED + "hero_back_%d.png" % i)
 		hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(hero)
@@ -177,9 +181,12 @@ func _layout() -> void:
 	# fond : exactement la zone de scène 1842x1280 du repère
 	_bg.position = _rp(0, 0)
 	_bg.size = Vector2(1842, 1280) * _scale
-	# monstre : hauteur 900, sommet y=70, centré x=921
+	# monstre : hauteur 900, sommet y=70, centré x=921 — largeur tirée du
+	# ratio réel de la texture (chaque ennemi a sa propre silhouette)
 	var mh := MONSTER_H * _scale
 	var mw := mh * 486.0 / 1140.0
+	if _monster.texture != null:
+		mw = mh * float(_monster.texture.get_width()) / float(_monster.texture.get_height())
 	_monster.size = Vector2(mw, mh)
 	_monster.position = _rp(MONSTER_CX, MONSTER_TOP) - Vector2(mw / 2.0, 0)
 	# héros : hauteur 470, bas à y=1320 (40 px sur le HUD), centres x mesurés
@@ -275,6 +282,13 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
 		return  # appelé avant _ready : _ready rejouera show_snapshot
 	var c: Dictionary = _state.context
 	_actor = int(c.order[c.index])
+	# sprite propre a l'ennemi s'il existe (clockwork_patrol_battle.png, …),
+	# sinon la Sentinelle en silhouette generique
+	var path: String = BAKED + "%s_battle.png" % c.id
+	if not ResourceLoader.exists(path):
+		path = BAKED + "sentinel_battle.png"
+	if _monster.texture == null or _monster.texture.resource_path != path:
+		_monster.texture = load(path)
 	_fill_commands()
 	_fill_cards()
 	_layout()
