@@ -1,22 +1,24 @@
-﻿extends SceneTree
+extends SceneTree
 ## Harnais de capture R2 : pilote une vraie Session jusqu'au combat contre la
-## Sentinelle, affiche l'écran de combat pré-cuit et sauvegarde des captures PNG.
+## Sentinelle, affiche l'écran de combat pré-cuit à la résolution exacte de la
+## maquette (1842x1580, via un SubViewport) et sauvegarde des captures PNG.
 ## Usage (fenêtré, pas headless) : godot --path game --script res://tools_capture_battle.gd
 
 const Session = preload("res://systems/session.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
 
 const OUT_DIR := "C:/Users/Pc/exodia/docs/art/review/"
+const REF := Vector2i(1842, 1580)
 
 var _session: Session
 var _catalog: Dictionary
 var _screen: Control
+var _viewport: SubViewport
 var _frames := 0
 
 
 func _initialize() -> void:
-	root.size = Vector2i(1842, 1280)
-	root.move_to_center()
+	root.size = Vector2i(920, 790)
 	_session = Session.new(true, 39)
 	_session._save_path = ""
 	_catalog = _session.catalog()
@@ -30,22 +32,14 @@ func _initialize() -> void:
 		if snap.mode == "combat":
 			break
 		_session.dispatch({"type": "move", "actor": snap.leader, "revision": snap.revision, "option": "north"})
-	var final: Dictionary = _session.snapshot()
-	print("mode apres marche : ", final.mode, " — ennemi : ", final.context.get("id", "?") if final.mode == "combat" else "-")
+	_viewport = SubViewport.new()
+	_viewport.size = REF
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(_viewport)
 	_screen = BattleScreen.new()
-	root.add_child(_screen)
+	_viewport.add_child(_screen)
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_screen.show_snapshot(final, _catalog)
-	var diag := FileAccess.open("C:/Users/Pc/capture_diag.txt", FileAccess.WRITE)
-	diag.store_line("mode=" + str(final.mode))
-	diag.store_line("party_size=" + str(final.get("party", []).size()))
-	if final.mode == "combat":
-		diag.store_line("order=" + str(final.context.order) + " index=" + str(final.context.index))
-		diag.store_line("hero0=" + str(final.party[0].get("name", "?")) + " hp=" + str(final.party[0].get("hp", "?")))
-	diag.store_line("cmd_children=" + str(_screen._cmd_list.get_child_count()))
-	diag.store_line("card0_children=" + str(_screen._cards[0].get_child_count()))
-	diag.store_line("screen_visible=" + str(_screen.visible))
-	diag.close()
+	_screen.size = Vector2(REF)
 
 
 func _process(_delta: float) -> bool:
@@ -64,6 +58,6 @@ func _process(_delta: float) -> bool:
 
 
 func _capture(name: String) -> void:
-	var image := root.get_viewport().get_texture().get_image()
+	var image := _viewport.get_texture().get_image()
 	image.save_png(OUT_DIR + name + ".png")
 	print("capture : ", OUT_DIR + name + ".png")
