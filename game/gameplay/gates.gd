@@ -132,6 +132,8 @@ func _render(snapshot: Dictionary) -> void:
 	_state = snapshot
 	if _state.mode == "combat":
 		_margin.visible = false
+		if _explore.visible:
+			_explore.visible = false
 		_battle.show_snapshot(snapshot, _data)
 		return
 	if _battle.visible:
