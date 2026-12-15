@@ -1,6 +1,8 @@
-extends Control
+﻿extends Control
 
 const Session = preload("res://systems/session.gd")
+const BattleScreen = preload("res://ui/battle_screen.gd")
+const ExploreScreen = preload("res://ui/explore_screen.gd")
 const Characters = preload("res://systems/characters.gd")
 const SIGILS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%&*"
 
@@ -15,6 +17,9 @@ var _actions: VBoxContainer
 var _view: Label
 var _title: Label
 var _log: Label
+var _margin: MarginContainer
+var _battle: Control
+var _explore: Control
 var _lines: Array[String] = []
 var _combat_card := false
 var _trap_playing := false
@@ -36,12 +41,12 @@ func _ready() -> void:
 		_coop.state_updated.connect(_render)
 		_coop.event_received.connect(_event)
 		_coop.lobby_updated.connect(_on_lobby_updated)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["top", "bottom", "left", "right"]: margin.add_theme_constant_override("margin_" + side, 12)
-	add_child(margin)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["top", "bottom", "left", "right"]: _margin.add_theme_constant_override("margin_" + side, 12)
+	add_child(_margin)
 	var body := VBoxContainer.new()
-	margin.add_child(body)
+	_margin.add_child(body)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", 23)
 	body.add_child(_title)
@@ -61,6 +66,14 @@ func _ready() -> void:
 	_log = Label.new()
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_log)
+	_battle = BattleScreen.new()
+	_battle.visible = false
+	_battle.command_requested.connect(_send)
+	add_child(_battle)
+	_explore = ExploreScreen.new()
+	_explore.visible = false
+	_explore.command_requested.connect(_send)
+	add_child(_explore)
 	if _coop == null:
 		_preset(0)
 	_render(_current_state())
@@ -86,14 +99,21 @@ func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 		AudioDirector.play_cue("ui_back")
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 
+func _host() -> Control:
+	if _explore != null and _explore.visible:
+		return _explore.actions_container()
+	return _actions
+
+
 func _button(label: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = label
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(func() -> void:
 		AudioDirector.play_cue("ui_select")
 	)
 	button.pressed.connect(action)
-	_actions.add_child(button)
+	_host().add_child(button)
 
 func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
 	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
@@ -104,12 +124,35 @@ func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -
 func _heading(text: String) -> void:
 	var label := Label.new()
 	label.text = text
-	_actions.add_child(label)
+	_host().add_child(label)
 
 func _render(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_state = snapshot
+	if _state.mode == "combat":
+		_margin.visible = false
+		if _explore.visible:
+			_explore.visible = false
+		_battle.show_snapshot(snapshot, _data)
+		return
+	if _battle.visible:
+		_battle.visible = false
+	# mode carte : l'ecran d'exploration pre-cuit prend le pas sur l'interface
+	# texte — les actions y sont construites par _render_map comme avant,
+	# seule leur conteneur change
+	if _state.mode == "map":
+		for child: Node in _explore.actions_container().get_children():
+			child.queue_free()
+		_margin.visible = false
+		_explore.show_snapshot(snapshot, _data)
+		_explore.set_log_lines(_lines)
+		if _coop != null:
+			_button("Quitter la partie", _coop.leave_lobby)
+		_render_map()
+		return
+	_explore.visible = false
+	_margin.visible = true
 	for child: Node in _actions.get_children():
 		_actions.remove_child(child)
 		child.queue_free()
@@ -163,7 +206,9 @@ func _event(event: Dictionary) -> void:
 			_lines.append("%s : d20 %s → %d ; %s = %d / DD %d (%s)" % [
 				event.label, str(event.faces), event.natural, ", ".join(bonuses), event.total, event.dc,
 				"réussi" if event.success else "raté"])
-		"damage_roll": _lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
+		"damage_roll":
+			_lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
+			if _battle.visible: _battle.flash_damage()
 		"cutscene":
 			if event.id == "lost_beauty_death": _trap_playing = true
 		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _current_state().party[event.actor].name])

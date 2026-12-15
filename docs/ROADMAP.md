@@ -15,7 +15,11 @@ Lire d'abord : `README.md`, `docs/BRIEF.md`, `docs/design/VERTICAL_SLICE.md`, `d
 3. **Séparation stricte** : `game/systems/` (règles) et `game/net/` (réseau) ne connaissent pas le rendu. Le rendu lit `gateway.snapshot(slot)` et `event_view(...)`, il ne modifie jamais l'état.
 4. **Données avant code** : ennemis, rencontres, dialogues et zones vont dans `game/data/*.json`. Ajouter un ennemi ne doit pas demander de nouveau code.
 5. **Docs en français, code et identifiants en anglais.**
-6. **L'agent ne juge pas la beauté.** Toute tâche visuelle se termine par une capture (`docs/art/review/<tâche>.png`) que le créateur valide. Pas de validation : pas de fusion.
+6. **L'agent ne juge pas la beauté.** Toute tâche visuelle se termine par une capture (`docs/art/review/<tâche>.png`) que le créateur valide. Pas de validation : pas de fusion. Pour toute UI tirée d'une maquette :
+   1. **Mesurer avant de coder.** Extraire d'abord les coordonnées exactes du script qui a produit la maquette (`tools/ascii_mock/`), dans un tableau de référence. Interdit d'estimer une proportion à l'œil.
+   2. **Capturer à la résolution de la maquette** (1842×1580 pour le combat), avec le même état (pour le combat : Sentinelle, meneur actif, panneau de ciblage ouvert).
+   3. **Comparer automatiquement** avec `tools/ascii_bake/compare_mockup.py` : superposition à 50 %, carte des différences, et cadres englobants mesurés dans la capture comparés au tableau de référence. **Échec si un écart dépasse 2 %** de la largeur ou de la hauteur du repère.
+   4. **Le rapport joint la superposition et la liste chiffrée des écarts.** Ne jamais écrire « reproduit la maquette » si la comparaison échoue. Le créateur valide ensuite.
 7. **Ne pas inventer de lore.** Tout texte narratif vient de `docs/lore/` ou est marqué `[PROPOSITION]` pour validation.
 8. **Contenu sensible** : agression hors champ mais comprise ; cuves et séduction suggérées, jamais explicites ; personnages adultes.
 9. **Aucun fichier de Fear & Hunger** dans le dépôt.
