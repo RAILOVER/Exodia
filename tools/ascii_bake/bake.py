@@ -273,10 +273,14 @@ def bake_sprite(src_path, out_path, cell=(5, 8), fs=8, height=None, ring=1,
     col = np.pad(col, ((ring, ring), (ring, ring), (0, 0)))
     rows += 2 * ring
     cols += 2 * ring
+    # contour noir fin : dilation iterative 4-connexe (comme le monstre de la
+    # maquette de combat) — la silhouette reste detachee du decor une fois collee
     dil = m.copy()
-    for dy in range(-ring, ring + 1):
-        for dx in range(-ring, ring + 1):
-            dil |= np.roll(np.roll(m, dy, 0), dx, 1)
+    for _ in range(ring):
+        step = dil.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            step |= np.roll(np.roll(dil, dy, 0), dx, 1)
+        dil = step
     lum = col @ LUMW
     lo, hi = np.percentile(lum[m], 2), np.percentile(lum[m], 99.5)
     v = np.clip((lum - lo) / (hi - lo), 0, 1) ** 0.7
