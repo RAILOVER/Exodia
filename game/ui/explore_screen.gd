@@ -145,18 +145,20 @@ func _layout() -> void:
 	_bar_left.position = _rp(18, SCENE_H + 10)
 	_bar_right.add_theme_font_size_override("font_size", fs)
 	_bar_right.position = _rp(REF.x - 560, SCENE_H + 10)
-	# panneau d'actions a droite, sur la zone sombre du tableau
+	# panneau d'actions a droite, sur la zone sombre du tableau — taille fixe,
+	# le defilement prend le relais quand les actions sont nombreuses
 	_actions_panel.position = _rp(1330, 60)
-	_actions_panel.size = Vector2(480, 900) * _scale
-	# mini-carte en haut a gauche
+	_actions_panel.size = Vector2(460, 1080) * _scale
+	# mini-carte en haut a gauche — fond dimensionne sur le texte reel
 	_minimap.add_theme_font_size_override("font_size", _font_size(13))
-	var mm_size: Vector2 = _minimap.get_minimum_size() + Vector2(24, 16)
+	var mm_text: Vector2 = _minimap.get_minimum_size() / maxf(_scale, 0.01)
+	var mm_size: Vector2 = mm_text + Vector2(24, 16)
 	_minimap_bg.position = _rp(24, 24)
-	_minimap_bg.size = mm_size * _scale * 0.8
+	_minimap_bg.size = mm_size * _scale
 	_minimap.position = _rp(24, 24) + Vector2(12, 8) * _scale
 	_log_label.add_theme_font_size_override("font_size", _font_size(15))
 	_log_label.position = _rp(24, 24) + Vector2(0, mm_size.y + 30) * _scale
-	_log_label.size = Vector2(700, 200) * _scale
+	_log_label.size = Vector2(900, 260) * _scale
 
 
 func _style_action_node(node: Node) -> void:
