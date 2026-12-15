@@ -2,6 +2,9 @@ extends SceneTree
 
 const Session = preload("res://systems/session.gd")
 const Dice = preload("res://systems/dice.gd")
+const LobbySession = preload("res://net/coop_session.gd")
+const Transport = preload("res://net/net_transport.gd")
+const NetProto = preload("res://net/net_protocol.gd")
 
 var _checks := 0
 var _failures := 0
@@ -34,10 +37,14 @@ func _run() -> void:
 	_static_resources()
 	_volume_check()
 	_emitter_coverage()
-	_refugee_and_vat()
+	await _ambient_details_finish()
+	await _lobby_audio_path()
+	await _refugee_and_vat()
 	await _gate_entry_and_exit()
 	_spared_and_fight()
 	_sentinel_combat()
+	await _combat_defeat_audio()
+	await _lost_beauty_trap_restore_interrupt()
 	await _lost_beauty_trap()
 	await _upper_city_audio()
 	await _tollkeeper_outcomes()
@@ -58,6 +65,10 @@ func _static_resources() -> void:
 	for bus: String in expected_buses:
 		_expect(AudioServer.get_bus_index(bus) >= 0, "bus exists: " + bus)
 	var cues: Dictionary = _sound_map.get("cues", {})
+	var detail_cue_ids: Dictionary = {}
+	for detail_config: Dictionary in _sound_map.get("ambience_details", {}).values():
+		for detail_cue: String in detail_config.get("cues", []):
+			detail_cue_ids[detail_cue] = true
 	for cue_id: String in cues:
 		var cue: Dictionary = cues[cue_id]
 		var bus := str(cue.get("bus", ""))
@@ -66,8 +77,12 @@ func _static_resources() -> void:
 			_expect(ResourceLoader.exists(path), "resource exists: " + path)
 			var stream: Resource = ResourceLoader.load(path)
 			_expect(stream is AudioStream, "resource is AudioStream: " + path)
-			if bus in ["Music", "Ambience"]:
-				var ogg := stream as AudioStreamOggVorbis
+			var ogg := stream as AudioStreamOggVorbis
+			if detail_cue_ids.has(cue_id):
+				var has_cutoff := float(cue.get("max_seconds", 0.0)) > 0.0
+				_expect((ogg != null and not ogg.loop) or has_cutoff,
+					"timed ambience detail finishes or has a cutoff: " + cue_id + ": " + path)
+			elif bus in ["Music", "Ambience"]:
 				_expect(ogg != null and ogg.loop, "loop enabled for " + cue_id + ": " + path)
 	for table_name: String in ["events", "tracks", "enter", "map_transitions"]:
 		var table: Dictionary = _sound_map.get(table_name, {})
@@ -93,6 +108,21 @@ func _static_resources() -> void:
 	var sequences: Dictionary = _sound_map.get("sequences", {})
 	for sequence_id: String in sequences:
 		_check_sequence_references(sequence_id)
+	var trap_sequence: Dictionary = sequences.get("lost_beauty_death", {})
+	var laugh_stream: AudioStream = load("res://audio/sfx/demon/laugh_mocking.ogg")
+	var laugh_at := 0.0
+	for step: Dictionary in trap_sequence.get("steps", []):
+		if str(step.get("cue", "")) == "laugh_mocking":
+			laugh_at = maxf(laugh_at, float(step.get("at", 0.0)))
+	var laugh_end := laugh_at + (laugh_stream.get_length() if laugh_stream != null else 999.0)
+	_expect(float(trap_sequence.get("release_at", 0.0)) >= laugh_end - 0.05,
+		"the Lost Beauty sequence releases defeat audio after the full laugh")
+	var defeat_sequence: Dictionary = sequences.get("party_defeat", {})
+	_expect(bool(defeat_sequence.get("stop_music", false)) and bool(defeat_sequence.get("stop_ambience", false)),
+		"party defeat stops music and ambience before the bells")
+	var defeat_steps: Array = defeat_sequence.get("steps", [])
+	_expect(not defeat_steps.is_empty() and float(defeat_steps[0].get("at", 0.0)) >= 1.0,
+		"party defeat keeps a silent beat before the first bell")
 	var expected_phases: Array[String] = [
 		"lost_beauty:1_meeting",
 		"lost_beauty:2_seduction",
@@ -167,6 +197,82 @@ func _emitter_coverage() -> void:
 			var event_type := result.get_string(1)
 			_expect(events.has(event_type), filename + " emitter has audio rule: " + event_type)
 
+func _ambient_details_finish() -> void:
+	_director.play_cue("detail_creak")
+	var player_index := _latest_sfx_player_index()
+	_expect(player_index >= 0, "timed creak ambience starts")
+	await create_timer(1.2).timeout
+	_expect(player_index < 0 or not _director._sfx_players[player_index].playing,
+		"timed creak ambience finishes instead of looping forever")
+
+func _lobby_audio_path() -> void:
+	var presentation_root := Node.new()
+	presentation_root.name = "LobbyScreen"
+	root.add_child(presentation_root)
+	current_scene = presentation_root
+	var coop: CoopSession = LobbySession.new()
+	presentation_root.add_child(coop)
+	await process_frame
+	_expect(_director._bound_session == coop and _director._bound_kind == "coop",
+		"AudioDirector auto-binds the lobby CoopSession")
+	_expect(coop.create_lobby(Transport.MODE_SOLO, "Audio test") == OK, "create the solo lobby")
+	_expect(coop.set_ready(true) == OK, "ready the solo lobby")
+	_expect(coop.start_game() == OK, "start the solo lobby game")
+	_expect(str(_director._active_cues.get("Ambience", "")) == "amb_creation",
+		"the initial lobby creation snapshot reaches the audio director")
+	var catalog: Dictionary = coop.gameplay_catalog()
+	for slot in range(3):
+		var sheet: Dictionary = catalog.characters.presets[slot].duplicate(true)
+		sheet.bond = (slot + 1) % 3
+		var create_command := {"type": "create", "actor": slot, "revision": int(coop.state.revision), "sheet": sheet}
+		_expect(coop.submit_gameplay(create_command) == OK, "submit lobby creation " + str(slot))
+	_director.clear_played_cues()
+	var start_command := {"type": "start", "actor": 0, "revision": int(coop.state.revision)}
+	_expect(coop.submit_gameplay(start_command) == OK, "submit lobby party start")
+	_expect(coop.state.mode == "map" and coop.state.map == "outside", "the lobby party reaches the outside map")
+	_expect(_director.played_cues.has("music_explore_castle"),
+		"lobby start plays exploration music")
+	_expect(_director.played_cues.has("amb_outside"),
+		"lobby start plays the outside ambience")
+	var map_snapshot: Dictionary = coop.state.duplicate(true)
+	_director.clear_played_cues()
+	var move_command := {"type": "move", "actor": 0, "revision": int(coop.state.revision), "option": "north"}
+	_expect(coop.submit_gameplay(move_command) == OK, "submit a lobby move")
+	_expect(_director.played_cues.has("step_gravel"), "lobby movement plays footsteps")
+	var moved_snapshot: Dictionary = coop.state.duplicate(true)
+	coop.leave_lobby()
+	_expect(not _loop_players_playing(), "leaving the lobby game resets active audio")
+	_director.unbind_session()
+	coop.queue_free()
+
+	var guest: CoopSession = LobbySession.new()
+	presentation_root.add_child(guest)
+	await process_frame
+	_expect(_director._bound_session == guest and _director._bound_kind == "coop",
+		"AudioDirector auto-binds a joining CoopSession")
+	guest._gameplay = Session.new(false)
+	guest.local_slot = 1
+	_director.clear_played_cues()
+	guest._receive_host_message(NetProto.STATE_SNAPSHOT, {
+		"state": map_snapshot,
+		"events": [{"type": "intro", "text": "test"}],
+	})
+	_expect(int(guest.state.get("revision", -1)) == int(map_snapshot.revision),
+		"the guest applies the host snapshot")
+	_expect(_director.played_cues.has("intro_sting"), "guest events reach the audio director")
+	_expect(str(_director._active_cues.get("Music", "")) == "music_explore_castle",
+		"the initial guest snapshot starts exploration music")
+	_director.clear_played_cues()
+	guest._receive_host_message(NetProto.STATE_SNAPSHOT, {"state": moved_snapshot, "events": []})
+	_expect(_director.played_cues.has("step_gravel"), "guest state updates derive footsteps")
+	guest.queue_free()
+	await process_frame
+	_expect(_director._bound_session == null and not _loop_players_playing(),
+		"freeing a lobby session resets the audio binding and loops")
+	current_scene = null
+	presentation_root.queue_free()
+	await process_frame
+
 func _attach_session(session: Session) -> void:
 	session.event_emitted.connect(_capture_event)
 	session.state_changed.connect(_capture_snapshot)
@@ -184,6 +290,7 @@ func _capture_snapshot(snapshot: Dictionary) -> void:
 
 func _new_session(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 	var session: Session = Session.new(true, seed_value)
+	session._save_path = ""
 	_attach_session(session)
 	var catalog: Dictionary = session.catalog()
 	for slot in range(3):
@@ -218,7 +325,12 @@ func _refugee_and_vat() -> void:
 	_walk(session, "north", 17)
 	_walk(session, "west", 6)
 	_walk(session, "north", 13)
+	_director.clear_played_cues()
 	_expect(_send(session, "interact", 0, {"option": "postern"}), "enter guardroom through postern")
+	await create_timer(1.7).timeout
+	_expect(_contains_in_order(_director.played_cues,
+		["lock", "door_enter_castle", "door_close_heavy"]),
+		"first guardroom entry plays the door sequence: " + str(_director.played_cues))
 	state = session.snapshot()
 	_expect(state.mode == "vat", "guardroom transfer opens vat call")
 	if state.mode != "vat":
@@ -378,8 +490,36 @@ func _sentinel_combat() -> void:
 			break
 	_expect(fled, "a party flees the Sentinel encounter")
 
-func _lost_beauty_trap() -> void:
-	var trap_session: Session
+func _combat_defeat_audio() -> void:
+	var session: Session = _new_session(417)
+	session._state.positions[0] = [10, 11]
+	_expect(_send(session, "interact", 0, {"option": "sentinel"}), "open Sentinel combat for defeat audio")
+	if session.snapshot().mode != "combat":
+		return
+	_expect(str(_director._active_cues.get("Music", "")) == "music_combat_boss",
+		"combat music is active before the defeat")
+	_expect(str(_director._active_cues.get("Ambience", "")) == "amb_outside",
+		"exploration ambience is active before the defeat")
+	_director.clear_played_cues()
+	var victim := 0
+	session._state.party[victim].hp = 0
+	session._state.party[victim].death_failures = 2
+	session._state.context.order = [1, 0, 2, 3]
+	session._state.context.index = 0
+	session._dice = Dice.new(_seed_for_d20(1))
+	_expect(_send(session, "combat", 1, {"option": "guard"}), "advance to the fatal death save")
+	_expect(session.snapshot().mode == "defeat", "the fatal death save defeats the party")
+	await create_timer(0.7).timeout
+	_expect(not _loop_players_playing(), "combat defeat stops music and ambience before the first bell")
+	_expect(not _director.played_cues.has("defeat_bell"), "the first defeat bell waits for the silent beat")
+	await create_timer(0.6).timeout
+	_expect(_director.played_cues.has("defeat_bell"), "the first defeat bell plays after the silent beat")
+	await create_timer(4.2).timeout
+	_expect(str(_director._active_cues.get("Music", "")) == "music_defeat"
+		and str(_director._active_cues.get("Ambience", "")) == "amb_defeat",
+		"the defeat soundtrack starts when the bell sequence ends")
+
+func _make_lost_beauty_trap_session() -> Session:
 	for seed_value in range(1, 32):
 		var candidate: Session = _new_session(seed_value)
 		_walk(candidate, "north", 4)
@@ -389,18 +529,44 @@ func _lost_beauty_trap() -> void:
 		_walk(candidate, "north", 4)
 		if candidate.snapshot().mode != "special":
 			_expect(false, "trap route reaches Belle égarée")
-			return
+			return null
 		_send(candidate, "choose", 1, {"option": "approach"})
 		if candidate.snapshot().context.engaged != 1:
 			continue
 		_send(candidate, "choose", 1, {"option": "charm"})
 		if candidate.snapshot().mode == "defeat":
-			trap_session = candidate
-			break
-	_expect(trap_session != null, "two successful Seduction rolls cause the trap")
+			return candidate
+	return null
+
+func _lost_beauty_trap_restore_interrupt() -> void:
+	var trap_session: Session = _make_lost_beauty_trap_session()
+	_expect(trap_session != null, "two successful Seduction rolls cause the trap for restore interruption")
 	if trap_session == null:
 		return
-	await create_timer(10.0).timeout
+	_director.clear_played_cues()
+	await create_timer(1.9).timeout
+	_expect(_send(trap_session, "restore"), "restore during the Belle trap sequence")
+	_expect(not _director._blocking_sequence and _director._queued_events.is_empty()
+		and not _director._has_deferred_snapshot,
+		"restore clears the queued defeat event and deferred defeat snapshot")
+	await create_timer(7.2).timeout
+	_expect(not _director.played_cues.has("blade_out")
+		and not _director.played_cues.has("laugh_mocking")
+		and not _director.played_cues.has("defeat_bell"),
+		"an early restore cancels the pending trap and defeat cues: " + str(_director.played_cues))
+	_expect(str(_director._active_cues.get("Music", "")) == "music_explore_castle"
+		and str(_director._active_cues.get("Ambience", "")) == "amb_outside",
+		"an early restore resumes exploration audio immediately")
+
+func _lost_beauty_trap() -> void:
+	var trap_session: Session = _make_lost_beauty_trap_session()
+	_expect(trap_session != null, "two successful Seduction rolls cause the full trap")
+	if trap_session == null:
+		return
+	_director.clear_played_cues()
+	await create_timer(6.3).timeout
+	_expect(not _loop_players_playing(), "the trap silence stops dedicated music and ambience loops")
+	await create_timer(10.7).timeout
 	var expected_phases: Array[String] = [
 		"lost_beauty:1_meeting",
 		"lost_beauty:2_seduction",
@@ -411,14 +577,20 @@ func _lost_beauty_trap() -> void:
 	]
 	_expect(_contains_subsequence(_director.phases_played, expected_phases),
 		"all six Lost Beauty phases play in order: " + str(_director.phases_played))
-	var laugh_index: int = _director.played_cues.find("laugh_mocking")
-	var bell_index: int = _director.played_cues.find("defeat_bell")
+	var laugh_index: int = _director.played_cues.rfind("laugh_mocking")
+	var bell_index: int = _director.played_cues.rfind("defeat_bell")
 	_expect(laugh_index >= 0 and bell_index > laugh_index,
 		"mocking laugh precedes the defeat bell: " + str(_director.played_cues))
+	if laugh_index >= 0 and bell_index > laugh_index and _director.played_cue_times.size() == _director.played_cues.size():
+		var laugh_to_bell: float = _director.played_cue_times[bell_index] - _director.played_cue_times[laugh_index]
+		_expect(laugh_to_bell >= 6.4, "the defeat bell does not overlap the laugh (%.2f s)" % laugh_to_bell)
 	_expect(_send(trap_session, "restore"), "restore after Belle trap")
-	await create_timer(5.0).timeout
+	await create_timer(0.2).timeout
 	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "restored"),
-		"restore event is emitted after the sequence")
+		"restore event is emitted immediately after restoration")
+	_expect(str(_director._active_cues.get("Music", "")) == "music_explore_castle"
+		and str(_director._active_cues.get("Ambience", "")) == "amb_outside",
+		"restoring after the trap resumes exploration audio")
 
 func _upper_city_audio() -> void:
 	var session: Session = _new_session(914)
@@ -428,7 +600,7 @@ func _upper_city_audio() -> void:
 	_director.unbind_session()
 	_director.bind_session(session)
 	_director.on_state(session.snapshot())
-	_director.played_cues.clear()
+	_director.clear_played_cues()
 	_expect(_send(session, "interact", 0, {"option": "upper_city_gate"}),
 		"open the passage from the guardroom to the upper city")
 	_expect(session.snapshot().map == "upper_city", "arrive in the upper city")
@@ -499,6 +671,18 @@ func _upper_city_audio() -> void:
 		if session.snapshot().mode != "map":
 			break
 
+	if session.snapshot().mode == "map":
+		var leader := int(session.snapshot().leader)
+		session._state.positions[leader] = [10, 14]
+		_director.clear_played_cues()
+		_expect(_send(session, "interact", leader, {"option": "back_to_gates"}),
+			"return from the upper city to the guardroom")
+		_expect(session.snapshot().map == "guardroom", "the upper-city return reaches the guardroom")
+		await create_timer(1.3).timeout
+		_expect(_contains_in_order(_director.played_cues,
+			["climb_stairs", "climb_stairs", "door_enter_castle"]),
+			"the descend_guardroom transition sequence plays: " + str(_director.played_cues))
+
 func _tollkeeper_outcomes() -> void:
 	var implant: Session = _open_tollkeeper(241)
 	var implant_event_start := _events.size()
@@ -565,13 +749,31 @@ func _open_tollkeeper(seed_value: int) -> Session:
 	_director.unbind_session()
 	_director.bind_session(session)
 	_director.on_state(session.snapshot())
-	_director.played_cues.clear()
+	_director.clear_played_cues()
 	_expect(_send(session, "interact", 0, {"option": "inner_checkpoint"}), "open the Péager encounter")
 	_expect(session.snapshot().mode == "special" and session.snapshot().context.id == "tollkeeper",
 		"enter special:tollkeeper")
 	_expect(_director.played_cues.has("tollkeeper_greet")
 		and _director.played_cues.has("tollkeeper_beep"), "enter cue plays for special:tollkeeper")
 	return session
+
+func _loop_players_playing() -> bool:
+	for player: AudioStreamPlayer in _director._music_players:
+		if player.playing:
+			return true
+	for player: AudioStreamPlayer in _director._ambience_players:
+		if player.playing:
+			return true
+	return false
+
+func _latest_sfx_player_index() -> int:
+	var best_index := -1
+	var best_order := 0
+	for index in range(_director._sfx_order.size()):
+		if int(_director._sfx_order[index]) > best_order:
+			best_order = int(_director._sfx_order[index])
+			best_index = index
+	return best_index
 
 func _seed_for_d20(face: int) -> int:
 	for seed_value in range(1000):

@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/creak_01.ogg-8f0568f387339c39a473348e47d708d1
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0

@@ -25,7 +25,7 @@
 		"detail_thunder": {"bus": "Ambience", "files": ["res://audio/ambience/thunder.ogg"], "volume_db": -10.0, "max_seconds": 8.0},
 		"detail_drip": {"bus": "Ambience", "files": ["res://audio/ambience/cave_water_drip.ogg"], "volume_db": -8.0, "max_seconds": 5.0},
 		"detail_creak": {"bus": "Ambience", "files": ["res://audio/sfx/doors/creak_01.ogg", "res://audio/sfx/doors/creak_02.ogg", "res://audio/sfx/doors/creak_03.ogg"], "volume_db": -12.0, "pitch_jitter": 0.08},
-		"detail_screams": {"bus": "Ambience", "files": ["res://audio/sfx/demon/distant_screams.ogg"], "volume_db": -16.0},
+		"detail_screams": {"bus": "Ambience", "files": ["res://audio/sfx/demon/distant_screams.ogg"], "volume_db": -16.0, "max_seconds": 8.0},
 
 		"step_gravel": {"bus": "SFX", "files": ["res://audio/sfx/footsteps/step_gravel_00.ogg", "res://audio/sfx/footsteps/step_gravel_01.ogg", "res://audio/sfx/footsteps/step_gravel_02.ogg", "res://audio/sfx/footsteps/step_gravel_03.ogg", "res://audio/sfx/footsteps/step_gravel_04.ogg"], "volume_db": -8.0, "pitch_jitter": 0.06, "volume_jitter_db": 2.0},
 		"step_stone": {"bus": "SFX", "files": ["res://audio/sfx/footsteps/step_stone_00.ogg", "res://audio/sfx/footsteps/step_stone_01.ogg", "res://audio/sfx/footsteps/step_stone_02.ogg", "res://audio/sfx/footsteps/step_stone_03.ogg", "res://audio/sfx/footsteps/step_stone_04.ogg"], "volume_db": -8.0, "pitch_jitter": 0.06, "volume_jitter_db": 2.0},
@@ -230,7 +230,7 @@
 			{"at": 0.0, "cue": "door_exit_castle"},
 			{"at": 1.2, "cue": "door_close_heavy"}
 		]},
-		"lost_beauty_death": {"blocking": true, "stop_music": true, "steps": [
+		"lost_beauty_death": {"blocking": true, "stop_music": true, "release_at": 15.2, "steps": [
 			{"at": 0.0, "cue": "kiss", "phase": "lost_beauty:3_success"},
 			{"at": 0.5, "cue": "cloth"},
 			{"at": 1.3, "cue": "sigh"},
@@ -251,9 +251,9 @@
 			{"at": 0.6, "cue": "vat_maw"},
 			{"at": 1.4, "cue": "vat_scream"}
 		]},
-		"party_defeat": {"blocking": true, "steps": [
-			{"at": 0.0, "cue": "defeat_bell"},
-			{"at": 3.0, "cue": "defeat_toll"}
+		"party_defeat": {"blocking": true, "stop_music": true, "stop_ambience": true, "steps": [
+			{"at": 1.0, "cue": "defeat_bell"},
+			{"at": 4.0, "cue": "defeat_toll"}
 		]},
 		"graft": {"steps": [{"at": 0.0, "cue": "tollkeeper_beep"}, {"at": 0.4, "cue": "graft_zap"}, {"at": 0.9, "cue": "graft_cut"}, {"at": 1.3, "cue": "injury"}, {"at": 1.8, "cue": "graft_glass"}, {"at": 2.4, "cue": "tollkeeper_authorized"}]},
 		"climb_upper_city": {"steps": [{"at": 0.0, "cue": "door_exit_castle"}, {"at": 0.6, "cue": "climb_stairs"}, {"at": 1.0, "cue": "climb_stairs"}, {"at": 1.4, "cue": "climb_stairs"}]},
