@@ -71,6 +71,7 @@ func _title_demo_and_pause() -> void:
 	_expect(full_party, "the demo starts on the map with three heroes and leader zero")
 	var demo_save_disabled: bool = demo_gates._session._save_path == ""
 	_expect(demo_save_disabled, "demo sessions disable the campaign save path")
+	demo_gates._session._state.positions[int(state.leader)] = [3, 33]
 	var camp_revision: int = int(state.revision)
 	if demo_save_disabled:
 		demo_gates._send("interact", int(state.leader), {"option": "camp", "method": "rest"})
@@ -112,14 +113,14 @@ func _title_demo_and_pause() -> void:
 			break
 	if focus_button != null:
 		focus_button.grab_focus()
-	_expect(focus_button != null and get_viewport().gui_get_focus_owner() == focus_button,
+	_expect(focus_button != null and root.gui_get_focus_owner() == focus_button,
 		"a gates-tree button can receive GUI focus before pausing")
 	var cancel := InputEventAction.new()
 	cancel.action = "ui_cancel"
 	cancel.pressed = true
 	pause_gates._input(cancel)
 	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
-	_expect(get_viewport().gui_get_focus_owner() == null, "opening pause releases gameplay button focus")
+	_expect(root.gui_get_focus_owner() == null, "opening pause releases gameplay button focus")
 	var menu_down := InputEventAction.new()
 	menu_down.action = "ui_down"
 	menu_down.pressed = true
