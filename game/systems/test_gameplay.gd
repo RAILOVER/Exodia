@@ -58,14 +58,29 @@ func _run() -> void:
 	quit(1 if _failures > 0 else 0)
 
 func _title_demo_and_pause() -> void:
+	var campaign_save_existed := FileAccess.file_exists(Session.SAVE_PATH)
+	var campaign_save_mtime: int = FileAccess.get_modified_time(Session.SAVE_PATH) if campaign_save_existed else -1
 	var demo_gates := Gates.new()
 	demo_gates.demo = true
+	demo_gates.seed_value = 39
 	root.add_child(demo_gates)
 	var state: Dictionary = demo_gates._session.snapshot()
 	var full_party: bool = state.party.size() == 3 and state.leader == 0 and state.mode == "map"
 	for hero: Dictionary in state.party:
 		full_party = full_party and not hero.is_empty()
 	_expect(full_party, "the demo starts on the map with three heroes and leader zero")
+	var demo_save_disabled: bool = demo_gates._session._save_path == ""
+	_expect(demo_save_disabled, "demo sessions disable the campaign save path")
+	var camp_revision: int = int(state.revision)
+	if demo_save_disabled:
+		demo_gates._send("interact", int(state.leader), {"option": "camp", "method": "rest"})
+	state = demo_gates._session.snapshot()
+	_expect(demo_save_disabled and int(state.revision) > camp_revision,
+		"demo rest is issued through the real camp interaction")
+	var campaign_save_unchanged: bool = FileAccess.file_exists(Session.SAVE_PATH) == campaign_save_existed
+	if campaign_save_unchanged and campaign_save_existed:
+		campaign_save_unchanged = FileAccess.get_modified_time(Session.SAVE_PATH) == campaign_save_mtime
+	_expect(campaign_save_unchanged, "demo camp rest leaves the campaign save untouched")
 	var french_torch_action: bool = demo_gates._explore.actions_container().get_children().any(
 		func(action: Node) -> bool: return action is Button and (action as Button).text == "Orme : torche (1)")
 	_expect(french_torch_action, "exploration item actions use French display names")

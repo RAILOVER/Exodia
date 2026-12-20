@@ -47,6 +47,8 @@ func bind_coop(coop: CoopSession) -> void:
 func _ready() -> void:
 	if _coop == null:
 		_session = Session.new(true, seed_value)
+		if demo:
+			_session._save_path = ""
 		_data = _session.catalog()
 		var audio := _audio_director()
 		if DisplayServer.get_name() != "headless" and audio != null and audio.has_method("bind_session"):
