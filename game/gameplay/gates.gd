@@ -527,6 +527,8 @@ func _toggle_pause() -> void:
 	if _pause_overlay == null:
 		_build_pause_overlay()
 	_pause_overlay.visible = not _pause_overlay.visible
+	if _pause_overlay.visible:
+		get_viewport().gui_release_focus()
 
 func _build_pause_overlay() -> void:
 	_pause_overlay = Control.new()

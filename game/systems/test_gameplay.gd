@@ -105,11 +105,21 @@ func _title_demo_and_pause() -> void:
 
 	var pause_gates := Gates.new()
 	root.add_child(pause_gates)
+	var focus_button: Button
+	for child: Node in pause_gates._actions.get_children():
+		if child is Button:
+			focus_button = child as Button
+			break
+	if focus_button != null:
+		focus_button.grab_focus()
+	_expect(focus_button != null and get_viewport().gui_get_focus_owner() == focus_button,
+		"a gates-tree button can receive GUI focus before pausing")
 	var cancel := InputEventAction.new()
 	cancel.action = "ui_cancel"
 	cancel.pressed = true
 	pause_gates._input(cancel)
 	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
+	_expect(get_viewport().gui_get_focus_owner() == null, "opening pause releases gameplay button focus")
 	var menu_down := InputEventAction.new()
 	menu_down.action = "ui_down"
 	menu_down.pressed = true
