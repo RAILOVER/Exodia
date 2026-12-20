@@ -33,7 +33,7 @@ func get_entries() -> Array[String]:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if _entries.is_empty():
+	if not is_visible_in_tree() or _entries.is_empty():
 		return
 	if event.is_action_pressed("ui_up"):
 		_move_selection(-1)

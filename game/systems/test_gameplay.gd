@@ -110,8 +110,22 @@ func _title_demo_and_pause() -> void:
 	cancel.pressed = true
 	pause_gates._input(cancel)
 	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
+	var menu_down := InputEventAction.new()
+	menu_down.action = "ui_down"
+	menu_down.pressed = true
+	for _step in range(2):
+		pause_gates._pause_menu._unhandled_key_input(menu_down)
+	_expect(pause_gates._pause_menu.selected_index == 2, "pause menu selection can reach Quitter")
 	pause_gates._input(cancel)
 	_expect(opened and not pause_gates._pause_overlay.visible, "ui_cancel toggles the pause overlay")
+	var hidden_activations: Array[int] = []
+	pause_gates._pause_menu.activated.disconnect(pause_gates._on_pause_menu_activated)
+	pause_gates._pause_menu.activated.connect(func(index: int) -> void: hidden_activations.append(index))
+	var hidden_accept := InputEventAction.new()
+	hidden_accept.action = "ui_accept"
+	hidden_accept.pressed = true
+	pause_gates._pause_menu._unhandled_key_input(hidden_accept)
+	_expect(hidden_activations.is_empty(), "a hidden pause menu ignores ui_accept")
 	pause_gates.free()
 
 func _demo_reaches_guardroom() -> void:
