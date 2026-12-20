@@ -206,7 +206,7 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
 		torches += int(hero.get("items", {}).get("torch", 0))
 	_bar_left.text = "%s   ·   meneur : %s   ·   torches %d   ·   pas %d" % [
 		str(map.get("name", _state.map)).to_upper(), _state.party[leader].name, torches, int(_state.get("steps", 0))]
-	_bar_right.text = "cliquez une action a droite"
+	_bar_right.text = "flèches : marcher · clic : agir · Échap : menu"
 	_render_minimap()
 	_layout()
 
