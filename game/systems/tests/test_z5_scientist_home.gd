@@ -1,42 +1,5 @@
 extends ZoneTestBase
 
-const STEPS := {"north": Vector2i(0, -1), "south": Vector2i(0, 1), "west": Vector2i(-1, 0), "east": Vector2i(1, 0)}
-
-func leader_tile() -> Vector2i:
-	var current := state()
-	var tile: Array = current.positions[current.leader]
-	return Vector2i(int(tile[0]), int(tile[1]))
-
-func approach(id: String) -> bool:
-	var room: Dictionary = session.catalog().rooms[state().map]
-	var target: Dictionary
-	for row: Dictionary in room.interactions:
-		if row.id == id: target = row
-	var goal := Vector2i(int(target.x), int(target.y))
-	var queue: Array = [[leader_tile(), []]]
-	var seen := {leader_tile(): true}
-	while not queue.is_empty():
-		var entry: Array = queue.pop_front()
-		var tile: Vector2i = entry[0]
-		var distance: int = absi(tile.x - goal.x) + absi(tile.y - goal.y)
-		if distance <= int(target.get("range", 1)):
-			for direction: String in entry[1]:
-				if state().mode != "map": break
-				if not walk(direction): return false
-			return true
-		for direction: String in STEPS:
-			var next: Vector2i = tile + STEPS[direction]
-			if seen.has(next) or room.tiles[next.y][next.x] in ["#", "="]: continue
-			seen[next] = true
-			queue.append([next, entry[1] + [direction]])
-	return expect(false, "no path to " + id)
-
-func use(id: String) -> bool:
-	return approach(id) and interact(id)
-
-func say(option: String) -> bool:
-	return command("choose", {"option": option}, int(state().context.actor))
-
 func arrive() -> void:
 	spawn_solo()
 	session._place("z5_room", [3, 3], [])

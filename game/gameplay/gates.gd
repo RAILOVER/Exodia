@@ -289,7 +289,8 @@ func _event(event: Dictionary) -> void:
 				event.label, str(event.faces), event.natural, ", ".join(bonuses), event.total, event.dc,
 				"réussi" if event.success else "raté"])
 		"damage_roll":
-			_lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
+			var faces: String = str(event.roll.faces) + " → " if event.roll.has("faces") else ""
+			_lines.append("Dégâts : %s%d" % [faces, event.roll.total])
 			if _battle.visible: _battle.flash_damage()
 		"cutscene":
 			if event.id == "z0_lost_beauty_death": _trap_playing = true

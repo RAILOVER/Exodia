@@ -66,8 +66,9 @@ if ! "$godot" --headless --path "$game" --import >"$logs/import.log" 2>&1; then
 fi
 if grep -E '^(ERROR:|SCRIPT ERROR:)' "$logs/import.log" >&2; then exit 1; fi
 
+script=res://net/network_smoke_test.gd
 run_role() {
-    timeout 30s "$godot" --headless --path "$game" --script res://net/network_smoke_test.gd -- "$@"
+    timeout 30s "$godot" --headless --path "$game" --script "$script" -- "$@"
 }
 
 export XDG_DATA_HOME="$logs/user-data"
@@ -79,7 +80,8 @@ if ! grep '^PASS solo:' "$logs/solo.log" || grep -qE '^(ERROR:|SCRIPT ERROR:|han
     ((solo_result != 0)) || solo_result=1
 fi
 
-for scenario in play load; do
+for scenario in play load z1; do
+    if [[ "$scenario" == z1 ]]; then script=res://net/network_z1_test.gd; fi
     scenario_logs="$logs/$scenario"
     mkdir -p -- "$scenario_logs"
     run_role host "$port" "$scenario" >"$scenario_logs/host.log" 2>&1 &

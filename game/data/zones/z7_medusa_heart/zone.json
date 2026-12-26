@@ -191,7 +191,7 @@
         },
         {
           "id": "z7_three_truths_evt",
-          "requires_flag": "z5_night_version_demon",
+          "requires_all_flags": ["z5_night_version_demon"],
           "name": "Superposer les trois traces",
           "x": 7,
           "y": 4,

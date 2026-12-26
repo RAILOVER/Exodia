@@ -88,6 +88,9 @@ static func done_flag(interaction: Dictionary, field: String) -> String:
 static func available(interaction: Dictionary, flags: Dictionary, check_locked: bool = true) -> bool:
 	if interaction.has("requires_flag") and not flags.has(interaction.requires_flag):
 		return false
+	for flag: String in interaction.get("requires_all_flags", []):
+		if not flags.has(flag):
+			return false
 	if check_locked and interaction.has("requires_any_flag"):
 		var found := false
 		for flag: String in interaction.requires_any_flag:
