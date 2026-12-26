@@ -1,1 +1,82 @@
-{}
+{
+  "z3_warden_intercom": {
+    "name": "Interphone de veille",
+    "npc": "z3_warden_intercom",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z3_intercom_call",
+    "nodes": {
+      "z3_intercom_call": {
+        "text": "L’écran s’allume sur le visage d’un homme. « Vous, là. Plus près. Ne criez pas. »",
+        "options": [
+          {
+            "id": "z3_ask_gallery",
+            "label": "Que reste-t-il dans la galerie ?",
+            "next": "z3_intercom_gallery"
+          },
+          {
+            "id": "z3_ask_supplies",
+            "label": "Un peu de lumière ?",
+            "skill": "persuasion",
+            "dc": 11,
+            "effects": {
+              "items": {
+                "torch": 1
+              },
+              "text": "« Dans la trappe. Une seule. »"
+            },
+            "failure": {
+              "text": "« Trappe verrouillée. »"
+            }
+          },
+          {
+            "id": "z3_leave_intercom",
+            "label": "Couper l’interphone"
+          }
+        ]
+      },
+      "z3_intercom_gallery": {
+        "text": "« La plaque, le terminal. Rien n’a été enlevé. »",
+        "options": [
+          {
+            "id": "z3_close_intercom",
+            "label": "Couper l’interphone"
+          }
+        ]
+      }
+    }
+  },
+  "z3_drain_cache": {
+    "name": "Cache sous la dalle",
+    "target": [
+      "least_addressed",
+      "random"
+    ],
+    "interpose_dc": 10,
+    "start": "z3_cache_open",
+    "nodes": {
+      "z3_cache_open": {
+        "text": "Sous la dalle, une petite boîte en fer. L’intérieur est sec.",
+        "options": [
+          {
+            "id": "z3_take_cache",
+            "label": "Prendre la fiole d’huile et le bandage",
+            "effects": {
+              "items": {
+                "oil": 1,
+                "bandage": 1
+              }
+            }
+          },
+          {
+            "id": "z3_leave_cache",
+            "label": "Laisser la boîte fermée"
+          }
+        ]
+      }
+    }
+  }
+}

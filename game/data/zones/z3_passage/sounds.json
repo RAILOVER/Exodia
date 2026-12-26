@@ -1,1 +1,106 @@
-{}
+{
+  "footsteps": {
+    "z3_room": "step_stone",
+    "z3_gallery": "step_stone",
+    "z3_watchpost": "step_stone",
+    "z3_alcove": "step_stone",
+    "z3_drain": "step_stone"
+  },
+  "music": {
+    "map:z3_room": null,
+    "map:z3_gallery": null,
+    "map:z3_watchpost": null,
+    "map:z3_alcove": null,
+    "map:z3_drain": null,
+    "special:z3_echo_witness": null,
+    "combat:z3_mist_crawler": "music_combat"
+  },
+  "ambience": {
+    "map:z3_room": "amb_guardroom",
+    "map:z3_gallery": "amb_guardroom",
+    "map:z3_watchpost": "amb_guardroom",
+    "map:z3_alcove": "amb_special",
+    "map:z3_drain": "amb_guardroom",
+    "special:z3_echo_witness": "amb_special",
+    "combat:z3_mist_crawler": null
+  },
+  "ambience_details": {
+    "map:z3_room": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        13,
+        28
+      ]
+    },
+    "map:z3_gallery": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        18,
+        32
+      ]
+    },
+    "map:z3_watchpost": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        20,
+        36
+      ]
+    },
+    "map:z3_alcove": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        16,
+        30
+      ]
+    },
+    "map:z3_drain": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        8,
+        17
+      ]
+    }
+  },
+  "map_transitions": {
+    "z2_room>z3_room": {
+      "cue": "step_stone"
+    },
+    "z3_room>z4_room": {
+      "cue": "climb_stairs"
+    },
+    "z4_room>z3_room": {
+      "cue": "door_close_heavy"
+    },
+    "z3_room>z5_room": {
+      "cue": "door_enter_castle"
+    },
+    "z3_alcove>z3_drain": {
+      "cue": "climb_stairs"
+    },
+    "z3_drain>z3_alcove": {
+      "cue": "climb_stairs"
+    }
+  },
+  "events": {
+    "combat_started": {
+      "cases": {
+        "z3_mist_crawler": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        }
+      }
+    }
+  }
+}
