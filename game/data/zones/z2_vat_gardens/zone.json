@@ -5,62 +5,483 @@
   "entry_room": "z2_room",
   "rooms": {
     "z2_room": {
-      "name": "Jardins des cuves",
-      "size": [
-        7,
-        6
-      ],
-      "spawn": [
-        3,
-        3
-      ],
+      "name": "Parvis des cuves",
+      "size": [15, 11],
+      "spawn": [7, 5],
       "formation": [
-        [
-          0,
-          1
-        ],
-        [
-          -1,
-          1
-        ]
+        [0, 1],
+        [-1, 1]
       ],
       "tiles": [
-        "#######",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#######"
+        "###############",
+        "#.............#",
+        "#...#.....#...#",
+        "#.............#",
+        "#..#.......#..#",
+        "#.............#",
+        "#..#.......#..#",
+        "#.............#",
+        "#...#.....#...#",
+        "#.............#",
+        "###############"
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "z2_camp",
+          "action": "camp",
+          "glyph": "F",
+          "x": 5,
+          "y": 7,
+          "name": "Feu du parvis"
+        },
+        {
+          "id": "z2_entry_plaque",
+          "glyph": "?",
+          "x": 7,
+          "y": 3,
+          "name": "Plaque des jardins",
+          "fragment": "z2_plaque_seen",
+          "once": true,
+          "text": "« Jardins de repos. Grande nef au nord. » À travers le vitrage, des centaines de cuves battent au même rythme."
+        },
+        {
+          "id": "z2_entry_terminal",
+          "glyph": "T",
+          "x": 11,
+          "y": 7,
+          "name": "Registre des cuves",
+          "fragment": "LORE_Z2_TRM_01",
+          "once": true,
+          "text": "Durée de séjour : deux heures. Entrée suivante : six mois. Dernière entrée : trente-deux ans, séjour en cours. Humanisme : relevé indisponible."
+        }
+      ],
       "exits": [
         {
           "id": "z2_to_z1",
-          "x": 1,
-          "y": 2,
           "glyph": ">",
+          "x": 1,
+          "y": 5,
           "name": "Ville haute",
-          "range": 1,
-          "to_room": "z1_upper_city",
           "to_zone": "z1_upper_city",
-          "to_spawn": [
-            10,
-            2
-          ]
+          "to_room": "z1_upper_city",
+          "to_spawn": [10, 2]
         },
         {
           "id": "z2_to_z3",
-          "x": 5,
-          "y": 2,
           "glyph": ">",
+          "x": 10,
+          "y": 5,
           "name": "Le passage",
           "range": 1,
-          "to_room": "z3_room",
-          "to_zone": "z3_passage"
+          "to_zone": "z3_passage",
+          "to_room": "z3_room"
+        },
+        {
+          "id": "z2_to_nave",
+          "glyph": ">",
+          "x": 7,
+          "y": 1,
+          "name": "Grande nef des cuves",
+          "to_room": "z2_nave"
+        },
+        {
+          "id": "z2_to_basins",
+          "glyph": ">",
+          "x": 7,
+          "y": 9,
+          "name": "Bassins de vidange",
+          "to_room": "z2_basins"
         }
       ],
-      "lights": [],
-      "fog_density": 0.0
+      "lights": [
+        {
+          "id": "z2_entry_vat_west",
+          "x": 4,
+          "y": 3,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z2_entry_vat_east",
+          "x": 10,
+          "y": 3,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z2_camp_light",
+          "x": 5,
+          "y": 7,
+          "name": "Feu du parvis",
+          "radius": 4,
+          "lit": true,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.35
+    },
+    "z2_nave": {
+      "name": "Grande nef des cuves",
+      "size": [17, 13],
+      "spawn": [8, 10],
+      "formation": [
+        [-1, 0],
+        [1, 0]
+      ],
+      "tiles": [
+        "#################",
+        "#...............#",
+        "#...............#",
+        "#..##.......##..#",
+        "#..#.........#..#",
+        "#...............#",
+        "#...............#",
+        "#...............#",
+        "#..#.........#..#",
+        "#..##.......##..#",
+        "#...............#",
+        "#...............#",
+        "#################"
+      ],
+      "on_first_entry": {
+        "encounter": "z2_great_vat"
+      },
+      "events": [
+        {
+          "id": "z2_s3_vat",
+          "action": "vat",
+          "encounter": "z2_great_vat",
+          "glyph": "V",
+          "x": 8,
+          "y": 5,
+          "name": "Approcher la cuve ouverte",
+          "text": "La vitre tiède mêle rose doré et vert acide. Ton reflet tend la main avant toi. « Vous êtes fatigué. C’est autorisé. »"
+        },
+        {
+          "id": "z2_awakened_sleeper",
+          "dialogue": "z2_sleeper_dialogue",
+          "glyph": "!",
+          "x": 4,
+          "y": 7,
+          "name": "Dormeur réveillé"
+        },
+        {
+          "id": "z2_nave_vision_note",
+          "glyph": "?",
+          "x": 12,
+          "y": 7,
+          "name": "Vitre fissurée",
+          "fragment": "LORE_Z2_VIS_01",
+          "once": true,
+          "text": "Une place pleine de rires. Des fontaines dorées, deux ombres qui se rapprochent. Dans la fissure, le sourire devient une bouche trop large. Le liquide pulse vers le plafond."
+        },
+        {
+          "id": "z2_nave_watcher",
+          "enemy": "z2_vat_emergent",
+          "glyph": "M",
+          "x": 8,
+          "y": 2,
+          "terrain": "z2_vat_nave",
+          "name": "Émergé des cuves"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z2_nave_to_entry",
+          "glyph": ">",
+          "x": 8,
+          "y": 11,
+          "name": "Parvis des cuves",
+          "to_room": "z2_room",
+          "to_spawn": [7, 2]
+        },
+        {
+          "id": "z2_nave_to_nursery",
+          "glyph": ">",
+          "x": 15,
+          "y": 6,
+          "name": "Galerie des conduites",
+          "to_room": "z2_nursery"
+        },
+        {
+          "id": "z2_nave_to_conservatory",
+          "glyph": ">",
+          "x": 1,
+          "y": 6,
+          "name": "Serre noyée",
+          "to_room": "z2_conservatory"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z2_nave_vat_nw",
+          "x": 4,
+          "y": 4,
+          "radius": 4,
+          "lit": true
+        },
+        {
+          "id": "z2_nave_vat_ne",
+          "x": 12,
+          "y": 4,
+          "radius": 4,
+          "lit": true
+        },
+        {
+          "id": "z2_nave_vat_sw",
+          "x": 4,
+          "y": 8,
+          "radius": 4,
+          "lit": true
+        },
+        {
+          "id": "z2_nave_vat_se",
+          "x": 12,
+          "y": 8,
+          "radius": 4,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.45
+    },
+    "z2_basins": {
+      "name": "Bassins de vidange",
+      "size": [15, 11],
+      "spawn": [7, 1],
+      "formation": [
+        [-1, 0],
+        [1, 0]
+      ],
+      "tiles": [
+        "###############",
+        "#.............#",
+        "#.............#",
+        "#..==.....==..#",
+        "#..==.....==..#",
+        "#.............#",
+        "#.............#",
+        "#....==.==....#",
+        "#....==.==....#",
+        "#.............#",
+        "###############"
+      ],
+      "events": [
+        {
+          "id": "z2_basin_stalker",
+          "enemy": "z2_mire_leech",
+          "glyph": "S",
+          "x": 11,
+          "y": 8,
+          "terrain": "z2_vat_basins",
+          "name": "Sangsue de vidange"
+        },
+        {
+          "id": "z2_basin_secret",
+          "glyph": "?",
+          "x": 3,
+          "y": 9,
+          "name": "Inspecter la rigole",
+          "passive_check": {
+            "skill": "perception",
+            "dc": 12,
+            "set_flag": "z2_drain_cache_found"
+          },
+          "fragment": "z2_drain_note",
+          "once": true,
+          "text": "Le limon remue sous la grille. Derrière le coude du tuyau, un coffret est resté au sec."
+        },
+        {
+          "id": "z2_basin_cache",
+          "dialogue": "z2_drain_cache_dlg",
+          "glyph": "+",
+          "x": 2,
+          "y": 8,
+          "requires_flag": "z2_drain_cache_found",
+          "name": "Coffret d’entretien"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z2_basins_to_entry",
+          "glyph": ">",
+          "x": 7,
+          "y": 1,
+          "name": "Parvis des cuves",
+          "to_room": "z2_room",
+          "to_spawn": [7, 8]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z2_basin_entry_vat",
+          "x": 7,
+          "y": 2,
+          "radius": 2,
+          "lit": true
+        },
+        {
+          "id": "z2_basin_valve_west",
+          "x": 3,
+          "y": 6,
+          "name": "Vanne phosphorescente ouest",
+          "radius": 4,
+          "lit": false,
+          "toggleable": true
+        },
+        {
+          "id": "z2_basin_valve_east",
+          "x": 11,
+          "y": 6,
+          "name": "Vanne phosphorescente est",
+          "radius": 4,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.78
+    },
+    "z2_nursery": {
+      "name": "Galerie des conduites",
+      "size": [13, 11],
+      "spawn": [1, 5],
+      "formation": [
+        [0, -1],
+        [0, 1]
+      ],
+      "tiles": [
+        "#############",
+        "#...........#",
+        "#...........#",
+        "#...#...#...#",
+        "#...#...#...#",
+        "#...........#",
+        "#...#...#...#",
+        "#...#...#...#",
+        "#...........#",
+        "#...........#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z2_caretaker_event",
+          "encounter": "z2_vat_caretaker",
+          "glyph": "G",
+          "x": 7,
+          "y": 5,
+          "name": "La Gardienne des cuves"
+        },
+        {
+          "id": "z2_nursery_log",
+          "glyph": "T",
+          "x": 10,
+          "y": 8,
+          "name": "Relevé des conduites",
+          "fragment": "z2_conduit_log",
+          "once": true,
+          "text": "La ligne de retour est sèche. Celle qui monte hors des jardins n’a pas cessé de pulser."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z2_nursery_to_nave",
+          "glyph": ">",
+          "x": 1,
+          "y": 5,
+          "name": "Grande nef des cuves",
+          "to_room": "z2_nave",
+          "to_spawn": [14, 6]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z2_nursery_light_1",
+          "x": 6,
+          "y": 2,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z2_nursery_light_2",
+          "x": 10,
+          "y": 5,
+          "radius": 3,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.55
+    },
+    "z2_conservatory": {
+      "name": "Serre noyée",
+      "size": [13, 11],
+      "spawn": [11, 5],
+      "formation": [
+        [0, -1],
+        [0, 1]
+      ],
+      "tiles": [
+        "#############",
+        "#...........#",
+        "#....#.#....#",
+        "#....#......#",
+        "#...........#",
+        "#...........#",
+        "#......#....#",
+        "#.....==....#",
+        "#...........#",
+        "#...........#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z2_conservatory_sleeper",
+          "glyph": "?",
+          "x": 4,
+          "y": 5,
+          "name": "Observer la cuve voisine",
+          "fragment": "z2_smiling_sleeper",
+          "once": true,
+          "text": "Le dormeur ouvre les yeux. Il vous regarde à travers le verre, puis les referme en souriant."
+        },
+        {
+          "id": "z2_conservatory_warden",
+          "enemy": "z2_vat_warden",
+          "glyph": "W",
+          "x": 3,
+          "y": 8,
+          "terrain": "z2_vat_conservatory",
+          "name": "Garde-cuve"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z2_conservatory_to_nave",
+          "glyph": ">",
+          "x": 11,
+          "y": 5,
+          "name": "Grande nef des cuves",
+          "to_room": "z2_nave",
+          "to_spawn": [2, 6]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z2_conservatory_pod",
+          "x": 4,
+          "y": 5,
+          "radius": 4,
+          "lit": true
+        },
+        {
+          "id": "z2_conservatory_lamp",
+          "x": 9,
+          "y": 3,
+          "name": "Lampe de la serre",
+          "radius": 3,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.62
     }
   }
 }

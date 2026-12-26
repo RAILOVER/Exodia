@@ -1,1 +1,92 @@
-{}
+{
+  "z2_sleeper_dialogue": {
+    "name": "Le dormeur réveillé",
+    "npc": "z2_awakened_sleeper",
+    "target": [
+      "class:confessor",
+      "highest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z2_sleeper_plea",
+    "nodes": {
+      "z2_sleeper_plea": {
+        "text": "Il te saisit le poignet. « Replongez-moi. Là-bas, les fontaines coulent encore. »",
+        "options": [
+          {
+            "id": "z2_sleeper_comfort",
+            "label": "Lui tenir la main",
+            "next": "z2_sleeper_answer",
+            "effects": {
+              "flag": "LORE_Z2_PNJ_01"
+            }
+          },
+          {
+            "id": "z2_sleeper_refuse",
+            "label": "Refuser de le replonger",
+            "effects": {
+              "flag": "LORE_Z2_PNJ_01",
+              "text": "Il lâche ton poignet. « Alors détournez-vous. Au moins ça. »"
+            }
+          },
+          {
+            "id": "z2_sleeper_share_food",
+            "label": "Lui offrir une ration",
+            "cost": {
+              "ration": 1
+            },
+            "next": "z2_sleeper_answer",
+            "effects": {
+              "flag": "LORE_Z2_PNJ_01",
+              "humanism": 3,
+              "text": "Il serre la ration dans sa main sans y toucher."
+            }
+          }
+        ]
+      },
+      "z2_sleeper_answer": {
+        "text": "« Dans la cuve, j’arrive toujours à temps. Ici, je ne sais même plus pour quoi. »",
+        "options": [
+          {
+            "id": "z2_sleeper_stay",
+            "label": "Rester près de lui un instant",
+            "effects": {
+              "humanism": 2
+            }
+          },
+          {
+            "id": "z2_sleeper_depart",
+            "label": "Rejoindre la cordée"
+          }
+        ]
+      }
+    }
+  },
+  "z2_drain_cache_dlg": {
+    "name": "Coffret d’entretien",
+    "target": [
+      "highest:int",
+      "random"
+    ],
+    "interpose_dc": 10,
+    "start": "z2_cache_open",
+    "nodes": {
+      "z2_cache_open": {
+        "text": "Sous le papier huilé : un bandage et une ration sèche.",
+        "options": [
+          {
+            "id": "z2_cache_collect",
+            "label": "Prendre les provisions",
+            "effects": {
+              "items": {
+                "bandage": 1,
+                "ration": 1
+              },
+              "flag": "z2_drain_cache_taken"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

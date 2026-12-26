@@ -1,1 +1,110 @@
-{}
+{
+  "z2_great_vat": {
+    "kind": "vat",
+    "name": "La grande cuve des jardins",
+    "target": [
+      "lowest_humanism",
+      "most_chrome",
+      "random"
+    ],
+    "pull_dc": 13,
+    "wake_dc": 14,
+    "wake_increment": 2,
+    "glass_ac": 10,
+    "glass_hp": 16,
+    "cable_dc": 12,
+    "cable_ac": 12,
+    "cable_hp": 4,
+    "cables": 2,
+    "anchor_dc": 12,
+    "min_loss": 5,
+    "rounds": 5,
+    "drain_humanism": 3,
+    "drain_hp": 2
+  },
+  "z2_vat_caretaker": {
+    "name": "La Gardienne des cuves",
+    "npc": "z2_vat_caretaker",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "prompt": "La Gardienne pose un doigt sur ses lèvres et te désigne les cuves. « Ils dorment. Vous pouvez parler bas ? »",
+    "interpose_dc": 12,
+    "tracks": {
+      "z2_soothe": {
+        "name": "Apaisement",
+        "length": 2,
+        "outcome": "spared"
+      },
+      "z2_provoke": {
+        "name": "Alarme",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "spared_text": "Elle relâche le levier. Derrière les vitres, les dormeurs sourient encore.",
+    "spared_effects": {
+      "flag": "z2_caretaker_calmed",
+      "humanism": 2
+    },
+    "fight_enemy": "z2_vat_warden",
+    "terrain": "z2_vat_nursery",
+    "verbs": [
+      {
+        "id": "z2_caretaker_lower_voice",
+        "label": "Parler à voix basse",
+        "on_success": {
+          "z2_soothe": 1
+        }
+      },
+      {
+        "id": "z2_caretaker_follow_rhythm",
+        "label": "Prendre le rythme des respirations",
+        "skill": "insight",
+        "dc": 12,
+        "clue_auto": true,
+        "on_success": {
+          "z2_soothe": 1
+        },
+        "on_failure": {
+          "z2_provoke": 1
+        }
+      },
+      {
+        "id": "z2_caretaker_threaten",
+        "label": "Menacer de vider les cuves",
+        "skill": "intimidation",
+        "dc": 13,
+        "on_success": {
+          "z2_provoke": 1
+        },
+        "on_failure": {
+          "z2_provoke": 2
+        }
+      },
+      {
+        "id": "z2_caretaker_leave",
+        "label": "Reculer sans bruit",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z2_caretaker_breath",
+        "text": "Sa main se détend quand le souffle des cuves ralentit.",
+        "skill": "insight",
+        "dc": 11,
+        "map_flag": "LORE_Z2_VIS_01",
+        "names_track": "z2_soothe"
+      },
+      {
+        "id": "z2_caretaker_gauge",
+        "text": "L’aiguille monte au moindre bruit. Sa main guette le levier d’alarme.",
+        "skill": "perception",
+        "dc": 11,
+        "names_track": "z2_provoke"
+      }
+    ]
+  }
+}
