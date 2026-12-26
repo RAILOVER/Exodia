@@ -165,7 +165,8 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 			if actor == context.actor and context.has("actor_bonus"):
 				extras["soutien"] = context.actor_bonus
 				context.erase("actor_bonus")
-			success = _session._check(actor, verb.skill, verb.dc, verb.id, 0, extras).success
+			success = _session._check(actor, verb.skill, verb.dc, verb.id,
+				int(verb.get("bond_edge", false) and _session._state.party[actor].bond == context.actor), extras).success
 		if verb.has("strike"):
 			var blow: Dictionary = _session._combat.strike(actor, int(verb.strike.ac), 0, 0, verb.id, not _session._combat.can_strike(actor))
 			context.strike_damage = int(context.get("strike_damage", 0)) + int(blow.get("total", 0))

@@ -10,7 +10,7 @@
     "fixed_target": true,
     "ally_strike": {
       "die": 4,
-      "every": 3
+      "every": 1
     },
     "prompt": "Ton reflet sort du verre. Même visage, mêmes blessures. Il porte tout à l’envers.",
     "fight_enemy": "z5_reflection",
@@ -55,7 +55,8 @@
         "ally_only": true,
         "skill": "persuasion",
         "dc": 12,
-        "grant_bonus": 2
+        "grant_bonus": 2,
+        "bond_edge": true
       },
       {
         "id": "z5_shatter",

@@ -144,7 +144,7 @@ func shatter_or_leave() -> void:
 	var before: int = allies.call()
 	for turn in range(3):
 		command("choose", {"option": "z5_speak"}, (original + 1) % 3)
-	expect(allies.call() < before, "the reflection strikes an ally every third round")
+	expect(allies.call() < before, "the reflection strikes an ally every round")
 	expect(state().context.has("actor_bonus"), "an ally's words help the original")
 	command("choose", {"option": "z5_step_back"}, original)
 	expect(state().mode == "map" and state().flags.has("z5_reflection_passed"), "the reflection can be left")
