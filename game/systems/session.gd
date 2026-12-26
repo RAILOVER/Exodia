@@ -769,6 +769,7 @@ func _load_checkpoint() -> bool:
 	saved = _restore_integers(saved)
 	saved.map = room_id
 	saved.zone = _data.rooms[room_id].zone
+	var legacy_lanterns: bool = not saved.has("ground_lanterns")
 	saved.merge({"clock": saved.steps, "dark_ticks": 0, "room_lights": {}, "ground_lanterns": {}, "next_lantern": 0})
 	for hero: Dictionary in saved.party:
 		hero.merge({"torch_lit": hero.get("torch_steps", 0) > 0, "lantern_ticks": 0})
@@ -780,6 +781,8 @@ func _load_checkpoint() -> bool:
 			saved.flags.erase(flag)
 	saved.merge({"revision": _state.revision, "context": {}, "last_roll": {}, "last_event": {}}, true)
 	_state = saved
+	if legacy_lanterns and not _party_has("lantern"):
+		_items(_state.leader, _data.characters.get("party_supplies", {}))
 	_refresh_mist()
 	_checkpoint = snapshot()
 	_emit("restored", {"map": _state.map, "positions": _state.positions})

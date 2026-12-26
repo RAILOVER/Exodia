@@ -31,6 +31,7 @@ func _run() -> void:
 	_creation()
 	_character_catalog()
 	_disk_checkpoint()
+	_legacy_lantern_checkpoint()
 	_offline_lobby_load()
 	_dialogue_vat()
 	_special()
@@ -291,6 +292,44 @@ func _disk_checkpoint() -> void:
 	_expect(not _send(unknown, "load") and unknown.snapshot().mode == "creation",
 		"unknown versions leave the menu session untouched")
 	DirAccess.remove_absolute(path)
+
+func _load_v1_fixture(checkpoint: Dictionary) -> Dictionary:
+	var path := "user://test-legacy-camp-%d.json" % OS.get_process_id()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_expect(false, "write legacy camp fixture")
+		return {}
+	file.store_string(JSON.stringify({"version": 1, "checkpoint": checkpoint}))
+	file.close()
+	var session := Session.new(true, 4)
+	session._save_path = path
+	var loaded := _send(session, "load")
+	DirAccess.remove_absolute(path)
+	_expect(loaded, "load v1 camp fixture")
+	return session.snapshot() if loaded else {}
+
+func _legacy_lantern_checkpoint() -> void:
+	var legacy: Dictionary = _new(4).snapshot()
+	var modern_without_lantern: Dictionary = legacy.duplicate(true)
+	for key: String in ["clock", "mist", "dark_ticks", "room_lights", "ground_lanterns", "next_lantern"]:
+		legacy.erase(key)
+	for hero: Dictionary in legacy.party:
+		hero.erase("lantern_ticks")
+		hero.erase("torch_lit")
+		hero.items.erase("lantern")
+		hero.items.erase("oil")
+	var loaded := _load_v1_fixture(legacy)
+	_expect(not loaded.is_empty() and loaded.party[0].items.get("lantern", 0) == 1
+		and loaded.party[0].items.get("oil", 0) == 1, "a legacy party receives the starter lantern and oil")
+	legacy.party[1].items.lantern = 1
+	loaded = _load_v1_fixture(legacy)
+	_expect(not loaded.is_empty() and not loaded.party[0].items.has("lantern")
+		and not loaded.party[0].items.has("oil") and loaded.party[1].items.lantern == 1,
+		"migration does not grant supplies if a follower already has a lantern")
+	modern_without_lantern.party[0].items.erase("lantern")
+	loaded = _load_v1_fixture(modern_without_lantern)
+	_expect(not loaded.is_empty() and not loaded.party[0].items.has("lantern"),
+		"a lighting-aware save does not replenish missing equipment")
 
 func _offline_lobby_load() -> void:
 	var coop := CoopSession.new()
