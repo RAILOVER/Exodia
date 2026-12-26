@@ -1,7 +1,8 @@
 {
   "z6_failed_trial": {
     "name": "Essai survivant",
-    "hp": 24,
+    "actions": 2,
+    "hp": 61,
     "ac": 11,
     "dex": 0,
     "rank": "front",
@@ -37,8 +38,9 @@
         "id": "z6_trial_squeeze",
         "name": "Étreinte",
         "zone": "right_arm",
-        "hit": 4,
+        "hit": 8,
         "die": 8,
+        "bonus": 9,
         "telegraph": true,
         "cooldown": 3,
         "injury_dc": 12
@@ -47,8 +49,9 @@
         "id": "z6_trial_jolt",
         "name": "Heurt de tout le corps",
         "zone": "torso",
-        "hit": 3,
-        "die": 4
+        "hit": 7,
+        "die": 4,
+        "bonus": 9
       }
     ],
     "loot": {
@@ -57,7 +60,8 @@
   },
   "z6_returned": {
     "name": "Revenu en faction",
-    "hp": 23,
+    "actions": 2,
+    "hp": 34,
     "ac": 12,
     "dex": 1,
     "rank": "back",
@@ -93,8 +97,9 @@
         "id": "z6_returned_bolt",
         "name": "Trait du lance-câble",
         "zone": "right_arm",
-        "hit": 4,
+        "hit": 5,
         "die": 6,
+        "bonus": 3,
         "ranged": true,
         "sight": true
       },
@@ -102,8 +107,9 @@
         "id": "z6_returned_flinch",
         "name": "Coup d’épaule",
         "zone": "torso",
-        "hit": 3,
-        "die": 4
+        "hit": 4,
+        "die": 4,
+        "bonus": 3
       }
     ],
     "talk": [
@@ -125,7 +131,8 @@
   },
   "z6_pump_patrol": {
     "name": "Patrouille des pompes",
-    "hp": 26,
+    "actions": 2,
+    "hp": 56,
     "ac": 13,
     "dex": 0,
     "rank": "front",
@@ -161,8 +168,9 @@
         "id": "z6_patrol_clamp",
         "name": "Pincement",
         "zone": "left_arm",
-        "hit": 4,
+        "hit": 8,
         "die": 8,
+        "bonus": 7,
         "telegraph": true,
         "cooldown": 3,
         "injury_dc": 12
@@ -171,8 +179,9 @@
         "id": "z6_patrol_ram",
         "name": "Choc du châssis",
         "zone": "torso",
-        "hit": 3,
-        "die": 4
+        "hit": 7,
+        "die": 4,
+        "bonus": 7
       }
     ],
     "loot": {

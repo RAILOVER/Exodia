@@ -46,3 +46,16 @@ static func fight(session: RefCounted, max_turns: int = 400) -> bool:
 		if not play_turn(session):
 			return false
 	return session.snapshot().mode not in ["combat", "defeat"]
+
+## Ne tente que la fuite et renvoie vrai si la cordée s'échappe entière.
+static func flee(session: RefCounted, max_turns: int = 400) -> bool:
+	for _turn in range(max_turns):
+		var state: Dictionary = session.snapshot()
+		if state.mode != "combat":
+			break
+		var context: Dictionary = state.context
+		var actor: int = context.order[context.index]
+		if not send(session, actor, "combat", {"option": "flee"}) \
+				and not send(session, actor, "combat", {"option": "guard"}):
+			return false
+	return session.snapshot().mode not in ["combat", "defeat"]

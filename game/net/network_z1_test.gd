@@ -47,7 +47,9 @@ func _host() -> void:
 	if not _send("create", 0, {"sheet": _sheet(0)}): return
 	while _session.state.party.any(func(hero: Dictionary) -> bool: return hero.is_empty()):
 		await process_frame
-	if not _send("start", 0) or not _walk("north", 25): return
+	if not _send("start", 0): return
+	ZoneTestBase.soften(_session._gameplay)
+	if not _walk("north", 25): return
 	if not _check(_session.state.mode == "combat", "meet the Sentinel"): return
 	await _play_until_map()
 	if not _check(_session.state.flags.has("z0_sentinel_done") and _turns > 0, "three players win the fight"): return

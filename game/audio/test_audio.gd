@@ -453,7 +453,7 @@ func _sentinel_combat() -> void:
 	var telegraph_seen := _events.any(func(event: Dictionary) -> bool: return event.type == "telegraph")
 	_expect(telegraph_seen, "Sentinel announces a telegraphed attack")
 
-	var victory: Session = _new_session(39)
+	var victory: Session = _new_session(7)
 	_walk(victory, "north", 23)
 	_expect(_send(victory, "light", 0, {"option": "light_lantern"}), "light the Sentinel fixture")
 	_expect(_send(victory, "light", 0, {"option": "drop_lantern"}), "free both hands for targeted attacks")

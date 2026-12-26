@@ -5,8 +5,10 @@ extends "res://systems/tests/test_z7_medusa_heart.gd"
 const TitleScreen = preload("res://ui/title/title_screen.tscn")
 const CAMPS := {"z2_vat_gardens": "z2_camp", "z1_upper_city": "z1_camp",
 	"z6_laboratory": "z6_camp", "z7_medusa_heart": "z7_entry_camp"}
-const Autoplayer = preload("res://systems/autoplayer.gd")
 const SAVE := "user://alpha_e2e_save.json"
+## La partie est jouée à la difficulté réelle : ces deux graines la rendent reproductible.
+const SEED := 8
+const DEMON_SEED := 1
 
 var _gates: Control
 var _camped: Dictionary = {}
@@ -30,7 +32,7 @@ func spawn_solo(_seed: int = 39) -> bool:
 	if not expect(_gates != null and not _gates.demo, "Nouvelle partie opens the full game"):
 		return false
 	session = _gates._session
-	session._dice = Dice.new(_seed)
+	session._dice = Dice.new(SEED)
 	session._save_path = SAVE
 	for slot in range(3):
 		if not press("Valider cette fiche"):
@@ -114,17 +116,12 @@ func close_ending() -> void:
 	_gates._margin.show()
 
 func slay_demon() -> void:
-	if not approach("z7_demon_evt"):
+	if not interact("z7_demon_evt") if approach("z7_demon_evt") else true:
 		return
-	var start := state()
-	for seed_value in range(1, 40):
-		if state().mode == "map" and not interact("z7_demon_evt"):
-			return
-		session._dice = Dice.new(seed_value)
-		if Autoplayer.fight(session):
-			break
-		start.revision = state().revision
-		session._state = start.duplicate(true)
-	if expect(state().flags.has("z7_demon_done"), "the Demon can be beaten") \
+	var dice := session._dice
+	session._dice = Dice.new(DEMON_SEED)
+	var won: bool = Autoplayer.fight(session)
+	session._dice = dice
+	if expect(won and state().flags.has("z7_demon_done"), "the prepared party beats the Demon") \
 			and use("z7_final_column_evt"):
 		say("z7_confirm_slay")

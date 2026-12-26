@@ -2,6 +2,16 @@
 
 Lire d'abord : `README.md`, `docs/BRIEF.md`, `docs/design/VERTICAL_SLICE.md`, `docs/dev/GAMEPLAY.md`, `docs/dev/NETWORK.md`, `tools/ascii_mock/README.md`.
 
+## État : alpha assemblée
+
+- [x] Zones Z0 à Z7 jouables d'un bout à l'autre, cinq fins, solo et co-op à 3.
+- [x] Partie complète testée (`game/systems/tests/test_alpha_e2e.gd`).
+- [x] Équilibrage simulé à la difficulté demandée (`docs/design/DIFFICULTY.md`).
+- [x] Exports Windows et Linux.
+- [ ] Validation du créateur (captures, difficulté, textes `[PROPOSITION]`).
+
+Les phases ci-dessous gardent le plan d'origine.
+
 ## Règles pour l'agent (à respecter à chaque tâche)
 
 1. **Une tâche = une branche = une PR.** Branche `devin/<timestamp>-<slug>`. Ne jamais pousser sur `main`.

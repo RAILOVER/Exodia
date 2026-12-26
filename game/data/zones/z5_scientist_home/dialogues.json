@@ -17,10 +17,9 @@
             "effects": {
               "items": {
                 "ration": 2,
-                "torch": 1,
-                "oil": 1
+                "torch": 1
               },
-              "text": "Deux rations, une torche, de l’huile."
+              "text": "Deux rations, une torche."
             }
           },
           {

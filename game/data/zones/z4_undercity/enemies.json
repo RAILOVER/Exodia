@@ -1,7 +1,8 @@
 {
   "z4_grafted_hound": {
     "name": "Chien greffé de la Meute",
-    "hp": 11,
+    "actions": 2,
+    "hp": 27,
     "ac": 12,
     "dex": 2,
     "rank": "front",
@@ -13,8 +14,8 @@
       "right_leg": {"name": "Patte arrière droite", "hp": 4, "aim": -2}
     },
     "attacks": [
-      {"id": "z4_hound_bite", "name": "Morsure", "hit": 4, "die": 6, "bonus": 2, "zone": "head"},
-      {"id": "z4_hound_lunge", "name": "Coup de flanc", "hit": 2, "die": 4, "zone": "torso"}
+      {"id": "z4_hound_bite", "name": "Morsure", "hit": 8, "die": 6, "bonus": 10, "zone": "head"},
+      {"id": "z4_hound_lunge", "name": "Coup de flanc", "hit": 6, "die": 4, "bonus": 8, "zone": "torso"}
     ],
     "loot": {"scrap": 1},
     "talk": [
@@ -24,7 +25,8 @@
   },
   "z4_complete_refait": {
     "name": "Refait complet",
-    "hp": 28,
+    "actions": 2,
+    "hp": 71,
     "ac": 14,
     "dex": 0,
     "rank": "front",
@@ -36,13 +38,13 @@
       "right_leg": {"name": "Jambe droite", "hp": 7, "aim": -2}
     },
     "attacks": [
-      {"id": "z4_refait_punch", "name": "Coup de piston", "hit": 5, "die": 6, "bonus": 2, "zone": "right_arm"},
-      {"id": "z4_refait_crush", "name": "Écrasement hydraulique", "hit": 5, "die": 6, "dice": 2, "zone": "right_arm", "telegraph": true, "cooldown": 2},
-      {"id": "z4_refait_slam", "name": "Coup de châssis", "hit": 3, "die": 6, "zone": "torso"}
+      {"id": "z4_refait_punch", "name": "Coup de piston", "hit": 9, "die": 6, "bonus": 11, "zone": "right_arm"},
+      {"id": "z4_refait_crush", "name": "Écrasement hydraulique", "hit": 9, "die": 6, "bonus": 9, "dice": 2, "zone": "right_arm", "telegraph": true, "cooldown": 2},
+      {"id": "z4_refait_slam", "name": "Coup de châssis", "hit": 7, "die": 6, "bonus": 9, "zone": "torso"}
     ],
     "trauma_die": 4,
     "trauma_dc": 12,
-    "loot": {"scrap": 2, "oil": 1},
+    "loot": {"scrap": 2},
     "talk": [
       {"id": "z4_refait_voice", "label": "Demander qui parle", "skill": "insight", "dc": 13, "effects": {"flag": "z4_refait_voice_heard", "text": "Les lèvres ne bougent pas. La voix reprend : « Tu m’entendras mieux quand il ne restera que le métal. »"}},
       {"id": "z4_refait_resist", "label": "Répondre à la voix", "skill": "persuasion", "dc": 15, "requires_flag": "z4_refait_voice_heard", "effects": {"stun": true, "text": "Le sourire demeure. Le bras s’immobilise un instant."}}
@@ -50,7 +52,8 @@
   },
   "z4_gang_enforcer": {
     "name": "Cogneur des bas-fonds",
-    "hp": 22,
+    "actions": 2,
+    "hp": 42,
     "ac": 13,
     "dex": 1,
     "rank": "front",
@@ -62,10 +65,10 @@
       "right_leg": {"name": "Jambe droite", "hp": 6, "aim": -2}
     },
     "attacks": [
-      {"id": "z4_gang_crowbar", "name": "Coup de pied-de-biche", "hit": 4, "die": 8, "zone": "right_arm"},
-      {"id": "z4_gang_shove", "name": "Coup d’épaule", "hit": 3, "die": 4, "zone": "torso"}
+      {"id": "z4_gang_crowbar", "name": "Coup de pied-de-biche", "hit": 7, "die": 8, "bonus": 6, "zone": "right_arm"},
+      {"id": "z4_gang_shove", "name": "Coup d’épaule", "hit": 6, "die": 4, "bonus": 6, "zone": "torso"}
     ],
-    "loot": {"ration": 1, "bandage": 1},
+    "loot": {"ration": 1},
     "talk": [
       {"id": "z4_gang_negotiate", "label": "Dire que vous cherchez le vieux", "skill": "persuasion", "dc": 12, "effects": {"spare": true, "text": "Il regarde derrière lui. « Parle-lui. Puis remonte. »"}},
       {"id": "z4_gang_intimidate", "label": "Menacer de briser son arme", "skill": "intimidation", "dc": 14, "effects": {"retreat": true, "text": "Il recule en gardant le fer levé."}}

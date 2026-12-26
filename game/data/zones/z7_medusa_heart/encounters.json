@@ -71,6 +71,7 @@
     "terrain": "z7_antechamber",
     "spared_text": "Tu ne réponds pas à sa place. La voix s’interrompt ; dans le silence, un verrou s’ouvre.",
     "spared_effects": {
+      "flag": "z7_echo_spared",
       "humanism": 3
     },
     "status": "[PROPOSITION]"

@@ -110,7 +110,7 @@ func _build_copy() -> void:
 	add_child(_tagline)
 	_warning = _label("Si un envoyé tombe, les trois tombent.", WARNING, 21, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(_warning)
-	_footer = _label("v%s · démo" % ProjectSettings.get_setting("application/config/version"), GREY, 18,
+	_footer = _label("v%s · alpha" % ProjectSettings.get_setting("application/config/version"), GREY, 18,
 		HORIZONTAL_ALIGNMENT_RIGHT)
 	_footer.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(_footer)

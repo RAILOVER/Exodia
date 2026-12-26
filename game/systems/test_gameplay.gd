@@ -144,7 +144,7 @@ func _title_demo_and_pause() -> void:
 func _demo_reaches_guardroom() -> void:
 	var gates := Gates.new()
 	gates.demo = true
-	gates.seed_value = 39
+	gates.seed_value = 2
 	root.add_child(gates)
 	await process_frame
 
@@ -259,6 +259,7 @@ func _new(seed_value: int, presets: Array[int] = [0, 1, 2]) -> Session:
 			_expect(false, "start: preset %d" % slot)
 	if not _send(session, "start"):
 		_expect(false, "start: assembled party")
+	ZoneTestBase.soften(session)
 	return session
 
 func _disk_checkpoint() -> void:

@@ -29,29 +29,20 @@ Maquettes fixes, pas encore dans le jeu. Scripts et sources pour les reproduire 
 | Rendu | Couche ASCII Godot de référence (prototype), maquettes de la DA validée | `game/ui/ascii_canvas.gd`, `docs/art/` |
 | Audio | Bible sonore, 170 sons CC0, son branché dans le jeu (`AudioDirector`, `sound_map.json`, bus) | `game/audio/`, `docs/audio/` |
 
-**Jouable aujourd'hui** : lobby (solo ou à 3) puis création des 3 fiches, puis la tranche « Les Portes ». L'affichage est encore provisoire : la carte jouable est en texte brut, sans le rendu ASCII validé.
+**Jouable aujourd'hui** : l'alpha complète, des Portes (Z0) au cœur de Medusa (Z7) et ses cinq fins, en solo ou à 3. La démo « Les Portes » reste au menu. Le tableau ci-dessus décrit `main` avant l'alpha.
 
-### Bestiaire
+Difficulté : [docs/design/DIFFICULTY.md](docs/design/DIFFICULTY.md).
 
-- **Dans les données** (`game/data/zones/*/enemies.json`) : Patrouille automatique, Fidèle du contrôle, Péager en alarme, Sentinelle greffée, Mariée-mante (vraie forme de la Belle égarée).
-- **Écrits seulement** : pantins, Refaits, Revenus, essais du laboratoire, la Meute, le Démon.
+### Bestiaire et rencontres
 
-### Rencontres spéciales
-
-- **Jouables** : la Belle égarée, la cuve.
-- **Écrites seulement** : le Péager, la Meute, le Supplicié, le Reflet (`docs/design/SPECIAL_ENCOUNTERS.md`).
+Ennemis des zones Z0 à Z7 dans `game/data/zones/*/enemies.json`, rencontres spéciales dans `encounters.json`.
 
 ## Reste à faire
 
-1. Brancher le rendu ASCII validé dans le jeu : carte, combat, sprites des héros et des ennemis, HUD (`game/ui/`, `game/gameplay/gates.gd`).
-2. Corriger les 7 défauts audio relevés par la revue de la [PR #10](https://github.com/RAILOVER/Exodia/pull/10), fusionnée telle quelle : pas de son dans les parties lancées depuis le lobby, ambiances qui ne s'arrêtent pas, musique et ambiance qui continuent pendant la défaite et le piège, sons de porte manquants à la première entrée. Le dernier commit de tests audio de la Ville haute est incomplet.
-3. Produire les sprites, décors et animations de chaque zone.
-4. Musique composée (thème principal, chœur) et voix.
-5. Zones Z2 à Z7 : jardins des cuves, passage, bas-fonds, maison, laboratoire, cœur de Medusa ; trancher les fins.
-6. Les 4 rencontres spéciales restantes et le reste du bestiaire.
-7. Décisions en attente : peuples (humains seuls ou aussi des elfes), relais réseau pour itch.io, nombre de jets pour la Belle égarée.
-8. QA : agent pas encore lancé, rapports prévus dans `docs/qa/`.
-9. Publication : AppID Steamworks, page itch.io, `butler`.
+1. Validation des captures et de l'équilibrage par le créateur.
+2. Animations, cinématiques des scènes S8 à S10, musique composée et voix.
+3. Décisions en attente : peuples, relais réseau pour itch.io, nombre de jets pour la Belle égarée.
+4. Publication : AppID Steamworks, page itch.io, `butler`.
 
 ## Agents déployés
 
@@ -67,14 +58,23 @@ Chaque agent a travaillé sur sa propre branche et ouvert des PR vers `main`. To
 | Dev réseau | [0e4754ab](https://app.devin.ai/sessions/0e4754abf61945dc872a73f6cbbe5a12) | [#5](https://github.com/RAILOVER/Exodia/pull/5), [#8](https://github.com/RAILOVER/Exodia/pull/8), [#11](https://github.com/RAILOVER/Exodia/pull/11), [#12](https://github.com/RAILOVER/Exodia/pull/12) |
 | QA | pas encore lancé | - |
 
-## Lancer la démo
+## Lancer
 
-Depuis la racine du dépôt, lancer avec Godot 4.8 :
+Depuis la racine du dépôt, avec Godot 4.8 :
 
 ```sh
+godot --headless --path game --import
 godot --path game
 ```
 
-Le menu propose la démo « Les Portes », une nouvelle partie, le co-op ou la sortie. En jeu, utilisez les flèches ou ZQSD pour marcher, le clic pour agir et Échap pour ouvrir le menu de pause. La démo s’achève après le franchissement des Portes, au corps de garde.
+Au menu : **Nouvelle partie** lance le jeu complet, **Démo** la tranche « Les Portes » (elle s'achève au corps de garde), puis le co-op ou la sortie. En jeu : flèches ou ZQSD pour marcher, clic pour agir, Échap pour le menu de pause.
+
+Exports Windows et Linux (modèles d'export 4.8 requis) :
+
+```sh
+bash tools/build/export_pc.sh --version 0.1.0
+```
+
+Tests de parcours : `bash tools/run_zone_tests.sh` (dont la partie complète `systems/tests/test_alpha_e2e.gd`).
 
 Ouvrir `game/project.godot` avec Godot 4.8. Détails réseau et exports : [docs/dev/NETWORK.md](docs/dev/NETWORK.md) ; gameplay : [docs/dev/GAMEPLAY.md](docs/dev/GAMEPLAY.md).

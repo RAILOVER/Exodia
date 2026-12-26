@@ -661,6 +661,7 @@ func _fill_cards() -> void:
 	for i in range(3):
 		var card: PanelContainer = _cards[i]
 		for child in card.get_children():
+			card.remove_child(child)
 			child.queue_free()
 		if i >= _state.party.size() or _state.party[i].is_empty():
 			continue

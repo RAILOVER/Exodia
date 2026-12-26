@@ -95,6 +95,7 @@ func _host() -> void:
 	while _session.state.party.any(func(hero: Dictionary) -> bool: return hero.is_empty()):
 		await process_frame
 	if not _send("start", 0): return
+	ZoneTestBase.soften(_session._gameplay)
 	if not _send("light", 0, {"option": "light_torch"}) or not _walk("north", 1): return
 	if not _send("light", 0, {"option": "extinguish_torch"}) or not _walk("north", 3) or not _walk("west", 6): return
 	if not _send("interact", 0, {"option": "z0_camp"}): return

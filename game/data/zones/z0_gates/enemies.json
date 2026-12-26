@@ -48,26 +48,27 @@
         "name": "Carreau",
         "zone": "left_arm",
         "sight": true,
-        "hit": 3,
+        "hit": 8,
         "die": 8,
-        "ranged": true
+        "ranged": true,
+        "bonus": 13
       },
       {
         "id": "blade",
         "name": "Lame",
         "zone": "right_arm",
-        "hit": 4,
+        "hit": 9,
         "die": 8,
-        "bonus": 2
+        "bonus": 15
       },
       {
         "id": "guillotine",
         "name": "Guillotine",
         "zone": "right_arm",
-        "hit": 4,
+        "hit": 9,
         "die": 8,
         "dice": 2,
-        "bonus": 2,
+        "bonus": 15,
         "telegraph": true,
         "injury_dc": 13,
         "cooldown": 3
@@ -117,7 +118,8 @@
           "stun": true
         }
       }
-    ]
+    ],
+    "actions": 2
   },
   "z0_mantis_bride": {
     "name": "Mariée-mante",
@@ -160,24 +162,27 @@
         "id": "scythe",
         "name": "Bras-lame",
         "zone": "right_arm",
-        "hit": 4,
+        "hit": 9,
         "die": 8,
-        "bonus": 2
+        "bonus": 10
       },
       {
         "id": "hook",
         "name": "Crochet",
         "zone": "left_arm",
-        "hit": 3,
-        "die": 6
+        "hit": 8,
+        "die": 6,
+        "bonus": 8
       },
       {
         "id": "lunge",
         "name": "Ruade",
         "zone": "torso",
-        "hit": 2,
-        "die": 4
+        "hit": 7,
+        "die": 4,
+        "bonus": 8
       }
-    ]
+    ],
+    "actions": 2
   }
 }

@@ -21,8 +21,12 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		hero.carried = false
 		if hero.hp > 0 and hero.class_id == "huntsman": surprise = false
 	for zone: String in def.zones: foe.zones[zone] = int(def.zones[zone].hp)
+	for prep: Dictionary in def.get("preparations", []):
+		if not _session._state.flags.has(prep.flag): continue
+		foe.hp -= int(prep.get("hp", 0))
 	if def.get("mirror", false):
 		_copy_hero(foe, int(_session._state.context.get("actor", _session._state.leader)))
+		foe.hp = roundi(foe.hp * float(def.get("mirror_hp", 1)))
 	var initiatives: Array[Dictionary] = []
 	for slot in range(4):
 		var dex: int = int(def.dex) if slot == 3 else Characters.modifier(party[slot].abilities.dex)
@@ -271,7 +275,7 @@ func _ready_turn() -> void:
 		c.swapped = false
 		c.medic_used = false
 		if slot == 3:
-			_enemy_turn()
+			_enemy_phase()
 		else:
 			c.guard.erase(str(slot))
 			var hero: Dictionary = _session._state.party[slot]
@@ -295,13 +299,22 @@ func _death_save(hero: Dictionary) -> void:
 		hero.death_failures += 2 if roll.natural == 1 else 1
 		if hero.death_failures >= 3: _session._defeat(hero.slot, "combat")
 
+## Un ennemi à plusieurs actions s'arrête après une annonce, pour laisser le temps de réagir.
+func _enemy_phase() -> void:
+	var c: Dictionary = _session._state.context
+	if c.fire:
+		_damage(_session._dice.die(4), "torso")
+		if _session._state.mode != "combat": return
+	var stunned: bool = c.foe.stun
+	var actions: int = 1 if c.surprise and c.round == 1 else int(_session._data.enemies[c.id].get("actions", 1))
+	for _action in range(actions):
+		_enemy_turn()
+		if _session._state.mode != "combat" or stunned or not c.announcement.is_empty(): break
+
 func _enemy_turn() -> void:
 	var c: Dictionary = _session._state.context
 	var def: Dictionary = _session._data.enemies[c.id]
 	var foe: Dictionary = c.foe
-	if c.fire:
-		_damage(_session._dice.die(4), "torso")
-		if _session._state.mode != "combat": return
 	if def.get("surrender_disarmed", false) and foe.zones.right_arm == 0 and foe.zones.left_arm == 0:
 		if def.has("surrender_flag"):
 			_session._state.flags[def.surrender_flag] = true

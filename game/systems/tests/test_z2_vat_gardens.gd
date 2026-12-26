@@ -100,15 +100,7 @@ func _defeat_emergent() -> bool:
 		return false
 	var leader: int = current.leader
 	var bandages := int(current.party[leader].items.get("bandage", 0))
-	for _turn in range(60):
-		current = state()
-		if current.mode != "combat":
-			break
-		var context: Dictionary = current.context
-		var hero: Dictionary = current.party[context.order[context.index]]
-		if not (fight("swap") if hero.rank == "back" and not context.swapped else
-				fight("guard") if hero.rank == "back" else fight("attack", "torso")):
-			return false
+	Autoplayer.fight(session)
 	current = state()
 	return expect(current.mode == "map" and current.flags.has("z2_vat_emergent_done")
 		and int(current.party[leader].items.get("bandage", 0)) == bandages + 1, "defeat the Émergé and receive its loot")

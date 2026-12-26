@@ -1,7 +1,8 @@
 {
   "z2_vat_emergent": {
     "name": "Émergé des cuves",
-    "hp": 24,
+    "actions": 2,
+    "hp": 46,
     "ac": 11,
     "dex": 1,
     "rank": "front",
@@ -36,15 +37,17 @@
       {
         "id": "z2_emergent_clutch",
         "name": "Étreinte glacée",
-        "hit": 4,
+        "hit": 7,
         "die": 6,
+        "bonus": 6,
         "zone": "right_arm"
       },
       {
         "id": "z2_emergent_lurch",
         "name": "Heurt du torse",
-        "hit": 3,
+        "hit": 6,
         "die": 4,
+        "bonus": 6,
         "zone": "torso"
       }
     ],
@@ -68,7 +71,8 @@
   },
   "z2_mire_leech": {
     "name": "Sangsue de vidange",
-    "hp": 18,
+    "actions": 2,
+    "hp": 35,
     "ac": 12,
     "dex": 2,
     "rank": "front",
@@ -93,16 +97,18 @@
       {
         "id": "z2_leech_hook",
         "name": "Crochet de vidange",
-        "hit": 4,
+        "hit": 7,
         "die": 6,
+        "bonus": 6,
         "zone": "left_arm",
         "injury_dc": 11
       },
       {
         "id": "z2_leech_ram",
         "name": "Ruade",
-        "hit": 3,
+        "hit": 6,
         "die": 4,
+        "bonus": 6,
         "zone": "torso"
       }
     ],
@@ -112,7 +118,8 @@
   },
   "z2_vat_warden": {
     "name": "Garde-cuve",
-    "hp": 26,
+    "actions": 2,
+    "hp": 45,
     "ac": 13,
     "dex": 0,
     "rank": "back",
@@ -147,8 +154,9 @@
       {
         "id": "z2_warden_spray",
         "name": "Jet de saumure",
-        "hit": 4,
+        "hit": 6,
         "die": 6,
+        "bonus": 5,
         "zone": "left_arm",
         "ranged": true,
         "sight": true
@@ -156,8 +164,9 @@
       {
         "id": "z2_warden_shear",
         "name": "Cisaille sur câble",
-        "hit": 5,
+        "hit": 7,
         "die": 6,
+        "bonus": 5,
         "dice": 2,
         "zone": "right_arm",
         "ranged": true,
@@ -168,8 +177,9 @@
       {
         "id": "z2_warden_ram",
         "name": "Choc de la cuirasse",
-        "hit": 3,
+        "hit": 5,
         "die": 4,
+        "bonus": 5,
         "zone": "torso"
       }
     ],

@@ -1,7 +1,8 @@
 {
   "z1_clockwork_patrol": {
     "name": "Patrouille automatique",
-    "hp": 22,
+    "actions": 2,
+    "hp": 38,
     "ac": 14,
     "dex": 1,
     "rank": "front",
@@ -37,16 +38,18 @@
         "id": "pulse",
         "name": "Impulsion",
         "zone": "right_arm",
-        "hit": 4,
+        "hit": 6,
         "die": 6,
+        "bonus": 5,
         "ranged": true
       },
       {
         "id": "z1_patrol_discharge",
         "name": "Décharge de châssis",
         "zone": "torso",
-        "hit": 3,
+        "hit": 5,
         "die": 4,
+        "bonus": 5,
         "ranged": true
       }
     ],
@@ -56,7 +59,8 @@
   },
   "z1_obedient_enforcer": {
     "name": "Fidèle du contrôle",
-    "hp": 19,
+    "actions": 2,
+    "hp": 37,
     "ac": 12,
     "dex": 1,
     "rank": "front",
@@ -92,16 +96,17 @@
         "id": "baton",
         "name": "Coup de matraque",
         "zone": "right_arm",
-        "hit": 3,
+        "hit": 6,
         "die": 6,
-        "bonus": 1
+        "bonus": 7
       },
       {
         "id": "z1_enforcer_throw",
         "name": "Jet de gravats",
         "zone": "torso",
-        "hit": 2,
+        "hit": 5,
         "die": 4,
+        "bonus": 6,
         "ranged": true
       }
     ],
@@ -121,7 +126,8 @@
   },
   "z1_tollkeeper": {
     "name": "Péager en alarme",
-    "hp": 45,
+    "actions": 2,
+    "hp": 48,
     "ac": 16,
     "dex": 1,
     "rank": "front",
@@ -160,7 +166,7 @@
         "hit": 5,
         "die": 6,
         "dice": 2,
-        "bonus": 3
+        "bonus": 5
       },
       {
         "id": "z1_tollkeeper_shutter",
@@ -168,7 +174,7 @@
         "zone": "torso",
         "hit": 4,
         "die": 6,
-        "bonus": 1,
+        "bonus": 3,
         "ranged": true
       }
     ],

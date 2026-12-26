@@ -1,5 +1,7 @@
 extends ZoneTestBase
 
+const Autoplayer = preload("res://systems/autoplayer.gd")
+
 func arrive() -> void:
 	spawn_solo()
 	session._place("z5_room", [3, 3], [])
@@ -82,15 +84,14 @@ func strike_the_reflection() -> void:
 	var before: int = int(state().party[original].hp)
 	command("choose", {"option": "z5_strike_reflection"}, original)
 	expect(state().mode == "combat" and int(state().context.foe.mirror) == original, "the reflection fights with a copy")
-	expect(int(state().context.foe.hp) == before, "the reflection has the original's hit points")
+	expect(int(state().context.foe.hp) == roundi(before * float(session.catalog().enemies.z5_reflection.mirror_hp)),
+		"the reflection has two and a half times the original's hit points")
 	var shared := false
 	for turn in range(120):
 		if state().mode != "combat": break
 		var foe_hp: int = int(state().context.foe.hp)
 		var hp: int = int(state().party[original].hp)
-		var context: Dictionary = state().context
-		if not dispatch("combat", {"option": "attack", "target": "torso"}, context.order[context.index]):
-			fight("guard")
+		Autoplayer.play_turn(session)
 		if state().mode == "combat" and int(state().context.foe.hp) < foe_hp and hp > 0:
 			shared = shared or int(state().party[original].hp) < hp
 	expect(shared, "wounding the reflection wounds the original")

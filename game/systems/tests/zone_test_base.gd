@@ -35,7 +35,15 @@ func spawn_solo(seed_value: int = 39) -> bool:
 		sheet.bond = (slot + 1) % 3
 		if not command("create", {"sheet": sheet}, slot):
 			return false
+	soften(session)
 	return command("start", {}, 0)
+
+## Les tests de parcours vérifient les règles, pas la difficulté (systems/balance.gd la mesure).
+static func soften(target: RefCounted) -> void:
+	for def: Dictionary in target._data.enemies.values():
+		def.actions = 1
+		for attack: Dictionary in def.attacks:
+			attack.bonus = 0
 
 func state() -> Dictionary:
 	return session.snapshot()

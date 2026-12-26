@@ -94,13 +94,5 @@ func choose(id: String) -> bool:
 func defeat_enemy(id: String) -> bool:
 	if not expect(state().mode == "combat" and state().context.get("id") == id, "combat begins against " + id):
 		return false
-	for _turn in range(100):
-		var current := state()
-		if current.mode != "combat":
-			break
-		var context: Dictionary = current.context
-		var hero: Dictionary = current.party[context.order[context.index]]
-		if not (fight("swap") if hero.rank == "back" and not context.swapped else
-				fight("guard") if hero.rank == "back" else fight("attack", "torso")):
-			return false
+	Autoplayer.fight(session)
 	return expect(state().mode == "map", "win against " + id + " through combat commands")

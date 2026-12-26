@@ -82,7 +82,7 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 		return {}
 	look.pronoun = pronoun
 	var hp: int = int(job.hit_die) + modifier(scores.con) + int(lineage == "dwarf") + (2 if feat == "tough" else 0)
-	var items: Dictionary = {"ration": 2, "torch": 1, "bandage": 1, "coins": 10}
+	var items: Dictionary = {"ration": 2, "torch": 1, "coins": 10}
 	for pack: Dictionary in [origin.items, kit.get("items", {})]:
 		for item: String in pack:
 			items[item] = int(items.get(item, 0)) + int(pack[item])

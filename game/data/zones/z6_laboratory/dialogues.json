@@ -56,14 +56,14 @@
     "start": "z6_open_box",
     "nodes": {
       "z6_open_box": {
-        "text": "Une boîte de fer contient deux bandages secs, une ration et une petite ampoule d’opium.",
+        "text": "Une boîte de fer contient un bandage sec, une ration et une petite ampoule d’opium.",
         "options": [
           {
             "id": "z6_take_supplies",
             "label": "Prendre les provisions",
             "effects": {
               "items": {
-                "bandage": 2,
+                "bandage": 1,
                 "ration": 1,
                 "opium": 1
               }

@@ -63,10 +63,9 @@
         "options": [
           {
             "id": "z3_take_cache",
-            "label": "Prendre la fiole d’huile et le bandage",
+            "label": "Prendre le bandage",
             "effects": {
               "items": {
-                "oil": 1,
                 "bandage": 1
               }
             }
