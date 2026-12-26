@@ -1,6 +1,7 @@
 {
   "z1_tollkeeper": {
     "name": "Le Péager",
+    "npc": "z1_tollkeeper",
     "target": [
       "most_chrome",
       "least_addressed",
@@ -161,6 +162,7 @@
         "id": "wires",
         "skill": "technology",
         "dc": 12,
+        "map_flag": "z1_relay_read",
         "text": "« Mise en conformité » signifie greffe.",
         "names_track": "failure"
       },
@@ -168,6 +170,7 @@
         "id": "eyes",
         "skill": "investigation",
         "dc": 12,
+        "map_flag": "z1_glass_eyes_clue",
         "text": "Les corps ont tous les mêmes yeux de verre.",
         "names_track": "authorization"
       }
