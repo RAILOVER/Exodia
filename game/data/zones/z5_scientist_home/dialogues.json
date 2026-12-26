@@ -1,1 +1,137 @@
-{}
+{
+  "z5_pantry": {
+    "name": "Le garde-manger",
+    "target": [
+      "least_addressed",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z5_pantry_open",
+    "nodes": {
+      "z5_pantry_open": {
+        "text": "Des bocaux scellés. Des mèches. Tout est rangé pour deux.",
+        "options": [
+          {
+            "id": "z5_take_supplies",
+            "label": "Prendre les vivres et la lumière",
+            "effects": {
+              "items": {
+                "ration": 2,
+                "torch": 1,
+                "oil": 1
+              },
+              "text": "Deux rations, une torche, de l’huile."
+            }
+          },
+          {
+            "id": "z5_leave_pantry",
+            "label": "Ne rien déranger",
+            "effects": {
+              "humanism": 3
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z5_notebook": {
+    "name": "Le carnet de la Fille",
+    "target": [
+      "highest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z5_page_one",
+    "nodes": {
+      "z5_page_one": {
+        "text": "« Medusa a fixé mon heure de lever. Mon métier. Ma promenade. Elle propose maintenant une heure pour les anniversaires : vingt minutes, entre deux quarts. J’ai dit non. C’est la première fois. Rien ne s’est passé. J’ai attendu que quelque chose se passe.\n\nPapa dit que c’est plus simple de la laisser faire. Il le dit couché. Il dit qu’un jour il fabriquera quelqu’un qui se lèvera à sa place, et qu’alors il dormira tout à fait. Je ris. Ensuite je ne ris plus. »",
+        "options": [
+          {
+            "id": "z5_turn_page",
+            "label": "Tourner la page",
+            "next": "z5_page_two"
+          },
+          {
+            "id": "z5_close_early",
+            "label": "Refermer",
+            "next": "z5_page_two"
+          }
+        ]
+      },
+      "z5_page_two": {
+        "text": "« C’est ce soir. J’ai fait le gâteau moi-même, sans recette validée. Deux assiettes. Il a promis. Il n’a pas ri en promettant.\n\nDix-neuf heures. J’ai mangé un peu, pour ne pas avoir l’air d’attendre.\n\nVingt heures. La bougie, je l’allumerai quand il sera là.\n\nIl a sûrement oublié l’heure. Il n’oublie pas, lui. On lui dit de rester, et il reste.\n\nJe vais le chercher. »",
+        "options": [
+          {
+            "id": "z5_keep_memory",
+            "label": "Retenir ses mots",
+            "effects": {
+              "humanism": 3,
+              "flag": "z5_notebook_read"
+            }
+          },
+          {
+            "id": "z5_close_notebook",
+            "label": "Refermer le carnet",
+            "effects": {
+              "flag": "z5_notebook_read"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z5_mirror_vision": {
+    "name": "La soirée selon le miroir",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z5_vision_one",
+    "nodes": {
+      "z5_vision_one": {
+        "text": "Dans le verre, la salle à manger, dorée. Elle pose deux assiettes. Une voix de femme, calme : « Regarde. Je ne change rien. »",
+        "options": [
+          {
+            "id": "z5_watch",
+            "label": "Regarder",
+            "next": "z5_vision_two"
+          }
+        ]
+      },
+      "z5_vision_two": {
+        "text": "« Il a reçu la consigne. Il l’a lue. Il a dit d’accord, sans lever la tête. Il n’a pas oublié : il a choisi le plus facile. Elle l’a compris avant toi. Je peux te rendre cette soirée. Il resterait. »",
+        "options": [
+          {
+            "id": "z5_answer_truth",
+            "label": "« Elle est partie le chercher. Par amour. »",
+            "requires_flag": "z5_notebook_read",
+            "effects": {
+              "humanism": 5,
+              "flag": "z5_night_version_demon",
+              "text": "Le sourire du miroir s’efface en premier."
+            }
+          },
+          {
+            "id": "z5_refuse",
+            "label": "Refuser le marché",
+            "effects": {
+              "humanism": 2,
+              "flag": "z5_night_version_demon",
+              "text": "La table redevient grise."
+            }
+          },
+          {
+            "id": "z5_linger",
+            "label": "Rester devant la table dorée",
+            "effects": {
+              "humanism": -5,
+              "flag": "z5_night_version_demon",
+              "text": "Tu détaches les yeux trop tard."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

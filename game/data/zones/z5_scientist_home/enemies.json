@@ -1,1 +1,20 @@
-{}
+{
+  "z5_reflection": {
+    "name": "Le Reflet",
+    "hp": 20,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "mirror": true,
+    "zones": {},
+    "attacks": [
+      {
+        "id": "z5_mirrored_blow",
+        "name": "Coup inversé",
+        "hit": 3,
+        "die": 6,
+        "zone": "torso"
+      }
+    ]
+  }
+}
