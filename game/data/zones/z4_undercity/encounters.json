@@ -42,7 +42,7 @@
       "z4_refuse": {"name": "Le refus", "length": 1, "outcome": "spared"}
     },
     "verbs": [
-      {"id": "z4_accept_graft", "label": "Accepter le bras armé (coût en Humanisme)", "on_success": {"z4_graft": 1}},
+      {"id": "z4_accept_graft", "lacks_implant": "armed_arm", "label": "Accepter le bras armé (coût en Humanisme)", "on_success": {"z4_graft": 1}},
       {"id": "z4_refuse_graft", "label": "Refuser la greffe", "on_success": {"z4_refuse": 1}},
       {"id": "z4_leave_workshop", "label": "Remettre la décision", "outcome": "leave"}
     ],

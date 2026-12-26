@@ -865,6 +865,7 @@ func _render_story() -> void:
 			if row.has("requires_track") and c.get("unlocked_track") != row.requires_track: continue
 			if c.has("unlocked_track") and not row.has("requires_track") and row.get("outcome") != "leave": continue
 			if not allowed: continue
+			if row.has("lacks_implant") and Characters.has_working_implant(hero, _data.characters.implants[row.lacks_implant], row.lacks_implant): continue
 			if not special and c.options_used.has(row.id): continue
 			if special and ((row.get("actor_only", false) and slot != int(c.actor)) or (row.get("ally_only", false) and slot == int(c.actor)) or (row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue
 			if special or slot == actor:

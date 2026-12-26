@@ -4,6 +4,7 @@ const Dice = preload("res://systems/dice.gd")
 const ZONE := "z4_undercity"
 
 func run_zone() -> void:
+	_graft_needs_a_missing_arm()
 	if not _reach_undercity() or not _explore_market() or not _visit_workshop():
 		return
 	if not _meet_pack() or not _explore_den():
@@ -18,6 +19,21 @@ func run_zone() -> void:
 		return
 	expect_room("z3_passage", "z3_room")
 	expect(state().flags.has("z4_returned_from_below"), "return from below unlocks the way to the Scientist's house")
+
+func _graft_needs_a_missing_arm() -> void:
+	if not spawn_solo():
+		return
+	var actor: int = 0
+	var implant: Dictionary = session.catalog().characters.implants.armed_arm
+	session._install_implant(actor, implant, "armed_arm")
+	session._stories.open_special("z4_grafter_offer")
+	var before: Dictionary = state().party[actor]
+	expect(not dispatch("choose", {"option": "z4_accept_graft"}, actor), "a working armed arm cannot be grafted twice")
+	expect(state().party[actor].chrome == before.chrome and state().party[actor].humanism_max == before.humanism_max,
+		"the refused graft costs no Chrome")
+	session._state.party[actor].injuries.right_arm = "severed"
+	expect(command("choose", {"option": "z4_accept_graft"}, actor) and not state().party[actor].injuries.has("right_arm"),
+		"a lost armed arm can be grafted again")
 
 func _reach_undercity() -> bool:
 	if not reach_upper_city() or not walk("north", 11) or not interact("z1_inner_checkpoint"):

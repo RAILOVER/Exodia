@@ -101,6 +101,9 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 	hero.ac += dual_wield_armor(hero, data.weapons)
 	return hero
 
+static func has_working_implant(hero: Dictionary, implant: Dictionary, id: String) -> bool:
+	return hero.implants.get(implant.slot) == id and not hero.injuries.has(implant.slot)
+
 static func dual_wield_armor(hero: Dictionary, weapons: Dictionary) -> int:
 	if hero.feat != "dual_wielder" or hero.injuries.get("right_arm") == "lost" or hero.injuries.get("left_arm") == "lost":
 		return 0

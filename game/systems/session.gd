@@ -601,6 +601,8 @@ func _available(option: Dictionary, actor: int) -> bool:
 		and (not option.has("max_humanism") or hero.humanism <= option.max_humanism) \
 		and (not option.has("min_chrome") or hero.chrome >= option.min_chrome or hero.implants.values().has("auxiliary_cortex")) \
 		and (not option.has("requires_flag") or _state.flags.has(option.requires_flag)) \
+		and (not option.has("lacks_implant") or not Characters.has_working_implant(hero,
+			_data.characters.implants[option.lacks_implant], option.lacks_implant)) \
 		and _afford(actor, option.get("cost", {}))
 
 func _hurt(actor: int, amount: int, critical: bool = false, cause: String = "combat") -> void:
