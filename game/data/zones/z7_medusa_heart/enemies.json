@@ -1,1 +1,190 @@
-{}
+{
+  "z7_wire_vessel": {
+    "name": "Vaisseau de câbles",
+    "hp": 26,
+    "ac": 13,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 8,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 7,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z7_wire_lash",
+        "name": "Fouet de cuivre",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 6
+      },
+      {
+        "id": "z7_wire_crush",
+        "name": "Pression du carcan",
+        "zone": "torso",
+        "hit": 2,
+        "die": 4
+      }
+    ],
+    "loot": {
+      "scrap": 1
+    }
+  },
+  "z7_hollow_chorus": {
+    "name": "Chœur évidé",
+    "hp": 24,
+    "ac": 12,
+    "dex": 2,
+    "rank": "back",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 6,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z7_chorus_note",
+        "name": "Note fendue",
+        "zone": "head",
+        "hit": 4,
+        "die": 6,
+        "ranged": true,
+        "sight": true
+      },
+      {
+        "id": "z7_chorus_pulse",
+        "name": "Pulsation",
+        "zone": "torso",
+        "hit": 2,
+        "die": 4,
+        "ranged": true
+      }
+    ],
+    "trauma_die": 4,
+    "trauma_dc": 12,
+    "loot": {
+      "scrap": 1
+    }
+  },
+  "z7_demon": {
+    "name": "Le Démon",
+    "hp": 46,
+    "ac": 14,
+    "dex": 3,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 13,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 10,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 10,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 9,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 9,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z7_demon_grasp",
+        "name": "L’étreinte se referme",
+        "zone": "right_arm",
+        "hit": 5,
+        "die": 6,
+        "dice": 2,
+        "telegraph": true,
+        "cooldown": 3,
+        "injury_dc": 13
+      },
+      {
+        "id": "z7_demon_look",
+        "name": "Regard rouge",
+        "zone": "head",
+        "hit": 4,
+        "die": 6,
+        "ranged": true,
+        "sight": true
+      },
+      {
+        "id": "z7_demon_shadow",
+        "name": "Reflux d’ombre",
+        "zone": "torso",
+        "hit": 3,
+        "die": 6
+      }
+    ],
+    "trauma_die": 6,
+    "trauma_dc": 13,
+    "talk": [
+      {
+        "id": "z7_name_the_thing",
+        "label": "Lui dire qu’elle n’est pas la Fille",
+        "skill": "persuasion",
+        "dc": 14,
+        "effects": {
+          "stun": 1,
+          "text": "Le sourire se fige. L’ombre ne suit plus son visage."
+        }
+      }
+    ]
+  }
+}

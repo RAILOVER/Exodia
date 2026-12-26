@@ -1,1 +1,78 @@
-{}
+{
+  "z7_the_whisperer": {
+    "name": "L’Écho de la Fille",
+    "npc": "z7_scientist_embrace",
+    "target": [
+      "lowest_humanism",
+      "least_addressed"
+    ],
+    "prompt": "Dans la brume, une voix essaie le même mot avec plusieurs intonations : « Papa ? » À chaque reprise, elle attend ta réponse.",
+    "interpose_dc": 12,
+    "tracks": {
+      "z7_recognition": {
+        "name": "Reconnaissance",
+        "length": 2,
+        "outcome": "spared"
+      },
+      "z7_alarm": {
+        "name": "Alarme",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "verbs": [
+      {
+        "id": "z7_listen_echo",
+        "label": "Écouter sans répondre",
+        "on_success": {
+          "z7_recognition": 1
+        }
+      },
+      {
+        "id": "z7_name_echo",
+        "label": "Lui dire d’où vient sa voix",
+        "skill": "insight",
+        "dc": 12,
+        "clue_auto": true,
+        "on_success": {
+          "z7_recognition": 2
+        },
+        "on_failure": {
+          "z7_alarm": 1
+        }
+      },
+      {
+        "id": "z7_break_echo",
+        "label": "Briser le relais",
+        "outcome": "fight"
+      },
+      {
+        "id": "z7_leave_echo",
+        "label": "Reculer",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z7_echo_interval",
+        "skill": "perception",
+        "dc": 11,
+        "text": "Le mot revient au même intervalle. Entre deux répétitions, la voix n’inspire pas.",
+        "names_track": "z7_recognition"
+      },
+      {
+        "id": "z7_echo_key",
+        "map_flag": "z7_unauthorized_key_heard",
+        "text": "Le grésillement est le même que sur la borne de la galerie.",
+        "names_track": "z7_alarm"
+      }
+    ],
+    "fight_enemy": "z7_hollow_chorus",
+    "terrain": "z7_antechamber",
+    "spared_text": "Tu ne réponds pas à sa place. La voix s’interrompt ; dans le silence, un verrou s’ouvre.",
+    "spared_effects": {
+      "humanism": 3
+    },
+    "status": "[PROPOSITION]"
+  }
+}
