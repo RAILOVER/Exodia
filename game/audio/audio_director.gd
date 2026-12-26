@@ -228,9 +228,10 @@ func _on_tree_node_added(node: Node) -> void:
 	if _is_presentation_session(node):
 		bind_coop_session(node)
 	else:
-		call_deferred("_bind_deferred_coop_session", node)
+		call_deferred("_bind_deferred_coop_session", node.get_instance_id())
 
-func _bind_deferred_coop_session(node: Object) -> void:
+func _bind_deferred_coop_session(instance_id: int) -> void:
+	var node: Object = instance_from_id(instance_id)
 	if is_instance_valid(node) and _is_coop_session(node) and _is_presentation_session(node):
 		bind_coop_session(node)
 
