@@ -20,6 +20,8 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		hero.carried = false
 		if hero.hp > 0 and hero.class_id == "huntsman": surprise = false
 	for zone: String in def.zones: foe.zones[zone] = int(def.zones[zone].hp)
+	if def.get("mirror", false):
+		_copy_hero(foe, int(_session._state.context.get("actor", _session._state.leader)))
 	var initiatives: Array[Dictionary] = []
 	for slot in range(4):
 		var dex: int = int(def.dex) if slot == 3 else Characters.modifier(party[slot].abilities.dex)
@@ -51,6 +53,14 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 			_session._humanism(slot, -(ceili(loss / 2.0) if saved else loss), true)
 	if fire and oil: _explode()
 	if _session._state.mode == "combat": _ready_turn()
+
+func _copy_hero(foe: Dictionary, slot: int) -> void:
+	var hero: Dictionary = _session._state.party[slot]
+	var weapon: Dictionary = _session._data.characters.weapons[hero.weapon]
+	var stat: int = Characters.modifier(hero.abilities.dex if weapon.get("ranged", false) else hero.abilities.str)
+	if weapon.get("finesse", false): stat = maxi(stat, Characters.modifier(hero.abilities.dex))
+	foe.merge({"mirror": slot, "hp": int(hero.hp), "ac": int(hero.ac),
+		"attack": {"hit": stat + 2, "die": int(weapon.die), "bonus": stat}}, true)
 
 func _front_alive() -> bool:
 	for hero: Dictionary in _session._state.party:
@@ -217,7 +227,7 @@ func _explode() -> void:
 func _armor(def: Dictionary, foe: Dictionary) -> int:
 	if foe.zones.get("left_leg", 1) == 0 or foe.zones.get("right_leg", 1) == 0:
 		return int(def.ac) - 2
-	return int(def.ac)
+	return int(foe.get("ac", def.ac))
 
 func _damage(amount: int, zone: String) -> void:
 	var c: Dictionary = _session._state.context
@@ -227,7 +237,11 @@ func _damage(amount: int, zone: String) -> void:
 		foe.zones[zone] = maxi(0, before - amount)
 		if before > 0 and foe.zones[zone] == 0:
 			_session._emit("zone_broken", {"enemy": c.id, "zone": zone})
+	var dealt: int = mini(amount, int(foe.hp))
 	foe.hp = maxi(0, int(foe.hp) - amount)
+	if foe.has("mirror") and foe.hp > 0:
+		_session._hurt(int(foe.mirror), ceili(dealt / 2.0), false, "mirror")
+		if _session._state.mode != "combat": return
 	if foe.hp == 0: _end("killed")
 
 func _advance() -> void:
@@ -294,6 +308,11 @@ func _enemy_turn() -> void:
 			if hero.hp == 0 and hero.death_successes < 3: return
 		_session._defeat(0, "incapacitated")
 		return
+	if foe.has("mirror"):
+		var original := func(hero: Dictionary) -> bool: return hero.slot != int(foe.mirror)
+		candidates.assign(candidates.filter(original))
+		front.assign(front.filter(original))
+		if candidates.is_empty(): return
 	var attack: Dictionary = {}
 	var target: Dictionary = {}
 	if not c.announcement.is_empty():
@@ -327,6 +346,7 @@ func _enemy_turn() -> void:
 	if attack.is_empty():
 		if foe.rank == "back": foe.rank = "front"
 		return
+	attack = attack.merged(foe.get("attack", {}), true)
 	var ranged: bool = attack.get("ranged", false)
 	var intercepted: bool = false
 	for ally: Dictionary in candidates:
@@ -377,5 +397,13 @@ func _end(outcome: String) -> void:
 		if hero.hp == 0: hero.hp = 1
 		hero.death_successes = 0
 		hero.death_failures = 0
+	if outcome == "killed" and c.foe.has("mirror"):
+		_fall_with_reflection(int(c.foe.mirror))
 	_session._emit("combat_ended", {"outcome": outcome, "id": defeated_id})
 	_session._to_map()
+
+func _fall_with_reflection(slot: int) -> void:
+	var hero: Dictionary = _session._state.party[slot]
+	hero.hp = 0
+	_session._carry_fleeing_party((slot + 1) % 3)
+	hero.death_failures = 2

@@ -94,7 +94,7 @@ func _gesture(option: String, cmd: Dictionary, actor: int, speaker: int, context
 				return true
 		return false
 	if option == "interpose":
-		if hero.get("interposed", false): return false
+		if hero.get("interposed", false) or def.get("fixed_target", false): return false
 		var skill: Variant = cmd.get("skill", "persuasion")
 		if skill not in ["persuasion", "intimidation", "athletics"]: return false
 		hero.interposed = true
@@ -148,6 +148,9 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 		if verb.has("requires_track") and context.get("unlocked_track") != verb.requires_track: return false
 		if context.has("unlocked_track") and not verb.has("requires_track") and verb.get("outcome") != "leave": return false
 		if verb.get("engaged_only", false) and context.engaged != actor: return false
+		if verb.get("actor_only", false) and actor != context.actor: return false
+		if verb.get("ally_only", false) and actor == context.actor: return false
+		if verb.has("strike") and not _session._combat.can_strike(actor) and not _session._combat.can_strike(actor, true): return false
 		if verb.get("engage", false) and context.engaged >= 0: return false
 		_session._pay(actor, verb.get("cost", {}))
 		if verb.has("outcome"):
@@ -159,7 +162,18 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 			if verb.skill == "seduction" and context.seduction_bonus > 0:
 				extras["réaction"] = context.seduction_bonus
 				context.seduction_bonus = 0
+			if actor == context.actor and context.has("actor_bonus"):
+				extras["soutien"] = context.actor_bonus
+				context.erase("actor_bonus")
 			success = _session._check(actor, verb.skill, verb.dc, verb.id, 0, extras).success
+		if verb.has("strike"):
+			var blow: Dictionary = _session._combat.strike(actor, int(verb.strike.ac), 0, 0, verb.id, not _session._combat.can_strike(actor))
+			context.strike_damage = int(context.get("strike_damage", 0)) + int(blow.get("total", 0))
+			success = context.strike_damage >= int(verb.strike.hp)
+		if success and verb.has("grant_bonus"):
+			context.actor_bonus = int(verb.grant_bonus)
+		if not success:
+			_session._effect(actor, verb.get("failure", {}))
 		if success and verb.get("engage", false):
 			context.engaged = actor
 			context.actor = actor
@@ -184,12 +198,27 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 			context.tracks[track] = mini(int(def.tracks[track].length), int(context.tracks[track]) + int(advance[track]))
 			if context.tracks[track] == def.tracks[track].length:
 				if def.tracks[track].outcome == "force_door": context.unlocked_track = track
-				_finish_special(def.tracks[track].outcome, actor, def, true)
+				var finish: Dictionary = def.tracks[track]
+				_session._effect(int(context.actor), finish.get("effects", {}))
+				_finish_special(finish.outcome, actor, def.merged({"spared_text": finish.text}, true) if finish.has("text") else def, true)
 				return true
+		var assault: Dictionary = def.get("ally_strike", {})
+		if not assault.is_empty() and int(context.round) % int(assault.every) == 0:
+			_strike_ally(int(context.actor), int(assault.die))
 		context.round += 1
 		context.read.clear()
 		return true
 	return false
+
+func _strike_ally(target: int, die: int) -> void:
+	var allies: Array[int] = []
+	for slot in range(3):
+		if slot != target and _session._state.party[slot].hp > 1: allies.append(slot)
+	if allies.is_empty(): return
+	var ally: int = allies[_session._dice.die(allies.size()) - 1]
+	var amount: int = mini(_session._dice.die(die), int(_session._state.party[ally].hp) - 1)
+	_session._emit("damage_roll", {"actor": -1, "target": ally, "roll": {"total": amount}})
+	_session._hurt(ally, amount)
 
 func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: bool) -> void:
 	var context: Dictionary = _session._state.context
