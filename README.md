@@ -67,6 +67,14 @@ Chaque agent a travaillé sur sa propre branche et ouvert des PR vers `main`. To
 | Dev réseau | [0e4754ab](https://app.devin.ai/sessions/0e4754abf61945dc872a73f6cbbe5a12) | [#5](https://github.com/RAILOVER/Exodia/pull/5), [#8](https://github.com/RAILOVER/Exodia/pull/8), [#11](https://github.com/RAILOVER/Exodia/pull/11), [#12](https://github.com/RAILOVER/Exodia/pull/12) |
 | QA | pas encore lancé | - |
 
-## Lancer le jeu
+## Lancer la démo
+
+Depuis la racine du dépôt, lancer avec Godot 4.8 :
+
+```sh
+godot --path game
+```
+
+Le menu propose la démo « Les Portes », une nouvelle partie, le co-op ou la sortie. En jeu, utilisez les flèches ou ZQSD pour marcher, le clic pour agir et Échap pour ouvrir le menu de pause. La démo s’achève après le franchissement des Portes, au corps de garde.
 
 Ouvrir `game/project.godot` avec Godot 4.8. Détails réseau et exports : [docs/dev/NETWORK.md](docs/dev/NETWORK.md) ; gameplay : [docs/dev/GAMEPLAY.md](docs/dev/GAMEPLAY.md).

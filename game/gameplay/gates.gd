@@ -1,9 +1,21 @@
 extends Control
 
 const Session = preload("res://systems/session.gd")
+const BattleScreen = preload("res://ui/battle_screen.gd")
+const ExploreScreen = preload("res://ui/explore_screen.gd")
+const MenuList = preload("res://ui/menu_list.gd")
 const Characters = preload("res://systems/characters.gd")
+const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
+const TITLE_SCENE := "res://ui/title/title_screen.tscn"
+const BONE := Color(0.886, 0.831, 0.706)
+const GREY := Color(0.47, 0.455, 0.424)
+const RED := Color(0.784, 0.157, 0.141)
+const PANEL_BG := Color(0, 0, 0, 0.84)
+const ITEM_NAMES := {"ration": "ration", "torch": "torche", "potion": "potion"}
 const SIGILS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%&*"
 
+var demo := false
+var seed_value := -1
 var _session: Session
 var _coop: CoopSession
 var _data: Dictionary
@@ -15,10 +27,18 @@ var _actions: VBoxContainer
 var _view: Label
 var _title: Label
 var _log: Label
+var _margin: MarginContainer
+var _battle: Control
+var _explore: Control
 var _lines: Array[String] = []
 var _combat_card := false
 var _trap_playing := false
 var _trap_revision := -1
+var _pause_overlay: Control
+var _pause_menu: MenuList
+var _end_card_overlay: Control
+var _end_menu: MenuList
+var _end_card_visible := false
 
 func bind_coop(coop: CoopSession) -> void:
 	_coop = coop
@@ -26,22 +46,21 @@ func bind_coop(coop: CoopSession) -> void:
 
 func _ready() -> void:
 	if _coop == null:
-		_session = Session.new()
+		_session = Session.new(true, seed_value)
+		if demo:
+			_session._save_path = ""
 		_data = _session.catalog()
-		_session.state_changed.connect(_render)
-		_session.event_emitted.connect(_event)
-		AudioDirector.bind_session(_session)
+		var audio := _audio_director()
+		if DisplayServer.get_name() != "headless" and audio != null and audio.has_method("bind_session"):
+			audio.call("bind_session", _session)
 	else:
 		_data = _coop.gameplay_catalog()
-		_coop.state_updated.connect(_render)
-		_coop.event_received.connect(_event)
-		_coop.lobby_updated.connect(_on_lobby_updated)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["top", "bottom", "left", "right"]: margin.add_theme_constant_override("margin_" + side, 12)
-	add_child(margin)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["top", "bottom", "left", "right"]: _margin.add_theme_constant_override("margin_" + side, 12)
+	add_child(_margin)
 	var body := VBoxContainer.new()
-	margin.add_child(body)
+	_margin.add_child(body)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", 23)
 	body.add_child(_title)
@@ -61,12 +80,50 @@ func _ready() -> void:
 	_log = Label.new()
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_log)
+	_battle = BattleScreen.new()
+	_battle.visible = false
+	_battle.command_requested.connect(_send)
+	add_child(_battle)
+	_explore = ExploreScreen.new()
+	_explore.visible = false
+	_explore.command_requested.connect(_send)
+	add_child(_explore)
 	if _coop == null:
-		_preset(0)
+		if demo:
+			_start_demo_party()
+		else:
+			_preset(0)
+		_session.state_changed.connect(_render)
+		_session.event_emitted.connect(_event)
+	else:
+		_coop.state_updated.connect(_render)
+		_coop.event_received.connect(_event)
+		_coop.lobby_updated.connect(_on_lobby_updated)
 	_render(_current_state())
 
 func _current_state() -> Dictionary:
 	return _session.snapshot() if _coop == null else _coop.state
+
+func _start_demo_party() -> void:
+	for slot in range(3):
+		var sheet: Dictionary = _data.characters.presets[slot].duplicate(true)
+		sheet.bond = (slot + 1) % 3
+		_session.dispatch({
+			"type": "create",
+			"actor": slot,
+			"revision": _session.snapshot().revision,
+			"sheet": sheet,
+		})
+	_session.dispatch({
+		"type": "start",
+		"actor": 0,
+		"revision": _session.snapshot().revision,
+	})
+
+func _audio_director() -> Node:
+	if get_tree() == null or get_tree().root == null:
+		return null
+	return get_tree().root.get_node_or_null("AudioDirector")
 
 func _on_lobby_updated(_players: Array[Dictionary]) -> void:
 	if not _current_state().is_empty():
@@ -83,17 +140,28 @@ func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 	else:
 		accepted = _coop.submit_gameplay(command) == OK
 	if not accepted:
-		AudioDirector.play_cue("ui_back")
+		var audio := _audio_director()
+		if DisplayServer.get_name() != "headless" and audio != null and audio.has_method("play_cue"):
+			audio.call("play_cue", "ui_back")
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 
-func _button(label: String, action: Callable) -> void:
+func _host() -> Control:
+	if _explore != null and _explore.visible:
+		return _explore.actions_container()
+	return _actions
+
+
+func _button(label: String, action: Callable, parent: Node = null) -> void:
 	var button := Button.new()
 	button.text = label
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(func() -> void:
-		AudioDirector.play_cue("ui_select")
+		var audio := _audio_director()
+		if DisplayServer.get_name() != "headless" and audio != null and audio.has_method("play_cue"):
+			audio.call("play_cue", "ui_select")
 	)
 	button.pressed.connect(action)
-	_actions.add_child(button)
+	(_host() if parent == null else parent).add_child(button)
 
 func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
 	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
@@ -104,12 +172,41 @@ func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -
 func _heading(text: String) -> void:
 	var label := Label.new()
 	label.text = text
-	_actions.add_child(label)
+	_host().add_child(label)
 
 func _render(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_state = snapshot
+	if _end_card_visible:
+		return
+	if demo and _state.get("map", "") == "guardroom":
+		_end_card_visible = true
+		_show_demo_end_card()
+		return
+	if _state.mode == "combat":
+		_margin.visible = false
+		if _explore.visible:
+			_explore.visible = false
+		_battle.show_snapshot(snapshot, _data)
+		return
+	if _battle.visible:
+		_battle.visible = false
+	# mode carte : l'ecran d'exploration pre-cuit prend le pas sur l'interface
+	# texte — les actions y sont construites par _render_map comme avant,
+	# seule leur conteneur change
+	if _state.mode == "map":
+		for child: Node in _explore.actions_container().get_children():
+			child.queue_free()
+		_margin.visible = false
+		_explore.show_snapshot(snapshot, _data)
+		_explore.set_log_lines(_lines)
+		if _coop != null:
+			_button("Quitter la partie", _coop.leave_lobby)
+		_render_map()
+		return
+	_explore.visible = false
+	_margin.visible = true
 	for child: Node in _actions.get_children():
 		_actions.remove_child(child)
 		child.queue_free()
@@ -139,7 +236,13 @@ func _render(snapshot: Dictionary) -> void:
 				_view.text = "%s est mort.\nLes autres ne peuvent pas continuer." % hero.name
 				if _state.context.cause == "lost_beauty_death":
 					_view.text = "            o\n          / † \\\n\nLa lame surgit. La tête roule aux pieds des témoins.\n\n" + _view.text
-				_action("Reprendre au dernier feu", "restore", _state.leader)
+				if _coop == null:
+					var action_row := HBoxContainer.new()
+					_actions.add_child(action_row)
+					_button("Reprendre au dernier feu", _send.bind("restore", _state.leader), action_row)
+					_button("Retour au menu", _return_to_title, action_row)
+				else:
+					_action("Reprendre au dernier feu", "restore", _state.leader)
 		"summary":
 			_title.text = "Les Portes — Bilan"
 			_view.text = _party_text() + "\n\nPas : %d\nPoterne : %s\nSentinelle : %s\nCuve : traversée" % [
@@ -163,7 +266,9 @@ func _event(event: Dictionary) -> void:
 			_lines.append("%s : d20 %s → %d ; %s = %d / DD %d (%s)" % [
 				event.label, str(event.faces), event.natural, ", ".join(bonuses), event.total, event.dc,
 				"réussi" if event.success else "raté"])
-		"damage_roll": _lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
+		"damage_roll":
+			_lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
+			if _battle.visible: _battle.flash_damage()
 		"cutscene":
 			if event.id == "lost_beauty_death": _trap_playing = true
 		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _current_state().party[event.actor].name])
@@ -346,9 +451,7 @@ func _party_text() -> String:
 	return "\n".join(rows)
 
 func _render_map() -> void:
-	var face := SystemFont.new()
-	face.font_names = PackedStringArray(["monospace"])
-	_view.add_theme_font_override("font", face)
+	_view.add_theme_font_override("font", load(FONT_PATH))
 	var map: Dictionary = _data.gates[_state.map]
 	var leader: int = _state.leader
 	var position: Array = _state.positions[leader]
@@ -398,17 +501,175 @@ func _render_map() -> void:
 	for hero: Dictionary in _state.party:
 		for item: String in ["ration", "torch", "potion"]:
 			if int(hero.items.get(item, 0)) > 0:
-				_action("%s : %s (%d)" % [hero.name, item, hero.items[item]], "use", hero.slot, {"option": item})
+				_action("%s : %s (%d)" % [hero.name, ITEM_NAMES.get(item, item), hero.items[item]],
+					"use", hero.slot, {"option": item})
 		_action("%s : changer de rang" % hero.name, "rank", hero.slot, {"option": "back" if hero.rank == "front" else "front"})
 	if _state.flags.has("vat_done"): _action("Bilan", "summary", leader)
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if not _end_card_visible:
+			_toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if _end_card_visible or (_pause_overlay != null and _pause_overlay.visible):
+		return
 	if _state.get("mode") != "map" or not event is InputEventKey or not event.pressed or event.echo: return
 	var directions: Dictionary = {KEY_UP: "north", KEY_DOWN: "south", KEY_LEFT: "west", KEY_RIGHT: "east"}
 	if event.keycode in directions:
 		if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
 		_send("move", _state.leader, {"option": directions[event.keycode]})
 		get_viewport().set_input_as_handled()
+
+func _toggle_pause() -> void:
+	if _end_card_visible:
+		return
+	if _pause_overlay == null:
+		_build_pause_overlay()
+	_pause_overlay.visible = not _pause_overlay.visible
+	if _pause_overlay.visible:
+		get_viewport().gui_release_focus()
+
+func _build_pause_overlay() -> void:
+	_pause_overlay = Control.new()
+	_pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_overlay.z_index = 100
+	add_child(_pause_overlay)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.82)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_overlay.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_PASS
+	_pause_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
+	center.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	panel.add_child(content)
+
+	var tag := Label.new()
+	tag.text = " PAUSE "
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_theme_font_override("font", load(FONT_PATH))
+	tag.add_theme_font_size_override("font_size", 24)
+	tag.add_theme_color_override("font_color", BONE)
+	content.add_child(tag)
+
+	_pause_menu = MenuList.new()
+	_pause_menu.font_size = 24
+	var entries: Array[String] = ["Reprendre", "Retour au menu", "Quitter"]
+	_pause_menu.set_entries(entries)
+	_pause_menu.activated.connect(_on_pause_menu_activated)
+	content.add_child(_pause_menu)
+	_pause_overlay.visible = false
+
+func _on_pause_menu_activated(index: int) -> void:
+	match index:
+		0:
+			_pause_overlay.visible = false
+		1:
+			_return_to_title()
+		2:
+			get_tree().quit()
+
+func _show_demo_end_card() -> void:
+	_margin.visible = false
+	_battle.visible = false
+	_explore.visible = false
+	if _pause_overlay != null:
+		_pause_overlay.visible = false
+	if _end_card_overlay != null:
+		_end_card_overlay.visible = true
+		return
+
+	_end_card_overlay = Control.new()
+	_end_card_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_end_card_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_end_card_overlay.z_index = 110
+	add_child(_end_card_overlay)
+
+	var background := ColorRect.new()
+	background.color = Color.BLACK
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_card_overlay.add_child(background)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_PASS
+	_end_card_overlay.add_child(center)
+
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(minf(size.x * 0.95, 1600), 0)
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 24)
+	center.add_child(content)
+
+	var banner := Label.new()
+	banner.text = "########################################\n##           FIN DE LA DÉMO           ##\n########################################"
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_theme_font_override("font", load(FONT_PATH))
+	banner.add_theme_font_size_override("font_size", maxi(28, int(round(size.y * 0.052))))
+	banner.add_theme_color_override("font_color", RED)
+	banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	banner.add_theme_constant_override("outline_size", 2)
+	content.add_child(banner)
+
+	var closing := Label.new()
+	closing.text = "Les portes ont cédé. Le château vous attend."
+	closing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	closing.add_theme_font_override("font", load(FONT_PATH))
+	closing.add_theme_font_size_override("font_size", maxi(16, int(round(size.y * 0.025))))
+	closing.add_theme_color_override("font_color", BONE)
+	content.add_child(closing)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
+	content.add_child(panel)
+
+	_end_menu = MenuList.new()
+	_end_menu.font_size = maxi(18, int(round(size.y * 0.026)))
+	var entries: Array[String] = ["Retour au menu", "Quitter"]
+	_end_menu.set_entries(entries)
+	_end_menu.activated.connect(_on_end_menu_activated)
+	panel.add_child(_end_menu)
+
+func _on_end_menu_activated(index: int) -> void:
+	if index == 0:
+		_return_to_title()
+	elif index == 1:
+		get_tree().quit()
+
+func _overlay_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_BG
+	style.border_color = GREY
+	style.set_border_width_all(1)
+	style.content_margin_left = 22
+	style.content_margin_right = 22
+	style.content_margin_top = 20
+	style.content_margin_bottom = 20
+	return style
+
+func _return_to_title() -> void:
+	if _coop != null:
+		_coop.leave_lobby()
+	var audio := _audio_director()
+	if audio != null and audio.has_method("unbind_session"):
+		audio.call("unbind_session")
+	get_tree().change_scene_to_file(TITLE_SCENE)
 
 func _render_combat() -> void:
 	var c: Dictionary = _state.context

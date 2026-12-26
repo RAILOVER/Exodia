@@ -4,6 +4,8 @@ const Session = preload("res://systems/session.gd")
 const Characters = preload("res://systems/characters.gd")
 const Dice = preload("res://systems/dice.gd")
 const Gateway = preload("res://systems/gameplay_gateway.gd")
+const Gates = preload("res://gameplay/gates.gd")
+const TitleScreen = preload("res://ui/title/title_screen.gd")
 
 var _failures := 0
 var _checks := 0
@@ -50,8 +52,193 @@ func _run() -> void:
 	_dual_wielder_armor()
 	_sentinel_interception_requires_a_hit()
 	_host_leader_transfer()
-	print("%d assertions, %d failures — dice, creation, dialogue/vat, special, combat and shared defeat" % [_checks, _failures])
+	_title_demo_and_pause()
+	await _demo_reaches_guardroom()
+	print("%d assertions, %d failures — gameplay, audio-safe lobby load, title, demo and pause" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+func _title_demo_and_pause() -> void:
+	var campaign_save_existed := FileAccess.file_exists(Session.SAVE_PATH)
+	var campaign_save_mtime: int = FileAccess.get_modified_time(Session.SAVE_PATH) if campaign_save_existed else -1
+	var demo_gates := Gates.new()
+	demo_gates.demo = true
+	demo_gates.seed_value = 39
+	root.add_child(demo_gates)
+	var state: Dictionary = demo_gates._session.snapshot()
+	var full_party: bool = state.party.size() == 3 and state.leader == 0 and state.mode == "map"
+	for hero: Dictionary in state.party:
+		full_party = full_party and not hero.is_empty()
+	_expect(full_party, "the demo starts on the map with three heroes and leader zero")
+	var demo_save_disabled: bool = demo_gates._session._save_path == ""
+	_expect(demo_save_disabled, "demo sessions disable the campaign save path")
+	demo_gates._session._state.positions[int(state.leader)] = [3, 33]
+	var camp_revision: int = int(state.revision)
+	if demo_save_disabled:
+		demo_gates._send("interact", int(state.leader), {"option": "camp", "method": "rest"})
+	state = demo_gates._session.snapshot()
+	_expect(demo_save_disabled and int(state.revision) > camp_revision,
+		"demo rest is issued through the real camp interaction")
+	var campaign_save_unchanged: bool = FileAccess.file_exists(Session.SAVE_PATH) == campaign_save_existed
+	if campaign_save_unchanged and campaign_save_existed:
+		campaign_save_unchanged = FileAccess.get_modified_time(Session.SAVE_PATH) == campaign_save_mtime
+	_expect(campaign_save_unchanged, "demo camp rest leaves the campaign save untouched")
+	var french_torch_action: bool = demo_gates._explore.actions_container().get_children().any(
+		func(action: Node) -> bool: return action is Button and (action as Button).text == "Orme : torche (1)")
+	_expect(french_torch_action, "exploration item actions use French display names")
+	var end_state: Dictionary = state.duplicate(true)
+	end_state.map = "guardroom"
+	demo_gates._render(end_state)
+	_expect(demo_gates._end_card_visible and demo_gates._end_card_overlay.visible
+		and demo_gates._end_menu.get_entries().size() == 2,
+		"the demo end card shows its two-entry menu after reaching the guardroom")
+	demo_gates.free()
+
+	var title := TitleScreen.new()
+	root.add_child(title)
+	var title_entries: Array[String] = title._menu.get_entries()
+	_expect(title_entries.size() == 4, "the title menu has four entries")
+	var down := InputEventAction.new()
+	down.action = "ui_down"
+	down.pressed = true
+	title._menu._unhandled_key_input(down)
+	_expect(title._menu.selected_index == 1, "ui_down selects the second title entry")
+	title.free()
+
+	var pause_gates := Gates.new()
+	root.add_child(pause_gates)
+	var focus_button: Button
+	for child: Node in pause_gates._actions.get_children():
+		if child is Button:
+			focus_button = child as Button
+			break
+	if focus_button != null:
+		focus_button.grab_focus()
+	_expect(focus_button != null and root.gui_get_focus_owner() == focus_button,
+		"a gates-tree button can receive GUI focus before pausing")
+	var cancel := InputEventAction.new()
+	cancel.action = "ui_cancel"
+	cancel.pressed = true
+	pause_gates._input(cancel)
+	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
+	_expect(root.gui_get_focus_owner() == null, "opening pause releases gameplay button focus")
+	var menu_down := InputEventAction.new()
+	menu_down.action = "ui_down"
+	menu_down.pressed = true
+	for _step in range(2):
+		pause_gates._pause_menu._unhandled_key_input(menu_down)
+	_expect(pause_gates._pause_menu.selected_index == 2, "pause menu selection can reach Quitter")
+	pause_gates._input(cancel)
+	_expect(opened and not pause_gates._pause_overlay.visible, "ui_cancel toggles the pause overlay")
+	var hidden_activations: Array[int] = []
+	pause_gates._pause_menu.activated.disconnect(pause_gates._on_pause_menu_activated)
+	pause_gates._pause_menu.activated.connect(func(index: int) -> void: hidden_activations.append(index))
+	var hidden_accept := InputEventAction.new()
+	hidden_accept.action = "ui_accept"
+	hidden_accept.pressed = true
+	pause_gates._pause_menu._unhandled_key_input(hidden_accept)
+	_expect(hidden_activations.is_empty(), "a hidden pause menu ignores ui_accept")
+	pause_gates.free()
+
+func _demo_reaches_guardroom() -> void:
+	var gates := Gates.new()
+	gates.demo = true
+	gates.seed_value = 39
+	root.add_child(gates)
+	await process_frame
+
+	var session: Session = gates._session
+	var state: Dictionary = session.snapshot()
+	var north_steps := 0
+	while state.mode == "map" and int(state.positions[state.leader][1]) > 12 and north_steps < 40:
+		if not _send_gates_command(gates, "move", int(state.leader), {"option": "north"}):
+			break
+		state = session.snapshot()
+		north_steps += 1
+	_expect(state.mode == "combat" and state.context.get("id", "") == "sentinel",
+		"the demo's real northward path reaches the sentinel")
+
+	var combat_actions := 0
+	for _turn in range(120):
+		state = session.snapshot()
+		if state.mode != "combat":
+			break
+		var actor: int = int(state.context.order[state.context.index])
+		var hero: Dictionary = state.party[actor]
+		var battle: Variant = gates._battle
+		battle.show_snapshot(state, gates._data)
+		var before: int = int(state.revision)
+		var acted: bool
+		if hero.rank == "back":
+			acted = _click_battle_command(battle, "Garde") and (
+				_click_battle_target(battle, "Changer de rang") or _click_battle_target(battle, "Se protéger"))
+		else:
+			acted = _click_battle_command(battle, "Attaquer") and _click_battle_zone(battle, "torso")
+		if not acted:
+			_expect(false, "the sentinel battle exposes a real attack or rank-change command")
+			break
+		combat_actions += 1
+		if int(session.snapshot().revision) <= before:
+			_expect(false, "a sentinel combat command advances the session revision")
+			break
+
+	state = session.snapshot()
+	_expect(state.mode == "map" and state.flags.get("sentinel_done", false),
+		"real combat commands defeat the sentinel and return to the map")
+	if state.mode != "map":
+		gates.free()
+		return
+
+	var west_steps := 0
+	while int(state.positions[state.leader][0]) > 5 and west_steps < 20:
+		if not _send_gates_command(gates, "move", int(state.leader), {"option": "west"}):
+			break
+		state = session.snapshot()
+		west_steps += 1
+	var postern_steps := 0
+	while int(state.positions[state.leader][1]) > 2 and postern_steps < 20:
+		if not _send_gates_command(gates, "move", int(state.leader), {"option": "north"}):
+			break
+		state = session.snapshot()
+		postern_steps += 1
+
+	var postern_attempts := 0
+	while state.map != "guardroom" and postern_attempts < 12:
+		if not _send_gates_command(gates, "interact", int(state.leader), {"option": "postern"}):
+			break
+		state = session.snapshot()
+		postern_attempts += 1
+	_expect(state.map == "guardroom" and gates._end_card_visible
+		and gates._end_menu.get_entries().size() == 2,
+		"walking to and interacting with the postern opens the demo end card")
+	print("demo E2E: seed=39, north=%d, sentinel combat commands=%d, west=%d/north=%d, postern interactions=%d"
+		% [north_steps, combat_actions, west_steps, postern_steps, postern_attempts])
+	gates.free()
+
+func _send_gates_command(gates: Variant, kind: String, actor: int, fields: Dictionary) -> bool:
+	var before: int = int(gates._session.snapshot().revision)
+	gates._send(kind, actor, fields)
+	return int(gates._session.snapshot().revision) > before
+
+func _click_battle_command(battle: Variant, label: String) -> bool:
+	for row: Dictionary in battle._cmd_rows:
+		if row.entry.label == label:
+			row.button.pressed.emit()
+			return true
+	return false
+
+func _click_battle_target(battle: Variant, label: String) -> bool:
+	for row: Dictionary in battle._target_rows:
+		if row.entry.get("label", "") == label:
+			row.button.pressed.emit()
+			return true
+	return false
+
+func _click_battle_zone(battle: Variant, zone: String) -> bool:
+	for row: Dictionary in battle._target_rows:
+		if row.entry.get("zone", "") == zone:
+			row.button.pressed.emit()
+			return true
+	return false
 
 func _send(session: Session, type: String, actor: int = 0, fields: Dictionary = {}) -> bool:
 	var command: Dictionary = fields.duplicate(true)
