@@ -28,6 +28,11 @@
         "text": "« La voix disait de rester. Seulement, dans mon souvenir, ce n’était pas un ordre pour l’homme du fauteuil. C’était pour nous tous. Après, quelqu’un qui me connaissait m’a appelé par mon prénom. »",
         "options": [
           {
+            "id": "z6_returned_testimony_choice",
+            "label": "Comparer le mot entendu avant les noms",
+            "next": "choice"
+          },
+          {
             "id": "z6_listen",
             "label": "Retenir sa version",
             "effects": {
@@ -42,6 +47,65 @@
               "flag": "z6_other_account",
               "text": "Il serre le manteau. « Alors je ne suis pas le seul à avoir entendu la voix changer. »"
             }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Il connaît le ton de l’ordre, mais sa bouche hésite dès que tu demandes qui le donnait.",
+        "options": [
+          {
+            "id": "z6_returned_testimony_choice_check",
+            "label": "Séparer le timbre de la tournure",
+            "skill": "insight",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z5_mirror_doubt",
+            "on_fail_fight": {
+              "enemy": "z6_returned",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": []
+            }
+          },
+          {
+            "id": "z6_returned_testimony_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z6_other_night"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Je suis certain du mot. Pas de la personne. » Il ne plie plus son manteau.",
+        "options": [
+          {
+            "id": "z6_returned_testimony_choice_accept",
+            "label": "Conserver les deux versions du souvenir",
+            "effects": {
+              "flag": "z6_other_account",
+              "flags": [
+                "z6_voice_split"
+              ]
+            }
+          },
+          {
+            "id": "z6_returned_testimony_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z6_other_night"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Il répète mot pour mot la première version. Son regard ne revient pas.",
+        "options": [
+          {
+            "id": "z6_returned_testimony_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z6_returned_testimony_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z6_other_night"
           }
         ]
       }
@@ -59,6 +123,11 @@
         "text": "Une boîte de fer contient un bandage sec, une ration et une petite ampoule d’opium.",
         "options": [
           {
+            "id": "z6_supplies_choice",
+            "label": "Palper le double fond sans casser l’ampoule",
+            "next": "choice"
+          },
+          {
             "id": "z6_take_supplies",
             "label": "Prendre les provisions",
             "effects": {
@@ -68,6 +137,151 @@
                 "opium": 1
               }
             }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Une pièce fine remue sous la toile. Le cliquet est du côté de l’ampoule.",
+        "options": [
+          {
+            "id": "z6_supplies_choice_check",
+            "label": "Libérer le cliquet du bout du doigt",
+            "skill": "sleight",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "wounded_disadvantage": true
+          },
+          {
+            "label": "Ouvrir le cliquet par-dessous",
+            "class_id": "mechanist",
+            "id": "z6_supplies_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z6_supplies_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z6_open_box"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "La clé tombe sur le bandage : pas un bruit de verre.",
+        "options": [
+          {
+            "id": "z6_supplies_choice_accept",
+            "label": "Prendre la clé de réserve et le nécessaire",
+            "effects": {
+              "flag": "z6_supply_key_found",
+              "items": {
+                "z6_supply_key": 1,
+                "bandage": 1,
+                "ration": 1,
+                "opium": 1
+              }
+            }
+          },
+          {
+            "id": "z6_supplies_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z6_open_box"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le mécanisme se coince. L’ampoule est encore entière.",
+        "options": [
+          {
+            "id": "z6_supplies_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z6_supplies_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z6_open_box"
+          }
+        ]
+      }
+    }
+  },
+  "z6_supplicie_bargain": {
+    "status": "[PROPOSITION]",
+    "name": "Le rythme de la pompe",
+    "target": [
+      "class:surgeon",
+      "highest:int"
+    ],
+    "interpose_dc": 12,
+    "start": "start",
+    "nodes": {
+      "start": {
+        "text": "Le Supplicié regarde la courroie, puis déplace sa main à chaque tour.",
+        "options": [
+          {"id": "z6_supplicie_bargain_leave", "label": "Revenir à l’échange précédent"},
+          {
+            "id": "z6_supplicie_bargain_choice",
+            "label": "Chercher l’arrêt d’urgence avec lui",
+            "next": "choice"
+          }
+        ]
+      },
+      "choice": {
+        "text": "Il ne peut pas l’atteindre. Il peut encore vous dire à quel tour le levier n’est plus sous tension.",
+        "options": [
+          {
+            "id": "z6_supplicie_bargain_choice_check",
+            "label": "Compter avec la pulsation de la pompe",
+            "skill": "technology",
+            "dc": 14,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z2_sleeper_breath_hint",
+            "on_fail_fight": {
+              "enemy": "z6_pump_patrol",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": []
+            }
+          },
+          {
+            "id": "z6_supplicie_bargain_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Au quatrième tour, le fer cesse de tirer. Il te fait signe de ne pas lâcher.",
+        "options": [
+          {
+            "id": "z6_supplicie_bargain_choice_accept",
+            "label": "Bloquer le levier et l’aider à sortir",
+            "effects": {
+              "flag": "z6_supplicie_freed",
+              "humanism": 3,
+              "flags": [
+                "z6_supplicie_done"
+              ]
+            }
+          },
+          {
+            "id": "z6_supplicie_bargain_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Il retire ses doigts de justesse. Le bâti se met à vibrer.",
+        "options": [
+          {
+            "id": "z6_supplicie_bargain_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z6_supplicie_bargain_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "start"
           }
         ]
       }

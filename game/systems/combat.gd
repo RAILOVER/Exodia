@@ -2,6 +2,7 @@ extends RefCounted
 
 const Characters = preload("res://systems/characters.gd")
 const Mist = preload("res://systems/mist.gd")
+const Checks = preload("res://systems/checks.gd")
 
 var _owner: WeakRef
 var _session: RefCounted:
@@ -10,13 +11,20 @@ var _session: RefCounted:
 func _init(session: RefCounted) -> void:
 	_owner = weakref(session)
 
-func open(id: String, terrain: String, surprise: bool = false, completion: String = "", unseen_contact: bool = false) -> void:
+func open(id: String, terrain: String, surprise: bool = false, completion: String = "", unseen_contact: bool = false, story: Dictionary = {}) -> void:
 	var def: Dictionary = _session._data.enemies[id]
 	var party: Array = _session._state.party
 	_session._refresh_mist()
 	var darkness: bool = _session._state.mist.dark
 	surprise = surprise or (darkness and unseen_contact)
 	var foe: Dictionary = {"hp": int(def.hp), "rank": def.rank, "zones": {}, "stun": false}
+	var profile_id: String = story.get("profile", "")
+	if not _session._data.encounters.get(profile_id, {}).has("combat"):
+		profile_id = id + "_talk"
+	var profile: Dictionary = _session._data.encounters.get(profile_id, {}).get("combat", {})
+	foe.mercy = 0
+	foe.mercy_goal = int(profile.get("mercy_goal", 0))
+	foe.spare_only = profile.get("spare_only", false)
 	for hero: Dictionary in party:
 		hero.carried = false
 		if hero.hp > 0 and hero.class_id == "huntsman": surprise = false
@@ -47,10 +55,15 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	_session._state.context = {"id": id, "terrain": terrain, "foe": foe, "order": order, "index": 0,
 		"round": 1, "swapped": false, "announcement": {}, "talked": {}, "guard": {}, "help": {},
 		"surprise": surprise, "darkness": darkness and not fire,
+		"surprised_enemy": story.get("surprised_enemy", false), "story_source": story.get("source", ""),
+		"story_roll": story.get("story_roll", {}), "talk_profile": profile_id,
+		"talk_feedback": story.get("feedback", ""),
+		"also_complete": story.get("also_complete", []),
 		"oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
 	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives,
-		"darkness": _session._state.context.darkness, "surprise": _session._state.context.surprise})
+		"darkness": _session._state.context.darkness, "surprise": _session._state.context.surprise,
+		"surprised_enemy": _session._state.context.surprised_enemy, "story_source": _session._state.context.story_source})
 	if def.has("trauma_die"):
 		var loss: int = _session._dice.die(def.trauma_die)
 		for slot in range(3):
@@ -189,22 +202,12 @@ func command(cmd: Dictionary, actor: int) -> bool:
 				ally.death_failures = 0
 				ally.death_successes = 0
 		"talk":
-			for row: Dictionary in def.get("talk", []):
-				if row.id != target or c.talked.has(target) or not _session._available(row, actor): continue
-				c.talked[target] = true
-				var extras: Dictionary = {}
-				if foe.hp < 8: extras["faiblesse"] = 2
-				if row.has("hint_flag") and _session._state.flags.has(row.hint_flag): extras["indice"] = 2
-				if _session._check(actor, row.skill, row.dc, row.id, 0, extras).success:
-					_session._effect(actor, row.effects)
-					if row.effects.get("stun", false): foe.stun = true
-					if row.effects.get("retreat", false): foe.rank = "back"
-					if row.effects.get("spare", false): _end("spared")
-				if _session._state.mode == "combat": _advance()
-				return true
-			return false
+			if not _talk(actor, target): return false
+		"spare":
+			if foe.mercy_goal <= 0 or foe.mercy < foe.mercy_goal: return false
+			_end("spared", actor)
 		"push":
-			if c.terrain != "bridge" or hero.rank != "front" or foe.rank != "front": return false
+			if foe.spare_only or c.terrain != "bridge" or hero.rank != "front" or foe.rank != "front": return false
 			var roll: Dictionary = _session._check(actor, "athletics", 1, "push")
 			var defense: Dictionary = _session._roll(-1, 1, {"athlétisme": 4}, "resist_push")
 			if int(roll.total) > int(defense.total): _end("fallen")
@@ -242,6 +245,49 @@ func _explode() -> void:
 	if _session._roll(-1, 13, {"dex": int(_session._data.enemies[c.id].dex)}, "oil_explosion").success: damage = ceili(damage / 2.0)
 	_damage(damage, "torso")
 
+static func talk_choices(state: Dictionary, catalog: Dictionary, actor: int) -> Array[Dictionary]:
+	var c: Dictionary = state.context
+	var profile: Dictionary = catalog.encounters.get(c.talk_profile, {}).get("combat", {})
+	var choices: Array[Dictionary] = []
+	for row: Dictionary in profile.get("acts", []) + catalog.enemies[c.id].get("talk", []):
+		if c.talked.has(row.id) or not Checks.available(row, state.party[actor], state.flags): continue
+		if int(c.foe.mercy) < int(row.get("min_mercy", 0)): continue
+		choices.append(row)
+	return choices
+
+func _talk(actor: int, target: Variant) -> bool:
+	var c: Dictionary = _session._state.context
+	var foe: Dictionary = c.foe
+	for row: Dictionary in talk_choices(_session._state, _session._data, actor):
+		if row.id != target: continue
+		_session._pay(actor, row.get("cost", {}))
+		var extras: Dictionary = {}
+		if foe.hp < 8: extras["faiblesse"] = 2
+		if _session._state.flags.has(row.get("hint_flag", "")): extras["indice"] = 2
+		var success: bool = not row.get("wrong", false)
+		c.story_roll = {}
+		if row.has("skill"):
+			c.story_roll = _session._choice_check(actor, row, extras)
+			success = success and c.story_roll.success
+		if success or not row.get("retry_on_failure", false): c.talked[target] = true
+		var effects: Dictionary = row.get("effects" if success else "failure", {})
+		c.talk_feedback = effects.get("text", "")
+		_session._effect(actor, effects)
+		if success:
+			foe.mercy = clampi(int(foe.mercy) + int(row.get("mercy", 0)), 0, int(foe.mercy_goal))
+			if effects.get("stun", false): foe.stun = true
+			if effects.get("retreat", false): foe.rank = "back"
+			if effects.get("spare", false) and not foe.spare_only: _end("spared", actor)
+		elif row.has("mercy") or row.get("wrong", false):
+			var profile: Dictionary = _session._data.encounters[c.talk_profile].combat
+			var reprisal: Dictionary = profile.reprisal
+			if c.talk_feedback.is_empty(): c.talk_feedback = reprisal.text
+			var damage: Dictionary = _session._dice.damage(int(reprisal.die), int(reprisal.get("dice", 1)), int(reprisal.bonus))
+			_session._emit("damage_roll", {"actor": -1, "target": actor, "roll": damage})
+			_session._hurt(actor, damage.total, false, "talk")
+		return true
+	return false
+
 func _armor(def: Dictionary, foe: Dictionary) -> int:
 	if foe.zones.get("left_leg", 1) == 0 or foe.zones.get("right_leg", 1) == 0:
 		return int(def.ac) - 2
@@ -256,7 +302,7 @@ func _damage(amount: int, zone: String) -> void:
 		if before > 0 and foe.zones[zone] == 0:
 			_session._emit("zone_broken", {"enemy": c.id, "zone": zone})
 	var dealt: int = mini(amount, int(foe.hp))
-	foe.hp = maxi(0, int(foe.hp) - amount)
+	foe.hp = maxi(1 if foe.spare_only else 0, int(foe.hp) - amount)
 	if foe.has("mirror") and foe.hp > 0:
 		_session._hurt(int(foe.mirror), ceili(dealt / 2.0), false, "mirror")
 		if _session._state.mode != "combat": return
@@ -275,7 +321,7 @@ func _ready_turn() -> void:
 		c.swapped = false
 		c.medic_used = false
 		if slot == 3:
-			_enemy_phase()
+			if not (c.surprised_enemy and c.round == 1): _enemy_phase()
 		else:
 			c.guard.erase(str(slot))
 			var hero: Dictionary = _session._state.party[slot]
@@ -315,7 +361,7 @@ func _enemy_turn() -> void:
 	var c: Dictionary = _session._state.context
 	var def: Dictionary = _session._data.enemies[c.id]
 	var foe: Dictionary = c.foe
-	if def.get("surrender_disarmed", false) and foe.zones.right_arm == 0 and foe.zones.left_arm == 0:
+	if not foe.spare_only and def.get("surrender_disarmed", false) and foe.zones.right_arm == 0 and foe.zones.left_arm == 0:
 		if def.has("surrender_flag"):
 			_session._state.flags[def.surrender_flag] = true
 		_end("disarmed")
@@ -414,11 +460,17 @@ func _legal(attack: Dictionary, foe: Dictionary) -> bool:
 		and int(foe.zones.get(attack.zone, 1)) > 0 \
 		and (not attack.get("sight", false) or int(foe.zones.get("head", 1)) > 0)
 
-func _end(outcome: String) -> void:
+func _end(outcome: String, actor: int = -1) -> void:
 	var c: Dictionary = _session._state.context
+	if c.foe.spare_only and outcome != "spared": return
 	var defeated_id: String = c.id
 	var def: Dictionary = _session._data.enemies[defeated_id]
 	if outcome == "killed": _session._items(_session._state.leader, def.get("loot", {}))
+	var profile: Dictionary = _session._data.encounters.get(c.talk_profile, {}).get("combat", {})
+	_session._effect(_session._state.leader if actor == -1 else actor, profile.get(outcome + "_effects", {}))
+	_session._state.flags[c.completion.trim_suffix("_done") + "_" + outcome] = true
+	_session._state.flags[defeated_id + "_" + outcome] = true
+	for flag: String in c.also_complete: _session._state.flags[flag] = true
 	_session._state.flags[c.completion] = true
 	for hero: Dictionary in _session._state.party:
 		if hero.hp == 0: hero.hp = 1

@@ -1,4 +1,91 @@
 {
+  "z7_wire_vessel_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Les fils se tendent à la place de la voix."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Faire un pas hors du faisceau",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Les fils perdent un point d’appui."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Interrompre la réponse par un silence",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "technology",
+          "dc": 12,
+          "advantage_flag": "z7_signal_split",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Les fils retombent vers la paroi."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Répondre au signal à voix haute",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z7_demon_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 0,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le sourire change avant le coup."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Écouter sans prononcer le prénom",
+          "mercy": 0,
+          "effects": {
+            "stun": true,
+            "text": "La voix se brise au milieu du mot."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Opposer le silence aux trois récits",
+          "mercy": 0,
+          "skill": "insight",
+          "dc": 12,
+          "advantage_flag": "z7_testimony_weighed",
+          "retry_on_failure": false,
+          "effects": {
+            "stun": true,
+            "text": "Le Démon hésite. Il ne renonce pas."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Demander à la Fille de répondre",
+          "wrong": true
+        }
+      ]
+    }
+  },
   "z7_the_whisperer": {
     "name": "L’Écho de la Fille",
     "npc": "z7_scientist_embrace",
@@ -75,5 +162,52 @@
       "humanism": 3
     },
     "status": "[PROPOSITION]"
+  },
+  "z7_hollow_chorus_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": true,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le chœur te répond d’un seul coup."
+      },
+      "acts": [
+        {
+          "id": "do_not_answer",
+          "label": "Ne pas répondre au prénom",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La voix attend une réponse et n’en reçoit aucune."
+          }
+        },
+        {
+          "id": "let_pass",
+          "label": "Laisser la voix passer sans la suivre",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La brume parle une dernière fois, ailleurs."
+          },
+          "min_mercy": 1,
+          "skill": "insight",
+          "dc": 12,
+          "advantage_flag": "z7_signal_split",
+          "retry_on_failure": true
+        },
+        {
+          "id": "imitate",
+          "label": "Imiter la réponse du père",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z7_chorus_released",
+        "humanism": 4
+      },
+      "killed_effects": {}
+    }
   }
 }

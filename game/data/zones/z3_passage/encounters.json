@@ -25,6 +25,13 @@
     },
     "verbs": [
       {
+        "id": "z3_witness_words_open",
+        "label": "Regarder ce que montre sa main",
+        "dialogue": "z3_witness_words",
+        "excludes_flag": "z3_witness_words_done",
+        "actor_only": true
+      },
+      {
         "id": "z3_show_hands",
         "label": "Montrer ses mains",
         "on_success": {
@@ -78,5 +85,56 @@
         "names_track": "z3_alarm"
       }
     ]
+  },
+  "z3_mist_crawler_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il vient droit sur le bruit."
+      },
+      "acts": [
+        {
+          "id": "hold_still",
+          "label": "Cesser tout mouvement",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Le crochet n’avance plus."
+          }
+        },
+        {
+          "id": "wait_pause",
+          "label": "Laisser l’écho se perdre",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Le frottement repart vers le drain."
+          },
+          "min_mercy": 1,
+          "skill": "stealth",
+          "dc": 11,
+          "advantage_flag": "z3_drain_pause",
+          "retry_on_failure": true
+        },
+        {
+          "id": "tap_wall",
+          "label": "Taper contre la paroi",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z3_crawler_spared",
+        "items": {
+          "torch": 1
+        }
+      },
+      "killed_effects": {
+        "flag": "z3_crawler_slain"
+      }
+    }
   }
 }

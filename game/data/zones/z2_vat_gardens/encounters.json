@@ -1,4 +1,98 @@
 {
+  "z2_vat_emergent_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le verre sonne dans ton dos."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Imiter la pause des pompes",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La silhouette s’arrête lorsque les pompes s’arrêtent."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Laisser la silhouette reprendre son souffle",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "medicine",
+          "dc": 12,
+          "advantage_flag": "z2_sleeper_breath_hint",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Elle se retire dans la buée."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Lui ordonner de replonger",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z2_mire_leech_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Elle remonte le courant d’un seul coup."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Cesser de remuer l’eau",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Les rides de l’eau s’aplatissent."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Se retirer hors du courant",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "survival",
+          "dc": 12,
+          "advantage_flag": "z2_drain_quiet",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "La grille se referme derrière elle."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Battre l’eau pour l’éloigner",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
   "z2_great_vat": {
     "kind": "vat",
     "name": "La grande cuve des jardins",
@@ -51,6 +145,13 @@
     "fight_enemy": "z2_vat_warden",
     "terrain": "z2_vat_nursery",
     "verbs": [
+      {
+        "id": "z2_caretaker_breath_open",
+        "label": "Demander qui veille sur les dormeurs",
+        "dialogue": "z2_caretaker_breath",
+        "excludes_flag": "z2_caretaker_breath_done",
+        "actor_only": true
+      },
       {
         "id": "z2_caretaker_lower_voice",
         "label": "Parler à voix basse",
@@ -106,5 +207,54 @@
         "names_track": "z2_provoke"
       }
     ]
+  },
+  "z2_vat_warden_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le métal heurte le bord de la cuve."
+      },
+      "acts": [
+        {
+          "id": "lower_breath",
+          "label": "Accorder son souffle aux pompes",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La Gardienne attend le battement suivant."
+          }
+        },
+        {
+          "id": "measure_breath",
+          "label": "Battre la mesure du dormeur",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Le mouvement dans le verre cesse."
+          },
+          "min_mercy": 1,
+          "advantage_flag": "z2_sleeper_breath_hint",
+          "skill": "medicine",
+          "dc": 11,
+          "retry_on_failure": true
+        },
+        {
+          "id": "threaten_glass",
+          "label": "Menacer de briser le verre",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z2_warden_spared",
+        "humanism": 3
+      },
+      "killed_effects": {
+        "flag": "z2_warden_slain"
+      }
+    }
   }
 }
