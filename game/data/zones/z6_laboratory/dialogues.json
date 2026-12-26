@@ -1,1 +1,76 @@
-{}
+{
+  "z6_returned_testimony": {
+    "name": "Le Revenu",
+    "npc": "z6_returned_witness",
+    "target": [
+      "class:confessor",
+      "highest_humanism",
+      "least_addressed"
+    ],
+    "interpose_dc": 12,
+    "start": "z6_waiting",
+    "nodes": {
+      "z6_waiting": {
+        "text": "Un homme tient un manteau plié sur ses genoux. « Vous vous souviendriez de moi, vous ? Ils disent que je suis rentré cette nuit-là. »",
+        "options": [
+          {
+            "id": "z6_ask_memory",
+            "label": "Demander ce dont il se souvient",
+            "next": "z6_other_night"
+          },
+          {
+            "id": "z6_give_space",
+            "label": "Le laisser en paix"
+          }
+        ]
+      },
+      "z6_other_night": {
+        "text": "« La voix disait de rester. Seulement, dans mon souvenir, ce n’était pas un ordre pour l’homme du fauteuil. C’était pour nous tous. Après, quelqu’un qui me connaissait m’a appelé par mon prénom. »",
+        "options": [
+          {
+            "id": "z6_listen",
+            "label": "Retenir sa version",
+            "effects": {
+              "flag": "z6_other_account"
+            }
+          },
+          {
+            "id": "z6_compare_accounts",
+            "label": "Lui raconter ce qu’a entendu le Supplicié",
+            "requires_flag": "z6_pump_account",
+            "effects": {
+              "flag": "z6_other_account",
+              "text": "Il serre le manteau. « Alors je ne suis pas le seul à avoir entendu la voix changer. »"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z6_supplies": {
+    "name": "Boîte de secours",
+    "target": [
+      "least_addressed"
+    ],
+    "interpose_dc": 12,
+    "start": "z6_open_box",
+    "nodes": {
+      "z6_open_box": {
+        "text": "Une boîte de fer contient deux bandages secs, une ration et une petite ampoule d’opium.",
+        "options": [
+          {
+            "id": "z6_take_supplies",
+            "label": "Prendre les provisions",
+            "effects": {
+              "items": {
+                "bandage": 2,
+                "ration": 1,
+                "opium": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

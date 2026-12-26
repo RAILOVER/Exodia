@@ -173,8 +173,6 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 			success = context.strike_damage >= int(verb.strike.hp)
 		if success and verb.has("grant_bonus"):
 			context.actor_bonus = int(verb.grant_bonus)
-		if not success:
-			_session._effect(actor, verb.get("failure", {}))
 		if success and verb.get("engage", false):
 			context.engaged = actor
 			context.actor = actor
@@ -195,8 +193,9 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 					if def.tracks[track].outcome == "trap": context.tracks[track] = 0
 			context.seduction_bonus += int(verb.get("on_failure_bonus", 0))
 		var advance: Dictionary = verb.get("on_success" if success else "on_failure", {})
+		_session._effect(actor, verb.get("effects" if success else "failure", {}))
 		for track: String in advance:
-			context.tracks[track] = mini(int(def.tracks[track].length), int(context.tracks[track]) + int(advance[track]))
+			context.tracks[track] = clampi(int(context.tracks[track]) + int(advance[track]), 0, int(def.tracks[track].length))
 			if context.tracks[track] == def.tracks[track].length:
 				if def.tracks[track].outcome == "force_door": context.unlocked_track = track
 				var finish: Dictionary = def.tracks[track]

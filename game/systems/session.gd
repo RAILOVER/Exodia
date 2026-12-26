@@ -470,6 +470,8 @@ func _choose(rules: Array) -> int:
 				score = int(hero.class_id == rule.get_slice(":", 1))
 			elif rule.begins_with("highest:"):
 				score = hero.abilities[rule.get_slice(":", 1)]
+			elif rule.begins_with("highest_skill:"):
+				score = Characters.skill_bonus(hero, rule.get_slice(":", 1), _data.characters)
 			else:
 				match rule:
 					"highest_humanism": score = hero.humanism
