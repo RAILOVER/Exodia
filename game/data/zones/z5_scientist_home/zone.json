@@ -7,12 +7,12 @@
     "z5_room": {
       "name": "Le seuil",
       "size": [
-        7,
-        7
+        10,
+        10
       ],
       "spawn": [
-        3,
-        3
+        5,
+        5
       ],
       "formation": [
         [
@@ -20,25 +20,28 @@
           0
         ],
         [
-          1,
-          0
+          0,
+          1
         ]
       ],
       "tiles": [
-        "#######",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#######"
+        "##########",
+        "##########",
+        "##########",
+        "#.....##.#",
+        "###......#",
+        "###......#",
+        "#........#",
+        "#........#",
+        "##########",
+        "##########"
       ],
       "events": [
         {
           "id": "z5_hall_dust",
           "name": "Regarder la poussière",
           "x": 2,
-          "y": 2,
+          "y": 6,
           "range": 1,
           "glyph": "?",
           "fragment": "z5_hall_dust_seen",
@@ -47,8 +50,8 @@
         {
           "id": "z5_coats",
           "name": "Examiner le portemanteau",
-          "x": 4,
-          "y": 1,
+          "x": 5,
+          "y": 2,
           "range": 1,
           "glyph": "?",
           "fragment": "z5_coats_seen",
@@ -60,7 +63,7 @@
           "id": "z5_to_z3",
           "name": "Le passage",
           "x": 1,
-          "y": 3,
+          "y": 6,
           "glyph": ">",
           "range": 1,
           "to_room": "z3_room",
@@ -69,8 +72,8 @@
         {
           "id": "z5_to_z6",
           "name": "La porte d’entrée, vers le laboratoire",
-          "x": 5,
-          "y": 3,
+          "x": 8,
+          "y": 5,
           "glyph": ">",
           "range": 1,
           "to_room": "z6_room",
@@ -82,47 +85,47 @@
           "id": "z5_hall_to_dining",
           "name": "La salle à manger",
           "x": 3,
-          "y": 1,
+          "y": 2,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_dining",
           "to_spawn": [
-            6,
-            6
+            7,
+            7
           ]
         },
         {
           "id": "z5_hall_to_kitchen",
           "name": "La cuisine",
-          "x": 3,
-          "y": 5,
+          "x": 4,
+          "y": 8,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_kitchen",
           "to_spawn": [
-            5,
-            2
+            7,
+            3
           ]
         }
       ],
       "lights": [
         {
           "id": "z5_hall_window",
-          "x": 1,
-          "y": 1,
-          "radius": 2,
+          "x": 2,
+          "y": 2,
+          "radius": 4,
           "lit": true,
           "toggleable": false,
-          "name": "la lucarne"
+          "name": "le flambeau"
         },
         {
           "id": "z5_hall_lamp",
-          "x": 5,
-          "y": 5,
+          "x": 2,
+          "y": 4,
           "radius": 3,
           "lit": false,
           "toggleable": true,
-          "name": "la lampe du seuil"
+          "name": "la lanterne"
         }
       ],
       "fog_density": 0.3
@@ -130,12 +133,12 @@
     "z5_dining": {
       "name": "La salle à manger",
       "size": [
-        13,
-        9
+        15,
+        10
       ],
       "spawn": [
-        6,
-        6
+        7,
+        7
       ],
       "formation": [
         [
@@ -148,21 +151,22 @@
         ]
       ],
       "tiles": [
-        "#############",
-        "#...........#",
-        "#...........#",
-        "#....###....#",
-        "#....###....#",
-        "#...........#",
-        "#...........#",
-        "#...........#",
-        "#############"
+        "###############",
+        "###############",
+        "###############",
+        "##.##..#...####",
+        "##....###.....#",
+        "##....####...##",
+        "##......##...##",
+        "##...........##",
+        "###############",
+        "###############"
       ],
       "events": [
         {
           "id": "z5_table",
           "name": "La table mise pour deux",
-          "x": 5,
+          "x": 6,
           "y": 4,
           "range": 1,
           "glyph": "?",
@@ -173,8 +177,8 @@
           "id": "z5_candle",
           "name": "La bougie",
           "x": 7,
-          "y": 3,
-          "range": 1,
+          "y": 4,
+          "range": 2,
           "glyph": "?",
           "fragment": "z5_candle_seen",
           "text": "Bougie d’anniversaire. Jamais allumée."
@@ -182,8 +186,8 @@
         {
           "id": "z5_chair",
           "name": "La chaise tirée",
-          "x": 7,
-          "y": 5,
+          "x": 9,
+          "y": 6,
           "range": 1,
           "glyph": "?",
           "fragment": "z5_chair_seen",
@@ -192,9 +196,9 @@
         {
           "id": "z5_clock",
           "name": "L’horloge",
-          "x": 10,
-          "y": 1,
-          "range": 1,
+          "x": 7,
+          "y": 2,
+          "range": 2,
           "glyph": "?",
           "fragment": "z5_clock_seen",
           "text": "Le balancier bat toujours. Personne ne l’a remontée depuis cinquante ans."
@@ -204,39 +208,39 @@
         {
           "id": "z5_dining_to_hall",
           "name": "Le seuil",
-          "x": 6,
-          "y": 7,
+          "x": 7,
+          "y": 8,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_room",
           "to_spawn": [
             3,
-            2
+            3
           ]
         },
         {
           "id": "z5_dining_to_daughter",
           "name": "La chambre de la Fille",
-          "x": 11,
+          "x": 13,
           "y": 4,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_daughter_room",
           "to_spawn": [
-            2,
-            4
+            3,
+            5
           ]
         },
         {
           "id": "z5_dining_to_father",
           "name": "La chambre du père",
-          "x": 1,
-          "y": 4,
+          "x": 2,
+          "y": 2,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_father_room",
           "to_spawn": [
-            8,
+            12,
             4
           ]
         }
@@ -246,15 +250,15 @@
           "id": "z5_dining_chandelier",
           "x": 6,
           "y": 2,
-          "radius": 3,
+          "radius": 4,
           "lit": true,
           "toggleable": true,
-          "name": "le lustre"
+          "name": "le flambeau"
         },
         {
           "id": "z5_dining_sconce",
-          "x": 10,
-          "y": 6,
+          "x": 13,
+          "y": 3,
           "radius": 3,
           "lit": false,
           "toggleable": true,
@@ -266,12 +270,12 @@
     "z5_kitchen": {
       "name": "La cuisine",
       "size": [
-        11,
-        9
+        15,
+        10
       ],
       "spawn": [
-        5,
-        2
+        7,
+        3
       ],
       "formation": [
         [
@@ -279,26 +283,27 @@
           0
         ],
         [
-          1,
-          0
+          -1,
+          1
         ]
       ],
       "tiles": [
-        "###########",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "#...###...#",
-        "#...###...#",
-        "#.........#",
-        "#.........#",
-        "###########"
+        "###############",
+        "###############",
+        "###############",
+        "#####...#######",
+        "###.....#######",
+        "###...###...###",
+        "###...###...###",
+        "###...###...###",
+        "####.......####",
+        "###############"
       ],
       "events": [
         {
           "id": "z5_hearth",
           "name": "Le foyer",
-          "x": 1,
+          "x": 3,
           "y": 4,
           "range": 1,
           "glyph": "^",
@@ -308,17 +313,17 @@
           "id": "z5_pantry",
           "name": "Le garde-manger",
           "x": 9,
-          "y": 2,
-          "range": 1,
+          "y": 3,
+          "range": 2,
           "glyph": "?",
           "dialogue": "z5_pantry"
         },
         {
           "id": "z5_bills",
           "name": "La liste au mur",
-          "x": 8,
-          "y": 7,
-          "range": 1,
+          "x": 13,
+          "y": 6,
+          "range": 2,
           "glyph": "?",
           "fragment": "z5_bills_seen",
           "text": "Farine. Sucre. Une bougie. Le mot « papa » entouré deux fois."
@@ -328,21 +333,21 @@
         {
           "id": "z5_kitchen_to_hall",
           "name": "Le seuil",
-          "x": 5,
-          "y": 1,
+          "x": 7,
+          "y": 2,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_room",
           "to_spawn": [
-            3,
-            4
+            4,
+            7
           ]
         }
       ],
       "lights": [
         {
           "id": "z5_hearth_fire",
-          "x": 1,
+          "x": 3,
           "y": 4,
           "radius": 3,
           "lit": false,
@@ -351,12 +356,12 @@
         },
         {
           "id": "z5_kitchen_window",
-          "x": 9,
-          "y": 6,
-          "radius": 2,
+          "x": 7,
+          "y": 2,
+          "radius": 4,
           "lit": true,
           "toggleable": false,
-          "name": "la fenêtre"
+          "name": "les flambeaux"
         }
       ],
       "fog_density": 0.25
@@ -364,17 +369,17 @@
     "z5_daughter_room": {
       "name": "La chambre de la Fille",
       "size": [
-        11,
-        9
+        15,
+        10
       ],
       "spawn": [
-        2,
-        4
+        3,
+        5
       ],
       "formation": [
         [
-          -1,
-          0
+          0,
+          1
         ],
         [
           1,
@@ -382,32 +387,33 @@
         ]
       ],
       "tiles": [
-        "###########",
-        "#.........#",
-        "#......##.#",
-        "#......##.#",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "###########"
+        "###############",
+        "###############",
+        "###############",
+        "###############",
+        "##.###...######",
+        "##.......######",
+        "##.........####",
+        "####.......####",
+        "####.......####",
+        "###############"
       ],
       "events": [
         {
           "id": "z5_notebook",
           "name": "Le carnet ouvert",
-          "x": 3,
-          "y": 1,
-          "range": 1,
+          "x": 4,
+          "y": 3,
+          "range": 2,
           "glyph": "?",
           "dialogue": "z5_notebook"
         },
         {
           "id": "z5_dress",
           "name": "La robe sur la chaise",
-          "x": 7,
+          "x": 12,
           "y": 6,
-          "range": 1,
+          "range": 2,
           "glyph": "?",
           "fragment": "z5_dress_seen",
           "text": "Une robe propre, posée à plat. Elle ne l’a pas mise."
@@ -415,8 +421,8 @@
         {
           "id": "z5_loose_board",
           "name": "La plinthe",
-          "x": 9,
-          "y": 7,
+          "x": 8,
+          "y": 4,
           "range": 1,
           "fragment": "z5_secret_letter_seen",
           "once": true,
@@ -433,13 +439,13 @@
         {
           "id": "z5_daughter_to_dining",
           "name": "La salle à manger",
-          "x": 1,
+          "x": 2,
           "y": 4,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_dining",
           "to_spawn": [
-            10,
+            12,
             4
           ]
         }
@@ -447,8 +453,8 @@
       "lights": [
         {
           "id": "z5_daughter_lamp",
-          "x": 4,
-          "y": 2,
+          "x": 13,
+          "y": 3,
           "radius": 3,
           "lit": false,
           "toggleable": true,
@@ -456,12 +462,12 @@
         },
         {
           "id": "z5_daughter_window",
-          "x": 8,
-          "y": 1,
-          "radius": 2,
+          "x": 6,
+          "y": 2,
+          "radius": 4,
           "lit": true,
           "toggleable": false,
-          "name": "la fenêtre"
+          "name": "les bougies"
         }
       ],
       "fog_density": 0.3
@@ -469,39 +475,40 @@
     "z5_father_room": {
       "name": "La chambre du père",
       "size": [
-        11,
-        9
+        15,
+        10
       ],
       "spawn": [
-        8,
+        12,
         4
       ],
       "formation": [
         [
-          -1,
-          0
+          0,
+          1
         ],
         [
-          1,
+          -1,
           0
         ]
       ],
       "tiles": [
-        "###########",
-        "#.........#",
-        "#.##......#",
-        "#.##......#",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "#.........#",
-        "###########"
+        "###############",
+        "###############",
+        "###############",
+        "#####....###.##",
+        "#####....###..#",
+        "###..###.....##",
+        "###..###.....##",
+        "###........####",
+        "###........####",
+        "###############"
       ],
       "events": [
         {
           "id": "z5_floorboard",
           "name": "La latte arrachée",
-          "x": 6,
+          "x": 7,
           "y": 5,
           "range": 1,
           "glyph": "?",
@@ -511,7 +518,7 @@
         {
           "id": "z5_unmade_bed",
           "name": "Le lit",
-          "x": 3,
+          "x": 4,
           "y": 4,
           "range": 1,
           "glyph": "?",
@@ -521,9 +528,9 @@
         {
           "id": "z5_desk_note",
           "name": "Le bureau",
-          "x": 8,
-          "y": 1,
-          "range": 1,
+          "x": 11,
+          "y": 3,
+          "range": 2,
           "glyph": "?",
           "fragment": "z5_desk_note_seen",
           "text": "Un agenda ouvert. La date est entourée. Dessous, sa main : « demain »."
@@ -533,27 +540,27 @@
         {
           "id": "z5_father_to_dining",
           "name": "La salle à manger",
-          "x": 9,
+          "x": 13,
           "y": 4,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_dining",
           "to_spawn": [
             2,
-            4
+            3
           ]
         },
         {
           "id": "z5_wardrobe",
           "name": "Derrière l’armoire",
-          "x": 5,
-          "y": 1,
+          "x": 7,
+          "y": 2,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_mirror_gallery",
           "to_spawn": [
-            2,
-            3
+            3,
+            4
           ],
           "requires_flag": "z5_floorboard_seen"
         }
@@ -561,7 +568,7 @@
       "lights": [
         {
           "id": "z5_father_lamp",
-          "x": 8,
+          "x": 12,
           "y": 2,
           "radius": 3,
           "lit": false,
@@ -570,12 +577,12 @@
         },
         {
           "id": "z5_father_window",
-          "x": 1,
-          "y": 6,
-          "radius": 2,
+          "x": 13,
+          "y": 3,
+          "radius": 4,
           "lit": true,
           "toggleable": false,
-          "name": "la fenêtre"
+          "name": "les flambeaux"
         }
       ],
       "fog_density": 0.35
@@ -583,12 +590,12 @@
     "z5_mirror_gallery": {
       "name": "La galerie des miroirs",
       "size": [
-        13,
-        7
+        15,
+        10
       ],
       "spawn": [
-        2,
-        3
+        3,
+        4
       ],
       "formation": [
         [
@@ -601,21 +608,24 @@
         ]
       ],
       "tiles": [
-        "#############",
-        "#...........#",
-        "#...........#",
-        "#...........#",
-        "#...........#",
-        "#...........#",
-        "#############"
+        "###############",
+        "###############",
+        "###############",
+        "###############",
+        "##...........##",
+        "####.........##",
+        "######.....####",
+        "#######....####",
+        "###############",
+        "###############"
       ],
       "events": [
         {
           "id": "z5_great_mirror",
           "name": "Le grand miroir",
-          "x": 9,
-          "y": 1,
-          "range": 1,
+          "x": 12,
+          "y": 4,
+          "range": 2,
           "glyph": "0",
           "trigger": "contact",
           "encounter": "z5_reflection",
@@ -624,9 +634,9 @@
         {
           "id": "z5_still_mirror",
           "name": "Ce que le miroir raconte",
-          "x": 9,
-          "y": 1,
-          "range": 2,
+          "x": 12,
+          "y": 4,
+          "range": 3,
           "glyph": "0",
           "dialogue": "z5_mirror_vision",
           "requires_flag": "z5_reflection_done"
@@ -634,8 +644,8 @@
         {
           "id": "z5_covered_mirrors",
           "name": "Les miroirs voilés",
-          "x": 4,
-          "y": 1,
+          "x": 7,
+          "y": 3,
           "range": 1,
           "glyph": "?",
           "fragment": "z5_covered_mirrors_seen",
@@ -646,14 +656,14 @@
         {
           "id": "z5_gallery_to_father",
           "name": "La chambre du père",
-          "x": 1,
+          "x": 2,
           "y": 3,
           "glyph": ">",
           "range": 1,
           "to_room": "z5_father_room",
           "to_spawn": [
-            5,
-            2
+            7,
+            3
           ]
         }
       ],
@@ -661,8 +671,8 @@
         {
           "id": "z5_gallery_sconce_west",
           "x": 3,
-          "y": 5,
-          "radius": 2,
+          "y": 3,
+          "radius": 3,
           "lit": true,
           "toggleable": true,
           "name": "la première applique"
@@ -670,7 +680,7 @@
         {
           "id": "z5_gallery_sconce_east",
           "x": 10,
-          "y": 5,
+          "y": 3,
           "radius": 3,
           "lit": false,
           "toggleable": true,
