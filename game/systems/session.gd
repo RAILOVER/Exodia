@@ -770,6 +770,7 @@ func _load_checkpoint() -> bool:
 	saved.map = room_id
 	saved.zone = _data.rooms[room_id].zone
 	var legacy_lanterns: bool = not saved.has("ground_lanterns")
+	var legacy_fixed_lights: bool = not saved.has("room_lights")
 	saved.merge({"clock": saved.steps, "dark_ticks": 0, "room_lights": {}, "ground_lanterns": {}, "next_lantern": 0})
 	for hero: Dictionary in saved.party:
 		hero.merge({"torch_lit": hero.get("torch_steps", 0) > 0, "lantern_ticks": 0})
@@ -779,6 +780,11 @@ func _load_checkpoint() -> bool:
 			var prefix := "z0_" if flag in LEGACY_Z0_FLAGS else "z1_"
 			saved.flags[prefix + flag] = saved.flags[flag]
 			saved.flags.erase(flag)
+	if legacy_fixed_lights:
+		for room: Dictionary in _data.rooms.values():
+			for light: Dictionary in room.lights:
+				if light.has("terrain_flag") and saved.flags.has(light.terrain_flag):
+					saved.room_lights[light.id] = true
 	saved.merge({"revision": _state.revision, "context": {}, "last_roll": {}, "last_event": {}}, true)
 	_state = saved
 	if legacy_lanterns and not _party_has("lantern"):

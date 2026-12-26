@@ -32,6 +32,7 @@ func _run() -> void:
 	_character_catalog()
 	_disk_checkpoint()
 	_legacy_lantern_checkpoint()
+	_legacy_brazier_checkpoint()
 	_offline_lobby_load()
 	_dialogue_vat()
 	_special()
@@ -330,6 +331,23 @@ func _legacy_lantern_checkpoint() -> void:
 	loaded = _load_v1_fixture(modern_without_lantern)
 	_expect(not loaded.is_empty() and not loaded.party[0].items.has("lantern"),
 		"a lighting-aware save does not replenish missing equipment")
+
+func _legacy_brazier_checkpoint() -> void:
+	var checkpoint: Dictionary = _new(4).snapshot()
+	checkpoint.positions = [[17, 10], [17, 11], [17, 12]]
+	checkpoint.map = "outside"
+	checkpoint.erase("room_lights")
+	var loaded := _load_v1_fixture(checkpoint)
+	_expect(not loaded.is_empty() and not loaded.room_lights.has("z0_gate_brazier")
+		and loaded.mist.dark, "a legacy save without preparation leaves the brazier unlit")
+	checkpoint.flags.braziers = true
+	loaded = _load_v1_fixture(checkpoint)
+	_expect(not loaded.is_empty() and loaded.flags.has("z0_braziers") and loaded.room_lights.get("z0_gate_brazier", false)
+		and not loaded.mist.dark, "loading a prepared legacy brazier restores its combat flag and its world light")
+	checkpoint.room_lights = {"z0_gate_brazier": false}
+	loaded = _load_v1_fixture(checkpoint)
+	_expect(not loaded.is_empty() and not loaded.room_lights.get("z0_gate_brazier", true)
+		and loaded.mist.dark, "an explicit fixed-light state is preserved")
 
 func _offline_lobby_load() -> void:
 	var coop := CoopSession.new()
