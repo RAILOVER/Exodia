@@ -180,18 +180,20 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 					if def.tracks[track].outcome == "trap": context.tracks[track] = 0
 			context.seduction_bonus += int(verb.get("on_failure_bonus", 0))
 		var advance: Dictionary = verb.get("on_success" if success else "on_failure", {})
+		_session._effect(actor, verb.get("effects" if success else "failure", {}))
 		for track: String in advance:
-			context.tracks[track] = mini(int(def.tracks[track].length), int(context.tracks[track]) + int(advance[track]))
-			if context.tracks[track] == def.tracks[track].length:
-				if def.tracks[track].outcome == "force_door": context.unlocked_track = track
-				_finish_special(def.tracks[track].outcome, actor, def, true)
+			var definition: Dictionary = def.tracks[track]
+			context.tracks[track] = clampi(int(context.tracks[track]) + int(advance[track]), 0, int(definition.length))
+			if context.tracks[track] == definition.length:
+				if definition.outcome == "force_door": context.unlocked_track = track
+				_finish_special(definition.outcome, actor, def, true, definition.get("resolution", {}))
 				return true
 		context.round += 1
 		context.read.clear()
 		return true
 	return false
 
-func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: bool) -> void:
+func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: bool, resolution: Dictionary = {}) -> void:
 	var context: Dictionary = _session._state.context
 	match outcome:
 		"trap":
@@ -199,11 +201,12 @@ func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: boo
 				"beats": ["silhouettes", "blackout", "decapitation"]})
 			_session._defeat(actor, def.trap_scene)
 		"fight":
+			_session._effect(actor, resolution.get("effects", {}))
 			_session._combat.open(def.fight_enemy, def.get("terrain", "east_trail"), not revealed, context.id + "_done")
 		"spared":
 			_session._state.flags[context.id + "_done"] = true
-			_session._effect(actor, def.get("spared_effects", {}))
-			_session._emit("special_spared", {"id": context.id, "text": def.spared_text})
+			_session._effect(actor, resolution.get("effects", def.get("spared_effects", {})))
+			_session._emit("special_spared", {"id": context.id, "text": resolution.get("text", def.spared_text)})
 			_session._to_map()
 		"force_door":
 			_session._emit("clue", {"text": def.force_text})

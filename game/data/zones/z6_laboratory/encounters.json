@@ -1,1 +1,170 @@
-{}
+{
+  "z6_supplicie": {
+    "name": "Le Supplicié",
+    "npc": "z6_supplicie",
+    "target": [
+      "class:surgeon",
+      "highest_skill:medicine",
+      "least_addressed"
+    ],
+    "prompt": "La courroie tourne encore. Un homme, sanglé jusqu’à la taille dans le bâti de la pompe, cherche ton regard. Des tuyaux pendent du cadre. « Ne me laissez pas ici. Si vous ne pouvez pas me sortir… achevez-moi. »",
+    "interpose_dc": 12,
+    "spared_text": "Vous le dégagez vivant. Il vous glisse la clé de la réserve.",
+    "spared_effects": {
+      "humanism": 8,
+      "witness_humanism": 8,
+      "resolve": 1,
+      "items": {
+        "z6_supply_key": 1
+      },
+      "flag": "z6_pump_account",
+      "text": "« Cette nuit-là, j’ai entendu deux fois la même consigne. La seconde fois, la voix disait : “Revenez.” Je ne sais plus à qui. »"
+    },
+    "fight_enemy": "z6_pump_patrol",
+    "terrain": "z6_engines",
+    "tracks": {
+      "z6_release": {
+        "name": "Délivrance",
+        "length": 3,
+        "outcome": "spared"
+      },
+      "z6_mercy": {
+        "name": "Miséricorde",
+        "length": 1,
+        "outcome": "spared",
+        "resolution": {
+          "text": "Il murmure son récit. Vous tenez sa main jusqu’à ce qu’elle se desserre.",
+          "effects": {
+            "humanism": -3,
+            "resolve": 1,
+            "flag": "z6_pump_account",
+            "text": "« Cette nuit-là, j’ai entendu deux fois la même consigne. La seconde fois, la voix disait : “Revenez.” Je ne sais plus à qui. »"
+          }
+        }
+      },
+      "z6_noise": {
+        "name": "Bruit",
+        "length": 3,
+        "outcome": "fight",
+        "resolution": {
+          "effects": {
+            "humanism": -5,
+            "witness_humanism": -5,
+            "text": "La patrouille surgit. Quand la courroie repart, l’homme ne répond plus."
+          }
+        }
+      }
+    },
+    "verbs": [
+      {
+        "id": "z6_stop_drive",
+        "label": "Arrêter le mécanisme",
+        "skill": "technology",
+        "dc": 13,
+        "on_success": {
+          "z6_release": 1,
+          "z6_noise": 1
+        },
+        "on_failure": {
+          "z6_noise": 2
+        }
+      },
+      {
+        "id": "z6_pull_free",
+        "label": "Le dégager",
+        "skill": "athletics",
+        "dc": 14,
+        "on_success": {
+          "z6_release": 1,
+          "z6_noise": 1
+        },
+        "on_failure": {
+          "z6_noise": 1
+        }
+      },
+      {
+        "id": "z6_amputate",
+        "label": "Tenter l’amputation",
+        "skill": "medicine",
+        "dc": 12,
+        "on_success": {
+          "z6_release": 1,
+          "z6_noise": 1
+        },
+        "on_failure": {
+          "z6_noise": 1
+        }
+      },
+      {
+        "id": "z6_soothe",
+        "label": "Le calmer",
+        "skill": "persuasion",
+        "dc": 12,
+        "on_success": {
+          "z6_noise": -1
+        },
+        "on_failure": {
+          "z6_noise": 1
+        }
+      },
+      {
+        "id": "z6_give_opium",
+        "label": "Lui donner de l’opium",
+        "cost": {
+          "opium": 1
+        },
+        "on_success": {
+          "z6_noise": -2
+        }
+      },
+      {
+        "id": "z6_end_suffering",
+        "label": "L’achever à sa demande",
+        "on_success": {
+          "z6_mercy": 1
+        }
+      },
+      {
+        "id": "z6_take_coins",
+        "label": "[Murmure] Prendre ce qu’il porte",
+        "max_humanism": 49,
+        "effects": {
+          "humanism": -8,
+          "witness_humanism": -2,
+          "items": {"coins": 20}
+        },
+        "on_success": {"z6_noise": 3}
+      },
+      {
+        "id": "z6_step_away",
+        "label": "Reculer",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z6_release_clue",
+        "text": "La courroie a du jeu. Plusieurs interventions seront nécessaires pour le libérer.",
+        "initial": true,
+        "names_track": "z6_release"
+      },
+      {
+        "id": "z6_mercy_clue",
+        "text": "Il vous demande de ne pas le laisser seul avec sa douleur.",
+        "initial": true,
+        "names_track": "z6_mercy"
+      },
+      {
+        "id": "z6_noise_clue",
+        "text": "Ses cris portent dans les conduits. L’apaiser couvre sa voix un instant.",
+        "initial": true,
+        "names_track": "z6_noise"
+      },
+      {
+        "id": "z6_lever_clue",
+        "text": "La tringle rouge commande l’entraînement de la pompe.",
+        "map_flag": "z6_cutoff_found"
+      }
+    ]
+  }
+}

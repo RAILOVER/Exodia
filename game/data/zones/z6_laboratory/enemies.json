@@ -1,1 +1,182 @@
-{}
+{
+  "z6_failed_trial": {
+    "name": "Essai survivant",
+    "hp": 24,
+    "ac": 11,
+    "dex": 0,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 8,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 8,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z6_trial_squeeze",
+        "name": "Étreinte",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 8,
+        "telegraph": true,
+        "cooldown": 3,
+        "injury_dc": 12
+      },
+      {
+        "id": "z6_trial_jolt",
+        "name": "Heurt de tout le corps",
+        "zone": "torso",
+        "hit": 3,
+        "die": 4
+      }
+    ],
+    "loot": {
+      "scrap": 1
+    }
+  },
+  "z6_returned": {
+    "name": "Revenu en faction",
+    "hp": 23,
+    "ac": 12,
+    "dex": 1,
+    "rank": "back",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 7,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z6_returned_bolt",
+        "name": "Trait du lance-câble",
+        "zone": "right_arm",
+        "hit": 4,
+        "die": 6,
+        "ranged": true,
+        "sight": true
+      },
+      {
+        "id": "z6_returned_flinch",
+        "name": "Coup d’épaule",
+        "zone": "torso",
+        "hit": 3,
+        "die": 4
+      }
+    ],
+    "talk": [
+      {
+        "id": "z6_repeat_testimony",
+        "label": "Lui parler de son retour",
+        "hint_flag": "z6_other_account",
+        "skill": "persuasion",
+        "dc": 14,
+        "effects": {
+          "spare": true,
+          "text": "Le lance-câble s’abaisse. Il remet sa manche en place et s’écarte."
+        }
+      }
+    ],
+    "loot": {
+      "scrap": 1
+    }
+  },
+  "z6_pump_patrol": {
+    "name": "Patrouille des pompes",
+    "hp": 26,
+    "ac": 13,
+    "dex": 0,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Optique",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Pince gauche",
+        "hp": 8,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 7,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z6_patrol_clamp",
+        "name": "Pincement",
+        "zone": "left_arm",
+        "hit": 4,
+        "die": 8,
+        "telegraph": true,
+        "cooldown": 3,
+        "injury_dc": 12
+      },
+      {
+        "id": "z6_patrol_ram",
+        "name": "Choc du châssis",
+        "zone": "torso",
+        "hit": 3,
+        "die": 4
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  }
+}
