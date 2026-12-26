@@ -12,7 +12,7 @@ signal command_requested(kind: String, actor: int, fields: Dictionary)
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const BAKED := "res://assets/baked/battle/"
 const ZoneArt = preload("res://ui/zone_art.gd")
-const Mist = preload("res://systems/mist.gd")
+const Combat = preload("res://systems/combat.gd")
 
 # --- repère de référence de la maquette (v9batt3.py / v8c.py) ---
 const REF := Vector2(1842, 1580)
@@ -413,8 +413,21 @@ func _open_submenu(sub: String) -> void:
 	var c: Dictionary = _state.context
 	var enemy: Dictionary = _catalog.enemies[c.id]
 	var hero: Dictionary = _state.party[_actor]
+	var attack_modes: Array[String] = []
 	match sub:
 		"attack":
+			var weapons: Dictionary = _catalog.characters.weapons
+			if Combat.can_attack_with(hero, weapons, c.foe):
+				attack_modes.append("normale")
+				if hero.feat == "great_weapon_master" and weapons[hero.weapon].get("two_handed", false):
+					attack_modes.append("puissante")
+			if Combat.can_attack_with(hero, weapons, c.foe, true):
+				attack_modes.append("secondaire")
+			if attack_modes.is_empty():
+				_build_target_rows(sub, attack_modes)
+				_close_target_panel()
+				return
+			_nav.secondary = attack_modes[0] == "secondaire"
 			var zones: Array = ["torso"] if c.get("darkness", false) else ["torso"] + enemy.zones.keys()
 			for zone in zones:
 				if zone != "torso" and int(c.foe.zones[zone]) == 0:
@@ -441,6 +454,10 @@ func _open_submenu(sub: String) -> void:
 					_submenu.append({"label": row.label, "effect": "", "fields": {"option": "talk", "target": row.id}})
 			_target_panel.visible = true
 		"items":
+			if hero.torch_lit:
+				_submenu.append({"label": "Éteindre la torche", "effect": "", "fields": {"option": "extinguish_torch"}})
+			if hero.lantern_ticks > 0:
+				_submenu.append({"label": "Poser la lanterne", "effect": "", "fields": {"option": "drop_lantern"}})
 			for member: Dictionary in _state.party:
 				if member.rank != hero.rank:
 					continue
@@ -464,10 +481,10 @@ func _open_submenu(sub: String) -> void:
 			if _submenu.is_empty():
 				_submenu.append({"label": "(personne à portée)", "effect": "", "fields": {}})
 			_target_panel.visible = true
-	_build_target_rows(sub)
+	_build_target_rows(sub, attack_modes)
 
 
-func _build_target_rows(sub: String) -> void:
+func _build_target_rows(sub: String, attack_modes: Array[String]) -> void:
 	for row: Dictionary in _target_rows:
 		row.button.queue_free()
 	_target_rows.clear()
@@ -476,7 +493,6 @@ func _build_target_rows(sub: String) -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_target_panel.add_child(box)
 	_target_panel.add_theme_stylebox_override("panel", _panel_style(BONE, false, " CIBLE "))
-	var hero: Dictionary = _state.party[_actor]
 	for i in range(_submenu.size()):
 		var entry: Dictionary = _submenu[i]
 		var button := Button.new()
@@ -489,26 +505,20 @@ func _build_target_rows(sub: String) -> void:
 		_target_panel.get_child(0).add_child(button)
 		_target_rows.append({"button": button, "entry": entry})
 	# la bascule puissante/secondaire est un choix à part, en pied de panneau
-	if sub == "attack":
-		var free_hand := not Mist.holds_light(hero)
-		var hero_can_power: bool = free_hand and hero.feat == "great_weapon_master" and _catalog.characters.weapons[hero.weapon].get("two_handed", false)
-		var has_secondary: bool = free_hand and not hero.secondary.is_empty()
-		if hero_can_power or has_secondary:
-			var toggle := Button.new()
-			toggle.flat = true
-			toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			toggle.name = "mode_toggle"
-			toggle.mouse_filter = Control.MOUSE_FILTER_STOP
-			var modes: Array[String] = []
-			if hero_can_power:
-				modes.append("puissante")
-			if has_secondary:
-				modes.append("secondaire")
-			toggle.set_meta("modes", modes)
+	if sub == "attack" and not attack_modes.is_empty() and attack_modes != ["normale"]:
+		var toggle := Button.new()
+		toggle.flat = true
+		toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		toggle.name = "mode_toggle"
+		toggle.mouse_filter = Control.MOUSE_FILTER_STOP
+		toggle.set_meta("modes", attack_modes)
+		toggle.set_meta("current", attack_modes[0])
+		toggle.disabled = attack_modes.size() == 1
+		if not toggle.disabled:
 			toggle.pressed.connect(_cycle_attack_mode.bind(toggle))
-			_target_panel.get_child(0).add_child(toggle)
-			_target_rows.append({"button": toggle, "entry": {"toggle": true}})
-			_refresh_attack_toggle(toggle)
+		_target_panel.get_child(0).add_child(toggle)
+		_target_rows.append({"button": toggle, "entry": {"toggle": true}})
+		_refresh_attack_toggle(toggle)
 	_select_target_row(0)
 	_layout()
 	if _target_title != null:
@@ -533,8 +543,7 @@ func _target_panel_height() -> float:
 
 
 func _cycle_attack_mode(toggle: Button) -> void:
-	var modes: Array = toggle.get_meta("modes", [])
-	var order: Array[String] = ["normale"] + modes
+	var order: Array = toggle.get_meta("modes")
 	var current: String = toggle.get_meta("current", "normale")
 	var next: String = order[(order.find(current) + 1) % order.size()]
 	toggle.set_meta("current", next)

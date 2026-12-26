@@ -59,13 +59,20 @@ func _front_alive() -> bool:
 	return false
 
 func can_strike(actor: int, secondary: bool = false) -> bool:
-	var hero: Dictionary = _session._state.party[actor]
+	return can_use_weapon(_session._state.party[actor], _session._data.characters.weapons, secondary)
+
+static func can_use_weapon(hero: Dictionary, weapons: Dictionary, secondary: bool = false) -> bool:
 	var weapon_id: String = hero.secondary if secondary else hero.weapon
 	if weapon_id.is_empty() or (hero.injuries.get("right_arm") == "lost" and not secondary): return false
-	var weapon: Dictionary = _session._data.characters.weapons[weapon_id]
+	var weapon: Dictionary = weapons[weapon_id]
 	if Mist.holds_light(hero) and (secondary or weapon.get("two_handed", false)):
 		return false
-	return not weapon.get("ranged", false) or _session._afford(actor, {weapon.get("ammo", "bolts"): 1})
+	return not weapon.get("ranged", false) or int(hero.items.get(weapon.get("ammo", "bolts"), 0)) > 0
+
+static func can_attack_with(hero: Dictionary, weapons: Dictionary, foe: Dictionary, secondary: bool = false) -> bool:
+	if not can_use_weapon(hero, weapons, secondary): return false
+	var weapon_id: String = hero.secondary if secondary else hero.weapon
+	return weapons[weapon_id].get("ranged", false) or (hero.rank == "front" and foe.rank == "front")
 
 func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: bool = false, power: bool = false) -> Dictionary:
 	if not can_strike(actor, secondary): return {}
@@ -116,11 +123,10 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if target != "torso" and target not in foe.zones: return false
 			if target != "torso" and foe.zones[target] <= 0: return false
 			var secondary: bool = cmd.get("secondary", false) == true
-			if not can_strike(actor, secondary): return false
+			if not can_attack_with(hero, _session._data.characters.weapons, foe, secondary): return false
 			var weapon_id: String = hero.secondary if secondary else hero.weapon
 			var weapon: Dictionary = _session._data.characters.weapons[weapon_id]
 			var ranged: bool = weapon.get("ranged", false)
-			if not ranged and (hero.rank != "front" or foe.rank != "front"): return false
 			var power: bool = cmd.get("power", false) == true
 			if power and (hero.feat != "great_weapon_master" or not weapon.get("two_handed", false)): return false
 			var aim: int = 0 if target == "torso" else int(def.zones[target].aim)
@@ -131,6 +137,13 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if not damage.is_empty(): _damage(int(damage.total), target)
 		"guard":
 			c.guard[str(actor)] = true
+		"extinguish_torch", "drop_lantern":
+			if option == "extinguish_torch":
+				if not _session._light_command(option, null, actor): return false
+			elif hero.lantern_ticks <= 0 or not _session._drop_lantern(hero, _session._state.positions[actor]):
+				return false
+			_session._refresh_mist()
+			c.darkness = not c.fire and _session._state.mist.dark
 		"brawl":
 			if hero.feat != "brawler" or hero.rank != "front" or foe.rank != "front": return false
 			var strength: int = Characters.modifier(hero.abilities.str)

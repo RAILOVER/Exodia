@@ -9,6 +9,7 @@ const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const ZoneArt = preload("res://ui/zone_art.gd")
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
+const Combat = preload("res://systems/combat.gd")
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
@@ -717,13 +718,19 @@ func _render_combat() -> void:
 		c.round, c.terrain, enemy.name, c.foe.hp, "avant" if c.foe.rank == "front" else "arrière",
 		"\n".join(zones), ", ".join(front), ", ".join(back), _party_text()]
 	_heading("Tour de " + hero.name)
+	var weapons: Dictionary = _data.characters.weapons
+	var can_attack: bool = Combat.can_attack_with(hero, weapons, c.foe)
+	var can_attack_secondary: bool = Combat.can_attack_with(hero, weapons, c.foe, true)
 	for option: String in ["torso"] if c.get("darkness", false) else ["torso"] + enemy.zones.keys():
 		if option != "torso" and int(c.foe.zones[option]) == 0: continue
 		var zone: String = "Torse" if option == "torso" else enemy.zones[option].name
-		_action("Attaquer : " + zone, "combat", actor, {"option": "attack", "target": option})
-		if hero.feat == "great_weapon_master" and _data.characters.weapons[hero.weapon].get("two_handed", false):
-			_action("Attaque puissante : " + zone, "combat", actor, {"option": "attack", "target": option, "power": true})
-		if not hero.secondary.is_empty(): _action("Arme secondaire : " + zone, "combat", actor, {"option": "attack", "target": option, "secondary": true})
+		if can_attack:
+			_action("Attaquer : " + zone, "combat", actor, {"option": "attack", "target": option})
+			if hero.feat == "great_weapon_master" and weapons[hero.weapon].get("two_handed", false):
+				_action("Attaque puissante : " + zone, "combat", actor, {"option": "attack", "target": option, "power": true})
+		if can_attack_secondary: _action("Arme secondaire : " + zone, "combat", actor, {"option": "attack", "target": option, "secondary": true})
+	if hero.torch_lit: _action("Éteindre la torche", "combat", actor, {"option": "extinguish_torch"})
+	if hero.lantern_ticks > 0: _action("Poser la lanterne", "combat", actor, {"option": "drop_lantern"})
 	for option: Array in [["swap", "Changer de rang"], ["guard", "Se protéger"], ["flee", "Fuir"]]:
 		_action(option[1], "combat", actor, {"option": option[0]})
 	if hero.feat == "brawler": _action("Frapper du poing", "combat", actor, {"option": "brawl"})

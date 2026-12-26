@@ -1,6 +1,7 @@
 extends "res://systems/tests/zone_test_base.gd"
 
 const Mist = preload("res://systems/mist.gd")
+const BattleScreen = preload("res://ui/battle_screen.gd")
 
 func run_zone() -> void:
 	if not spawn_solo():
@@ -10,6 +11,7 @@ func run_zone() -> void:
 	_contact_and_combat()
 	_dark_surprise_exceptions()
 	_combat_fire_lights_the_arena()
+	_combat_light_and_two_handed_weapon()
 
 func _level(x: int, y: int) -> int:
 	return Mist.level_at(state().mist, [x, y])
@@ -132,3 +134,33 @@ func _combat_fire_lights_the_arena() -> void:
 		"Overturning the brazier lights combat without changing the room's light")
 	if not fight("water"): return
 	expect(not state().context.fire and state().context.darkness, "Water restores darkness without another light")
+
+func _combat_light_and_two_handed_weapon() -> void:
+	for lamp: Array in [["light_torch", "extinguish_torch"], ["light_lantern", "drop_lantern"]]:
+		if not spawn_solo() or not _light(lamp[0]): return
+		session._state.party[0].weapon = "battleaxe"
+		session._state.party[0].rank = "front"
+		session._combat.open("z0_sentinel", "esplanade")
+		var combat: Dictionary = session._state.context
+		combat.index = combat.order.find(0)
+		expect(not dispatch("combat", {"option": "attack", "target": "torso"}, 0),
+			"A bearer cannot attack with a two-handed weapon")
+		var screen := BattleScreen.new()
+		root.add_child(screen)
+		screen.show_snapshot(state(), session.catalog())
+		screen._open_submenu("attack")
+		expect(screen._target_rows.is_empty() and not screen._target_panel.visible,
+			"The targeting panel does not offer an illegal attack")
+		screen._open_submenu("items")
+		expect(screen._submenu.any(func(row: Dictionary) -> bool: return row.fields.get("option") == lamp[1]),
+			"The items panel shows how to free the occupied hand")
+		if command("combat", {"option": lamp[1]}, 0):
+			expect(not Mist.holds_light(state().party[0]) and state().context.darkness == (lamp[0] == "light_torch"),
+				"Freeing the hand updates the combat lighting")
+			combat.index = combat.order.find(0)
+			screen.show_snapshot(state(), session.catalog())
+			screen._open_submenu("attack")
+			expect(screen._target_rows.any(func(row: Dictionary) -> bool:
+				return row.entry.get("fields", {}).get("target") == "torso"),
+				"The two-handed weapon offers targets after the hand is freed")
+		screen.free()
