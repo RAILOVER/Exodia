@@ -1,10 +1,40 @@
 extends "res://systems/tests/gates_route.gd"
 
 const Dice = preload("res://systems/dice.gd")
+const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 
 func run_zone() -> void:
+	_fleeing_a_side_patrol_passes_only_that_placement()
+	_fleeing_the_plaza_patrol_spares_no_other()
 	_return_to_guardroom()
 	_explore_to_gardens()
+
+func _fleeing_a_side_patrol_passes_only_that_placement() -> void:
+	if not spawn_solo() or not expect(_ambushed("z1_west_arcade", "z1_arcade_patrol"), "the arcade patrol ambushes in the dark"):
+		return
+	if not expect(Autoplayer.flee(session) and state().mode == "map", "flee the arcade patrol"):
+		return
+	expect(not _ambushed("z1_west_arcade", "z1_arcade_patrol"), "the escaped patrol does not restart in the dark")
+	expect(_ambushed("z1_watch_post", "z1_watch_patrol"), "an untouched patrol still ambushes")
+
+func _fleeing_the_plaza_patrol_spares_no_other() -> void:
+	if not spawn_solo():
+		return
+	session._place("z1_upper_city", [4, 11], [])
+	if not interact("z1_patrol") or not expect(Autoplayer.flee(session) and state().mode == "map", "flee the plaza patrol"):
+		return
+	expect(_ambushed("z1_west_arcade", "z1_arcade_patrol"), "the arcade patrol still ambushes after the plaza escape")
+
+func _ambushed(room: String, id: String) -> bool:
+	var event: Dictionary = session._data.rooms[room].events.filter(
+		func(candidate: Dictionary) -> bool: return candidate.id == id)[0]
+	session._place(room, [event.x, event.y + 1], [])
+	for hero: Dictionary in session._state.party:
+		hero.torch_ticks = 0
+		hero.lantern_ticks = 0
+	session._refresh_mist()
+	session._contact_events(session._state.mist)
+	return state().mode == "combat" and state().context.completion == ZoneCatalog.done_flag(event, "enemy")
 
 func _return_to_guardroom() -> void:
 	if not reach_upper_city():

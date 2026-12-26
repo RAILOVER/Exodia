@@ -280,6 +280,9 @@ func _move(delta: Array) -> bool:
 	_contact_events(previous_mist)
 	return true
 
+func _passed_flag(event: Dictionary) -> String:
+	return ZoneCatalog.done_flag(event, "enemy").trim_suffix("_done") + "_passed"
+
 func _contact_events(previous_mist: Dictionary) -> void:
 	for event: Dictionary in _data.rooms[_state.map].events:
 		var contact: bool = event.get("trigger") == "contact"
@@ -288,7 +291,7 @@ func _contact_events(previous_mist: Dictionary) -> void:
 		if not contact and not hidden_enemy:
 			continue
 		var encounter: String = event.get("encounter", event.get("enemy", ""))
-		var passed := encounter + "_passed"
+		var passed: String = _passed_flag(event) if event.has("enemy") and not event.has("encounter") else encounter + "_passed"
 		if not (_within(event) if contact else ZoneCatalog.distance(_state.positions[_state.leader], event) <= 1):
 			if event.get("reset_pass_on_leave", false):
 				_state.flags.erase(passed)
@@ -354,7 +357,7 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 					if member.hp <= 0: continue
 					successes += int(_check(member.slot, "stealth", 12, "group_stealth").success)
 				if successes >= 2:
-					_state.flags[event.enemy + "_passed"] = true
+					_state.flags[_passed_flag(event)] = true
 					return true
 			_combat.open(event.enemy, event.terrain)
 		"charnel":
