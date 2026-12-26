@@ -1,0 +1,62 @@
+{
+  "id": "z5_scientist_home",
+  "short_id": "z5",
+  "name": "Maison du Scientifique",
+  "entry_room": "z5_room",
+  "rooms": {
+    "z5_room": {
+      "name": "Maison du Scientifique",
+      "size": [
+        7,
+        6
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "events": [],
+      "exits": [
+        {
+          "id": "z5_to_z3",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "name": "Le passage",
+          "range": 1,
+          "to_room": "z3_room",
+          "to_zone": "z3_passage"
+        },
+        {
+          "id": "z5_to_z6",
+          "x": 5,
+          "y": 2,
+          "glyph": ">",
+          "name": "Laboratoire",
+          "range": 1,
+          "to_room": "z6_room",
+          "to_zone": "z6_laboratory"
+        }
+      ],
+      "lights": [],
+      "fog_density": 0.0
+    }
+  }
+}

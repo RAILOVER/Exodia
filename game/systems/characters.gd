@@ -95,7 +95,8 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 		"items": items, "hp": hp, "hp_max": hp, "humanism": 100, "humanism_max": 100, "tier": "whole",
 		"chrome": 0, "implants": {}, "scars": 0, "sequelae": {}, "satiety": 100, "resolve": 0,
 		"death_failures": 0, "death_successes": 0, "carried": false, "dead": false, "endured": false,
-		"injuries": {}, "addressed": 0, "torch_steps": 0, "lucky_uses": 2 if feat == "lucky" else 0
+		"injuries": {}, "addressed": 0, "torch_steps": 0, "torch_lit": false, "lantern_ticks": 0,
+		"lucky_uses": 2 if feat == "lucky" else 0
 	}
 	hero.ac += dual_wield_armor(hero, data.weapons)
 	return hero

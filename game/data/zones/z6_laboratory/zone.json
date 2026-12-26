@@ -1,0 +1,62 @@
+{
+  "id": "z6_laboratory",
+  "short_id": "z6",
+  "name": "Laboratoire",
+  "entry_room": "z6_room",
+  "rooms": {
+    "z6_room": {
+      "name": "Laboratoire",
+      "size": [
+        7,
+        6
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "events": [],
+      "exits": [
+        {
+          "id": "z6_to_z5",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "name": "Maison du Scientifique",
+          "range": 1,
+          "to_room": "z5_room",
+          "to_zone": "z5_scientist_home"
+        },
+        {
+          "id": "z6_to_z7",
+          "x": 5,
+          "y": 2,
+          "glyph": ">",
+          "name": "Cœur de Medusa",
+          "range": 1,
+          "to_room": "z7_room",
+          "to_zone": "z7_medusa_heart"
+        }
+      ],
+      "lights": [],
+      "fog_density": 0.0
+    }
+  }
+}

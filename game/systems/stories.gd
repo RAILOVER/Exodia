@@ -32,12 +32,13 @@ func open_special(id: String) -> void:
 		"gestures": {}, "used": {}, "read": {}, "round": 1, "seduction_bonus": 0}
 	_session._emit("addressed", {"actor": actor, "text": def.prompt})
 
-func open_vat(actor: int, phase: String) -> void:
+func open_vat(actor: int, phase: String, id: String) -> void:
+	var definition: Dictionary = _session._data.encounters[id]
 	var hero: Dictionary = _session._state.party[actor]
 	var anchor: String = _session._data.characters.anchors[hero.anchor]
 	_session._state.mode = "vat"
-	_session._state.context = {"id": "vat", "actor": actor, "phase": phase, "round": 1, "sleep": 0,
-		"glass_hp": int(_session._data.encounters.vat.glass_hp), "cables": int(_session._data.encounters.vat.cables),
+	_session._state.context = {"id": id, "actor": actor, "phase": phase, "round": 1, "sleep": 0,
+		"glass_hp": int(definition.glass_hp), "cables": int(definition.cables),
 		"cable_damage": 0, "wake_failures": 0, "advantage": false, "disconnect": false,
 		"turn_used": {}, "humanism_loss": 0, "start_hp": int(hero.hp)}
 	var context: Dictionary = _session._state.context
@@ -162,12 +163,13 @@ func _special(option: String, actor: int, context: Dictionary, def: Dictionary) 
 		if success and verb.get("engage", false):
 			context.engaged = actor
 			context.actor = actor
-			if context.id == "lost_beauty":
-				context.clues.shadow = true
+			for clue: Dictionary in def.clues:
+				if not clue.get("reaction", false): continue
+				context.clues[clue.id] = true
 				var witnesses: Array[int] = []
 				for slot in range(3):
 					if slot != actor: witnesses.append(slot)
-				_session._emit("witness_clue", {"visible_to": witnesses, "text": "Son ombre a trop de bras."})
+				_session._emit("witness_clue", {"visible_to": witnesses, "text": clue.text})
 		if success and verb.has("outcome_on_success"):
 			_finish_special(verb.outcome_on_success, actor, def, true)
 			return true
@@ -217,7 +219,7 @@ func _finish_special(outcome: String, actor: int, def: Dictionary, revealed: boo
 			_session._to_map()
 
 func _vat(option: String, actor: int, context: Dictionary) -> bool:
-	var def: Dictionary = _session._data.encounters.vat
+	var def: Dictionary = _session._data.encounters[context.id]
 	var target: int = context.actor
 	var hero: Dictionary = _session._state.party[target]
 	var key: String = str(actor)
@@ -252,7 +254,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 			if context.turn_used.size() == active:
 				context.turn_used.clear()
 				context.round += 1
-				if context.round > 2: open_vat(target, "inside")
+				if context.round > 2: open_vat(target, "inside", context.id)
 			return true
 		"inside":
 			if context.turn_used.has(key): return false
@@ -286,7 +288,7 @@ func _vat(option: String, actor: int, context: Dictionary) -> bool:
 							if option == "break_glass":
 								context.glass_hp = maxi(0, int(context.glass_hp) - int(attack.total))
 								if context.glass_hp == 0:
-									_session._state.flags.vat_liquid = true
+									_session._state.flags[context.id + "_liquid"] = true
 									hero.hp = maxi(1, int(hero.hp) - _session._dice.die(4))
 									_exit_vat(context, def, option)
 									return true
@@ -324,6 +326,6 @@ func _exit_vat(context: Dictionary, def: Dictionary, method: String) -> void:
 	if method == "wake":
 		_session._humanism(context.actor, -maxi(0, int(def.min_loss) - int(context.humanism_loss)))
 	_session._state.party[context.actor].vat_memory = true
-	_session._state.flags.vat_done = true
+	_session._state.flags[context.id + "_done"] = true
 	_session._emit("vat_exited", {"actor": context.actor, "method": method, "text": "Le bonheur se déchire : derrière le verre, une gueule. La cuve relâche sa prise."})
 	_session._to_map()

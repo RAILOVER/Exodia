@@ -3,9 +3,8 @@
 Replication exacte du pipeline de la maquette validee (v9d.py) avec les
 parametres documentes dans tools/ascii_mock/README.md :
     SRC=v9/map_src2.png DK=0.16 python3 v9d.py 97 v9/map_k.png 12 0.10
-(P=97, QN=12, LT=0.10, DK=0.16). Les heros sont composites dans la scene avant
-conversion, comme sur la maquette. Le texte de la barre de statut n'est PAS
-cuit : il est dessine par le moteur avec les donnees reelles de la partie.
+(P=97, QN=12, LT=0.10, DK=0.16). La maquette garde ses héros composites ;
+le décor de jeu et les sprites de la cordée sont cuits séparément.
 
 Usage : python3 tools/ascii_bake/bake_exploration_assets.py
 """
@@ -13,11 +12,15 @@ import os
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from bake import bake_sprite
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MOCK = os.path.join(ROOT, "tools", "ascii_mock")
 OUT = os.path.join(ROOT, "game", "assets", "baked", "explore")
 FONT = os.path.join(ROOT, "game", "assets", "fonts", "JetBrainsMono-Bold.ttf")
+HERO_SOURCE = os.path.join(MOCK, "v7", "heroes_src.png")
+HERO_CROPS = [(100, 180, 520, 820), (600, 180, 950, 820), (1080, 180, 1420, 820)]
+ROOM_DIR = os.path.join(os.path.dirname(OUT), "zones", "z0_gates")
 
 # parametres de la maquette validee (README)
 P, QN, LT, DK = 97.0, 12, 0.10, 0.16
@@ -35,20 +38,19 @@ def bmask(im, thr=14):
     return Image.fromarray(((a > thr) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))
 
 
-def bake_courtyard():
+def bake_courtyard(out_path, compose_heroes):
     src = Image.open(os.path.join(MOCK, "v9", "map_src2.png")).convert('RGB')
-    H = Image.open(os.path.join(MOCK, "v7", "heroes_src.png")).convert('RGB')
-    heroes = [trim(H.crop((100, 180, 520, 820))), trim(H.crop((600, 180, 950, 820))), trim(H.crop((1080, 180, 1420, 820)))]
-    th = 230
-    heroes = [h.resize((int(h.width * th / h.height), th), Image.LANCZOS) for h in heroes]
-    pos = [(760, 400), (690, 590), (800, 770)]
     comp = src.copy()
     hm = Image.new('L', src.size, 0)
-    for h, (x, y) in zip(heroes, pos):
-        m = bmask(h)
-        x -= h.width // 2
-        comp.paste(h, (x, y), m)
-        hm.paste(m, (x, y), m)
+    if compose_heroes:
+        paintings = Image.open(HERO_SOURCE).convert('RGB')
+        heroes = [trim(paintings.crop(crop)) for crop in HERO_CROPS]
+        for h, (x, y) in zip(heroes, [(760, 400), (690, 590), (800, 770)]):
+            h = h.resize((int(h.width * 230 / h.height), 230), Image.LANCZOS)
+            m = bmask(h)
+            x -= h.width // 2
+            comp.paste(h, (x, y), m)
+            hm.paste(m, (x, y), m)
     cw, ch, fs = 5, 8, 8
     Hh, Ww = comp.height, comp.width
     rows, cols = Hh // ch, Ww // cw
@@ -131,14 +133,16 @@ def bake_courtyard():
                 d.text((c * gw, r * gh), chx, font=font, fill=tuple(int(x * 255) for x in cc))
     glow = img.filter(ImageFilter.GaussianBlur(4))
     img = ImageChops.add(img, glow.point(lambda x: int(x * 0.3)))
-    os.makedirs(OUT, exist_ok=True)
-    out_path = os.path.join(OUT, "courtyard.png")
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
     img.save(out_path)
-    print("courtyard.png", img.size)
+    print(os.path.basename(out_path), img.size)
 
 
 def main():
-    bake_courtyard()
+    bake_courtyard(os.path.join(OUT, "courtyard.png"), compose_heroes=True)
+    bake_courtyard(os.path.join(ROOM_DIR, "z0_outside.png"), compose_heroes=False)
+    for slot, crop in enumerate(HERO_CROPS):
+        bake_sprite(HERO_SOURCE, os.path.join(OUT, f"hero_{slot}.png"), crop=crop, height=90)
     print("Assets exploration produits dans", os.path.relpath(OUT, ROOT))
 
 

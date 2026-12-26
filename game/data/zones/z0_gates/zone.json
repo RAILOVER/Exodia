@@ -1,0 +1,414 @@
+{
+  "id": "z0_gates",
+  "short_id": "z0",
+  "name": "Les Portes",
+  "entry_room": "z0_outside",
+  "rooms": {
+    "z0_outside": {
+      "name": "La chaussée et les portes",
+      "size": [
+        24,
+        40
+      ],
+      "spawn": [
+        10,
+        37
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "########################",
+        "####.................###",
+        "####.................###",
+        "####.................###",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#.....~~~~......o......#",
+        "#.....~~~~.............#",
+        "#......................#",
+        "#========....==========#",
+        "#========....==========#",
+        "#========....==========#",
+        "#========....==========#",
+        "#========....==========#",
+        "#========....==========#",
+        "#========....==========#",
+        "#========....==========#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "########################"
+      ],
+      "events": [
+        {
+          "id": "z0_camp",
+          "x": 3,
+          "y": 33,
+          "glyph": "F",
+          "name": "Feu de camp",
+          "range": 1,
+          "action": "camp"
+        },
+        {
+          "id": "z0_refugee",
+          "x": 11,
+          "y": 32,
+          "glyph": "R",
+          "name": "Réfugié",
+          "range": 1,
+          "dialogue": "z0_refugee"
+        },
+        {
+          "id": "z0_charnel",
+          "x": 6,
+          "y": 27,
+          "glyph": "c",
+          "name": "Charnier",
+          "range": 1,
+          "action": "charnel",
+          "text": "Au milieu des corps, des pleurs montent du sentier est."
+        },
+        {
+          "id": "z0_headless",
+          "x": 15,
+          "y": 28,
+          "glyph": "k",
+          "name": "Corps sans tête",
+          "range": 1,
+          "trigger": "contact",
+          "fragment": "z0_headless_seen",
+          "once": true,
+          "text": "Trois corps sans tête. Aucun ne s’est défendu."
+        },
+        {
+          "id": "z0_lost_beauty",
+          "x": 21,
+          "y": 28,
+          "glyph": "L",
+          "name": "La Belle égarée",
+          "range": 2,
+          "trigger": "contact",
+          "encounter": "z0_lost_beauty",
+          "reset_pass_on_leave": true
+        },
+        {
+          "id": "z0_bridge",
+          "x": 10,
+          "y": 16,
+          "glyph": ".",
+          "name": "Attirer la sentinelle sur le pont",
+          "range": 1,
+          "action": "bridge",
+          "enemy": "z0_sentinel",
+          "terrain": "bridge"
+        },
+        {
+          "id": "z0_sentinel",
+          "x": 10,
+          "y": 10,
+          "glyph": "S",
+          "name": "Sentinelle greffée",
+          "range": 2,
+          "enemy": "z0_sentinel",
+          "terrain": "esplanade",
+          "spot_flag": "z0_sentinel_spotted",
+          "trigger": "contact"
+        },
+        {
+          "id": "z0_braziers",
+          "x": 17,
+          "y": 9,
+          "glyph": "B",
+          "name": "Brasero",
+          "range": 1,
+          "action": "prepare_terrain",
+          "light": "z0_gate_brazier"
+        },
+        {
+          "id": "z0_oil_barrel",
+          "x": 4,
+          "y": 11,
+          "glyph": "b",
+          "name": "Baril d’huile",
+          "range": 1,
+          "action": "prepare_terrain",
+          "terrain_flag": "z0_oil_barrel"
+        },
+        {
+          "id": "z0_water_barrel",
+          "x": 5,
+          "y": 11,
+          "glyph": "b",
+          "name": "Baril d’eau",
+          "range": 1,
+          "action": "prepare_terrain",
+          "terrain_flag": "z0_water_barrel"
+        },
+        {
+          "id": "z0_winch",
+          "x": 19,
+          "y": 2,
+          "glyph": "T",
+          "name": "Treuil",
+          "range": 1,
+          "action": "winch"
+        },
+        {
+          "id": "z0_bridge_warning",
+          "trigger": "contact",
+          "x": 10,
+          "y": 20,
+          "range": 0,
+          "area": [
+            9,
+            16,
+            4,
+            8
+          ],
+          "once": true,
+          "fragment": "z0_bridge_seen",
+          "passive_check": {
+            "skill": "perception",
+            "dc": 12,
+            "feat": "keen_eye",
+            "set_flag": "z0_sentinel_spotted"
+          },
+          "text": " ! Des pas de métal, de l’autre côté du pont."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z0_postern",
+          "x": 4,
+          "y": 2,
+          "glyph": "P",
+          "name": "Poterne",
+          "range": 1,
+          "to_room": "z0_guardroom",
+          "lock": {
+            "key": "postern_key",
+            "skill": "sleight",
+            "dc": 12
+          }
+        },
+        {
+          "id": "z0_gate",
+          "x": 11,
+          "y": 1,
+          "glyph": "H",
+          "name": "Herse",
+          "range": 1,
+          "to_room": "z0_guardroom",
+          "requires_any_flag": [
+            "z0_gate_open",
+            "z0_password"
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z0_campfire",
+          "position": [
+            3,
+            33
+          ],
+          "radius": 4,
+          "lit": true
+        },
+        {
+          "id": "z0_gate_brazier",
+          "position": [
+            17,
+            9
+          ],
+          "radius": 3,
+          "lit": false,
+          "terrain_flag": "z0_braziers",
+          "toggleable": true
+        },
+        {
+          "id": "z0_beauty_glow",
+          "x": 21,
+          "y": 28,
+          "radius": 2,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.0
+    },
+    "z0_guardroom": {
+      "name": "Le corps de garde",
+      "size": [
+        12,
+        14
+      ],
+      "spawn": [
+        5,
+        10
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "tiles": [
+        "############",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "############"
+      ],
+      "events": [
+        {
+          "id": "z0_vat",
+          "x": 5,
+          "y": 3,
+          "glyph": "C",
+          "name": "Cuve",
+          "range": 1,
+          "action": "vat",
+          "encounter": "z0_vat",
+          "text": "L’insigne sous le verre est le vôtre. La silhouette respire."
+        },
+        {
+          "id": "z0_vat_2",
+          "x": 6,
+          "y": 3,
+          "glyph": "C",
+          "name": "Cuve",
+          "range": 1,
+          "action": "vat",
+          "encounter": "z0_vat",
+          "text": "L’insigne sous le verre est le vôtre. La silhouette respire."
+        },
+        {
+          "id": "z0_vat_3",
+          "x": 5,
+          "y": 4,
+          "glyph": "C",
+          "name": "Cuve",
+          "range": 1,
+          "action": "vat",
+          "encounter": "z0_vat",
+          "text": "L’insigne sous le verre est le vôtre. La silhouette respire."
+        },
+        {
+          "id": "z0_vat_4",
+          "x": 6,
+          "y": 4,
+          "glyph": "C",
+          "name": "Cuve",
+          "range": 1,
+          "action": "vat",
+          "encounter": "z0_vat",
+          "text": "L’insigne sous le verre est le vôtre. La silhouette respire."
+        },
+        {
+          "id": "z0_table",
+          "x": 2,
+          "y": 5,
+          "glyph": "t",
+          "name": "Table d’opération",
+          "range": 1,
+          "action": "table"
+        },
+        {
+          "id": "z0_journal",
+          "x": 7,
+          "y": 8,
+          "glyph": "x",
+          "name": "Corps d’un envoyé",
+          "range": 1,
+          "action": "journal",
+          "text": "Journal : « Nous étions trois. La porte s’est refermée derrière nous. »"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z0_upper_city_gate",
+          "x": 5,
+          "y": 1,
+          "glyph": ">",
+          "name": "Monter vers la Ville haute",
+          "range": 1,
+          "requires_flag": "z0_vat_done",
+          "to_room": "z1_upper_city",
+          "to_zone": "z1_upper_city"
+        },
+        {
+          "id": "z0_exit",
+          "x": 5,
+          "y": 12,
+          "glyph": "<",
+          "name": "Retour aux portes",
+          "range": 1,
+          "to_room": "z0_outside",
+          "to_spawn": [
+            11,
+            2
+          ],
+          "to_formation": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        }
+      ],
+      "lights": [
+        {"id": "z0_vat_glow", "x": 5, "y": 3, "radius": 2, "lit": true}
+      ],
+      "fog_density": 0.0,
+      "on_first_entry": {
+        "encounter": "z0_vat"
+      }
+    }
+  },
+  "intro": "Trois envoyés. Une chaussée noyée de nuit. Les portes sont barrées de l’intérieur.",
+  "initial_checkpoint": "z0_camp"
+}

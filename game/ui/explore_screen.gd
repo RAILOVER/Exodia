@@ -1,8 +1,5 @@
 extends Control
-## Écran d'exploration pré-cuit (tâche R3, première itération) : tableau ASCII
-## pré-cuit de la cour des Portes en toile de fond, barre de statut basse avec
-## les données réelles de la partie (lieu, meneur, torche), mini-carte en
-## tuiles pour la position réelle des envoyés et panneau d'actions stylé.
+## Écran d'exploration : tableau ASCII, cordée, brume et panneau d'actions.
 ## Lit les instantanés de Session (mode "map"), n'en modifie jamais l'état.
 ##
 ## Les actions restent construites par gates.gd (logique unique des
@@ -11,7 +8,7 @@ extends Control
 signal command_requested(kind: String, actor: int, fields: Dictionary)
 
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
-const BAKED := "res://assets/baked/explore/"
+const RoomView = preload("res://ui/room_view.gd")
 
 const REF := Vector2(1842, 1328)
 const SCENE_H := 1280.0
@@ -23,13 +20,12 @@ const BLOOD := Color(0.47, 0.071, 0.063)
 const PANEL_BG := Color(0, 0, 0, 0.78)
 
 var _font: FontFile
-var _bg: TextureRect
+var _room_view: Control
 var _bar: ColorRect
 var _bar_line: ColorRect
 var _bar_left: Label
 var _bar_right: Label
-var _minimap: Label
-var _minimap_bg: ColorRect
+var _whisper: Label
 var _actions_panel: PanelContainer
 var _actions_scroll: ScrollContainer
 var _actions_box: VBoxContainer
@@ -52,13 +48,9 @@ func _ready() -> void:
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(black)
 
-	_bg = TextureRect.new()
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_SCALE
-	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_bg.texture = load(BAKED + "courtyard.png")
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bg)
+	_room_view = RoomView.new()
+	_room_view.clip_contents = true
+	add_child(_room_view)
 
 	_bar = ColorRect.new()
 	_bar.color = Color(0.024, 0.02, 0.02)
@@ -80,17 +72,14 @@ func _ready() -> void:
 	_bar_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar_right)
 
-	# mini-carte en tuiles : la position reelle des envoyes, stylee ossuaire
-	# sur noir — c'est elle qui porte l'information de deplacement
-	_minimap_bg = ColorRect.new()
-	_minimap_bg.color = PANEL_BG
-	_minimap_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_minimap_bg)
-	_minimap = Label.new()
-	_minimap.add_theme_font_override("font", _font)
-	_minimap.add_theme_color_override("font_color", BONE)
-	_minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_minimap)
+	_whisper = Label.new()
+	_whisper.add_theme_font_override("font", _font)
+	_whisper.add_theme_color_override("font_color", Color("#bd9fc3"))
+	_whisper.add_theme_color_override("font_shadow_color", Color("#120c14"))
+	_whisper.add_theme_constant_override("shadow_offset_y", 2)
+	_whisper.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_whisper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_whisper)
 
 	_log_label = Label.new()
 	_log_label.add_theme_font_override("font", _font)
@@ -134,8 +123,8 @@ func _layout() -> void:
 		return
 	_scale = minf(size.x / REF.x, size.y / REF.y)
 	_origin = Vector2((size.x - REF.x * _scale) / 2.0, (size.y - REF.y * _scale) / 2.0)
-	_bg.position = _rp(0, 0)
-	_bg.size = Vector2(REF.x, SCENE_H) * _scale
+	_room_view.position = _rp(0, 0)
+	_room_view.size = Vector2(REF.x, SCENE_H) * _scale
 	_bar.position = _rp(0, SCENE_H)
 	_bar.size = Vector2(REF.x * _scale, BAR_H * _scale + size.y - (_origin.y + REF.y * _scale))
 	_bar_line.position = _rp(0, SCENE_H)
@@ -149,15 +138,11 @@ func _layout() -> void:
 	# le defilement prend le relais quand les actions sont nombreuses
 	_actions_panel.position = _rp(1330, 60)
 	_actions_panel.size = Vector2(460, 1080) * _scale
-	# mini-carte en haut a gauche — fond dimensionne sur le texte reel
-	_minimap.add_theme_font_size_override("font_size", _font_size(13))
-	var mm_text: Vector2 = _minimap.get_minimum_size() / maxf(_scale, 0.01)
-	var mm_size: Vector2 = mm_text + Vector2(24, 16)
-	_minimap_bg.position = _rp(24, 24)
-	_minimap_bg.size = mm_size * _scale
-	_minimap.position = _rp(24, 24) + Vector2(12, 8) * _scale
+	_whisper.add_theme_font_size_override("font_size", _font_size(26))
+	_whisper.position = _rp(0, 1120)
+	_whisper.size = Vector2(1330, 48) * _scale
 	_log_label.add_theme_font_size_override("font_size", _font_size(15))
-	_log_label.position = _rp(24, 24) + Vector2(0, mm_size.y + 30) * _scale
+	_log_label.position = _rp(24, 24)
 	_log_label.size = Vector2(900, 260) * _scale
 
 
@@ -199,16 +184,22 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
 	if _bar_left == null:
 		return
 	var leader: int = _state.leader
-	var map: Dictionary = _catalog.gates[_state.map]
-	# torche : stock total de la troupe, comme information de survie
-	var torches := 0
-	for hero: Dictionary in _state.party:
-		torches += int(hero.get("items", {}).get("torch", 0))
-	_bar_left.text = "%s   ·   meneur : %s   ·   torches %d   ·   pas %d" % [
-		str(map.get("name", _state.map)).to_upper(), _state.party[leader].name, torches, int(_state.get("steps", 0))]
+	var map: Dictionary = _catalog.rooms[_state.map]
+	var mist: Dictionary = _state.get("mist", {})
+	var torch_times := PackedStringArray()
+	var lantern_times := PackedStringArray()
+	for equipment: Dictionary in mist.get("portable", []):
+		if equipment.torch_lit: torch_times.append(str(equipment.torch_ticks))
+		if equipment.lantern_ticks > 0: lantern_times.append(str(equipment.lantern_ticks))
+	for lantern: Dictionary in mist.get("ground_lanterns", []):
+		if lantern.ticks > 0: lantern_times.append("%d (sol)" % lantern.ticks)
+	_bar_left.text = "%s  ·  %s  ·  Torches (%s)  ·  Lanternes (%s)  ·  Tics %d" % [
+		str(map.name).to_upper(), _state.party[leader].name, "—" if torch_times.is_empty() else "/".join(torch_times),
+		"—" if lantern_times.is_empty() else "/".join(lantern_times), mist.get("tick", 0)]
+	_whisper.text = mist.get("whisper", "")
 	_bar_right.text = "flèches : marcher · clic : agir · Échap : menu"
-	_render_minimap()
 	_layout()
+	_room_view.show_room(_state, map)
 
 
 func set_log_lines(lines: Array[String]) -> void:
@@ -218,33 +209,3 @@ func set_log_lines(lines: Array[String]) -> void:
 
 func actions_container() -> VBoxContainer:
 	return _actions_box
-
-
-func _render_minimap() -> void:
-	# replique la grille de tuiles de gates.gd, sans le texte de groupe —
-	# positions reelles des trois envoyes et evenements proches
-	var map: Dictionary = _catalog.gates[_state.map]
-	var leader: int = _state.leader
-	var position: Array = _state.positions[leader]
-	var rows: Array = map.tiles.duplicate()
-	for event: Dictionary in map.events:
-		if event.has("requires_flag") and not _state.flags.has(event.requires_flag):
-			continue
-		if event.has("enemy") and _state.flags.has(event.enemy + "_done"):
-			continue
-		if event.has("encounter") and _state.flags.has(event.encounter + "_done"):
-			continue
-		if event.has("dialogue") and _state.flags.has(event.dialogue + "_done"):
-			continue
-		var id: String = event.id
-		if (id == "sentinel" and _state.flags.has("sentinel_done")) or (id == "lost_beauty" and _state.flags.has("lost_beauty_done")):
-			continue
-		rows[int(event.y)][int(event.x)] = event.glyph
-	for offset in range(3):
-		var slot: int = (leader + 2 - offset) % 3
-		var tile: Array = _state.positions[slot]
-		rows[tile[1]][tile[0]] = "@" if slot == leader else str(slot + 1)
-	var lines: Array[String] = []
-	for row: Variant in rows:
-		lines.append(str(row))
-	_minimap.text = "\n".join(lines)

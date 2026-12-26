@@ -1,0 +1,106 @@
+extends "res://systems/tests/zone_test_base.gd"
+
+const Mist = preload("res://systems/mist.gd")
+
+func run_zone() -> void:
+	if not spawn_solo():
+		return
+	_light_cycle()
+	_darkness_and_whispers()
+	_contact_and_combat()
+
+func _level(x: int, y: int) -> int:
+	return Mist.level_at(state().mist, [x, y])
+
+func _light(option: String, target: String = "") -> bool:
+	return command("light", {"option": option, "target": target})
+
+func _wait_ticks(count: int) -> void:
+	for tick in count:
+		if not command("advance_clock"): return
+
+func _light_cycle() -> void:
+	expect(state().mist.dark and _level(10, 36) == Mist.ADJACENT and _level(10, 35) == Mist.HIDDEN,
+		"only adjacent terrain is visible without a light")
+	expect(not dispatch("light", {"option": "toggle_fixed", "target": "z0_gate_brazier"}), "reject distant brazier")
+	if not _light("light_torch"): return
+	expect(_level(10, 33) == Mist.LIT and _level(10, 32) == Mist.DIM and _level(10, 30) == Mist.HIDDEN,
+		"torch radius 4, penumbra 2")
+	expect(state().mist.portable[0].torch_ticks == 15 and Mist.holds_light(state().party[0]), "torch lasts 15 and occupies hand")
+	expect(not dispatch("light", {"option": "light_lantern"}), "same hand cannot carry two lights")
+	walk("north")
+	expect(state().mist.portable[0].torch_ticks == 14, "move burns one tick")
+	if not _light("extinguish_torch"): return
+	_wait_ticks(1)
+	expect(state().mist.portable[0].torch_ticks == 14 and state().mist.dark, "extinguished torch stops burning")
+	if not _light("light_torch"): return
+	_wait_ticks(14)
+	expect(state().mist.portable[0].torch_ticks == 0 and not Mist.holds_light(state().party[0]), "torch expires and frees hand")
+	if not _light("light_lantern"): return
+	expect(state().mist.portable[0].lantern_ticks == 30 and _level(10, 31) == Mist.LIT and _level(10, 30) == Mist.DIM,
+		"lantern radius 5, penumbra 2, lasts 30")
+	if not _light("drop_lantern"): return
+	var lamp: Dictionary = state().mist.ground_lanterns[0]
+	expect(not Mist.holds_light(state().party[0]) and lamp.position == state().positions[0]
+		and _level(10, 31) == Mist.LIT, "lantern lights the room after dropping and frees hand")
+	walk("north")
+	expect(not dispatch("light", {"option": "pick_lantern", "target": lamp.id}), "reject pickup from another cell")
+	walk("south")
+	if not _light("pick_lantern", lamp.id): return
+	expect(state().mist.ground_lanterns.is_empty() and state().mist.portable[0].lantern_ticks == 28,
+		"ground lantern burns and resumes carrying with remaining oil")
+	expect(not dispatch("light", {"option": "light_lantern"}), "reject lighting an already burning lantern")
+	session._state.positions[0] = [17, 9]
+	if not _light("toggle_fixed", "z0_gate_brazier"): return
+	expect(state().mist.sources.any(func(source: Dictionary) -> bool:
+		return source.id == "z0_gate_brazier" and source.radius == 3), "fixed brazier lights from room data")
+	if not _light("toggle_fixed", "z0_gate_brazier"): return
+	expect(not state().mist.sources.any(func(source: Dictionary) -> bool:
+		return source.id == "z0_gate_brazier"), "fixed brazier can be extinguished")
+
+func _darkness_and_whispers() -> void:
+	if not spawn_solo(): return
+	_wait_ticks(1)
+	expect(state().party[0].humanism == 100, "one dark tick has no drain")
+	_wait_ticks(1)
+	expect(state().party.all(func(hero: Dictionary) -> bool: return hero.humanism == 99), "two dark ticks drain every hero by one")
+	for hero: Dictionary in session._state.party: hero.humanism = 49
+	if not _light("light_torch"): return
+	expect(state().mist.humanism == 49.0 and state().mist.radius_penalty == 1 and _level(10, 34) == Mist.LIT
+		and _level(10, 33) == Mist.DIM, "less than 50% reduces torch radius to 3")
+	_wait_ticks(4)
+	expect(not state().mist.whisper.is_empty() and state().party[0].humanism == 49, "whisper at tick 6; light prevents drain")
+	_wait_ticks(2)
+	expect(state().mist.whisper.is_empty(), "whisper does not remain indefinitely")
+	for hero: Dictionary in session._state.party: hero.humanism = 24
+	_wait_ticks(1)
+	expect(state().mist.radius_penalty == 2 and _level(10, 35) == Mist.LIT
+		and _level(10, 34) == Mist.DIM and not state().mist.whisper.is_empty(),
+		"less than 25% reduces radius to 2 and whispers again at tick 9")
+	for slot in range(3):
+		expect(session.view_for(slot).mist == state().mist, "all slots see the same authoritative mist")
+
+func _contact_and_combat() -> void:
+	if not spawn_solo(): return
+	var events: Array[Dictionary] = []
+	session.event_emitted.connect(func(event: Dictionary) -> void: events.append(event))
+	session._state.positions = [[10, 13], [10, 14], [10, 15]]
+	if not walk("north"): return
+	var combat: Dictionary = state().context
+	if not expect(state().mode == "combat" and combat.get("darkness", false) and combat.get("surprise", false)
+		and combat.get("round") == 2, "unspotted dark contact consumes the whole first round before heroes act"): return
+	expect(events.any(func(event: Dictionary) -> bool: return event.type == "roll" and event.actor == -1),
+		"enemy gets an actual turn in the opening round")
+	var actor: int = combat.order[combat.index]
+	expect(not dispatch("combat", {"option": "attack", "target": "right_arm"}, actor), "reject limb targeting in darkness")
+	var human: Dictionary = session._state.party[0]
+	var elf: Dictionary = session._state.party[2]
+	expect(session._combat._attack_edge(combat, human) == -1 and session._combat._attack_edge(combat, elf) == 0,
+		"darkness attack disadvantage exempts night vision")
+	expect(not dispatch("advance_clock", {}, actor) and state().mist.tick == 1, "clock advance is rejected in combat")
+	if not spawn_solo() or not _light("light_torch"): return
+	session._combat.open("z0_sentinel", "esplanade")
+	var before: Dictionary = state().mist
+	if not fight("guard"): return
+	expect(state().mist.tick == before.tick and state().mist.portable[0].torch_ticks == 15,
+		"combat advances without consuming torch fuel")

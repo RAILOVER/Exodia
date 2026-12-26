@@ -11,20 +11,20 @@ signal command_requested(kind: String, actor: int, fields: Dictionary)
 
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const BAKED := "res://assets/baked/battle/"
+const ZoneArt = preload("res://ui/zone_art.gd")
+const Mist = preload("res://systems/mist.gd")
 
 # --- repère de référence de la maquette (v9batt3.py / v8c.py) ---
 const REF := Vector2(1842, 1580)
 const SCENE_H := 1280.0
 const HUD_H := 300.0
-# proportions mesurées sur la maquette réelle (pas sur les constantes du
-# pipeline : les glyphes rasterises font ~1,25x la hauteur source) — le
-# monstre est imposant, les pieds proches du sol vers y=1210
-const MONSTER_H := 1110.0
-const MONSTER_TOP := 100.0
+# Cadres mesurés sur combat.png ; le HUD masque le bas des héros.
+const MONSTER_H := 1120.0
+const MONSTER_TOP := 90.0
 const MONSTER_CX := 921.0
-const HERO_XS := [300.0, 640.0, 1500.0]
-const HERO_H := 585.0
-const HERO_BOTTOM := 1320.0  # déborde de 40 px sur le HUD
+const HERO_XS := [297.0, 636.0, 1497.0]
+const HERO_H := 600.0
+const HERO_TOP := 720.0
 const TARGET_RECT := Rect2(1270, 330, 380, 230)
 const TARGET_ROW_H := 48.0
 const AIM_FROM := Vector2(1270, 460)
@@ -87,16 +87,10 @@ func _ready() -> void:
 	_bg = TextureRect.new()
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_SCALE
-	_bg.texture = load(BAKED + "bg_gates.png")
+	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_bg.texture = ZoneArt.battle("z0_gates", "z0_outside")
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
-
-	# la bande HUD passe avant les heros : ils debordent de 40 px dessus,
-	# comme sur la maquette
-	_hud_band = ColorRect.new()
-	_hud_band.color = Color(0.024, 0.02, 0.02)
-	_hud_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hud_band)
 
 	_monster = TextureRect.new()
 	_monster.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -104,7 +98,7 @@ func _ready() -> void:
 	# nearest : les glyphes sont de la pixel-art — le filtrage bilineaire
 	# ecrasait les hautes lumieres lors de la mise a l'echelle
 	_monster.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_monster.texture = load(BAKED + "sentinel_battle.png")
+	_monster.texture = ZoneArt.enemy("z0_sentinel")
 	_monster.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_monster)
 
@@ -123,8 +117,11 @@ func _ready() -> void:
 	_target_line.default_color = Color(0.784, 0.235, 0.196, 0.63)
 	add_child(_target_line)
 
-	# le filet rouge sang passe apres les heros : il reste continu sur toute
-	# la largeur, comme sur la maquette (la bande, elle, est deja derriere)
+	_hud_band = ColorRect.new()
+	_hud_band.color = Color(0.024, 0.02, 0.02)
+	_hud_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hud_band)
+
 	_hud_line = ColorRect.new()
 	_hud_line.color = BLOOD
 	_hud_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -184,21 +181,18 @@ func _layout() -> void:
 	# fond : exactement la zone de scène 1842x1280 du repère
 	_bg.position = _rp(0, 0)
 	_bg.size = Vector2(1842, 1280) * _scale
-	# monstre : hauteur 900, sommet y=70, centré x=921 — largeur tirée du
-	# ratio réel de la texture (chaque ennemi a sa propre silhouette)
 	var mh := MONSTER_H * _scale
 	var mw := mh * 486.0 / 1140.0
 	if _monster.texture != null:
 		mw = mh * float(_monster.texture.get_width()) / float(_monster.texture.get_height())
 	_monster.size = Vector2(mw, mh)
 	_monster.position = _rp(MONSTER_CX, MONSTER_TOP) - Vector2(mw / 2.0, 0)
-	# héros : hauteur 470, bas à y=1320 (40 px sur le HUD), centres x mesurés
-	var ratios := [390.0 / 600.0, 300.0 / 600.0, 258.0 / 600.0]
 	for i in range(3):
 		var hh := HERO_H * _scale
-		var hw: float = hh * ratios[i]
+		var texture := _heroes[i].texture
+		var hw := hh * float(texture.get_width()) / float(texture.get_height())
 		_heroes[i].size = Vector2(hw, hh)
-		_heroes[i].position = Vector2(_rp(HERO_XS[i], HERO_BOTTOM).x - hw / 2.0, _rp(0, HERO_BOTTOM).y - hh)
+		_heroes[i].position = _rp(HERO_XS[i], HERO_TOP) - Vector2(hw / 2.0, 0)
 	# bande HUD : y 1280-1580, filet rouge sang de 3 px en haut
 	_hud_band.position = _rp(0, SCENE_H)
 	_hud_band.size = Vector2(1842 * _scale, HUD_H * _scale + size.y - (_origin.y + REF.y * _scale))
@@ -285,13 +279,10 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
 		return  # appelé avant _ready : _ready rejouera show_snapshot
 	var c: Dictionary = _state.context
 	_actor = int(c.order[c.index])
-	# sprite propre a l'ennemi s'il existe (clockwork_patrol_battle.png, …),
-	# sinon la Sentinelle en silhouette generique
-	var path: String = BAKED + "%s_battle.png" % c.id
-	if not ResourceLoader.exists(path):
-		path = BAKED + "sentinel_battle.png"
-	if _monster.texture == null or _monster.texture.resource_path != path:
-		_monster.texture = load(path)
+	var room_id := str(_state.get("map", "z0_outside"))
+	var room: Dictionary = _catalog.get("rooms", {}).get(room_id, {})
+	_bg.texture = ZoneArt.battle(room.get("zone", _state.get("zone", "z0_gates")), room_id)
+	_monster.texture = ZoneArt.enemy(c.id)
 	_fill_commands()
 	_fill_cards()
 	_layout()
@@ -424,7 +415,7 @@ func _open_submenu(sub: String) -> void:
 	var hero: Dictionary = _state.party[_actor]
 	match sub:
 		"attack":
-			var zones: Array = ["torso"] + enemy.zones.keys()
+			var zones: Array = ["torso"] if c.get("darkness", false) else ["torso"] + enemy.zones.keys()
 			for zone in zones:
 				if zone != "torso" and int(c.foe.zones[zone]) == 0:
 					continue
@@ -499,8 +490,10 @@ func _build_target_rows(sub: String) -> void:
 		_target_rows.append({"button": button, "entry": entry})
 	# la bascule puissante/secondaire est un choix à part, en pied de panneau
 	if sub == "attack":
-		var hero_can_power: bool = hero.feat == "great_weapon_master" and _catalog.characters.weapons[hero.weapon].get("two_handed", false)
-		if hero_can_power or not hero.secondary.is_empty():
+		var free_hand := not Mist.holds_light(hero)
+		var hero_can_power: bool = free_hand and hero.feat == "great_weapon_master" and _catalog.characters.weapons[hero.weapon].get("two_handed", false)
+		var has_secondary: bool = free_hand and not hero.secondary.is_empty()
+		if hero_can_power or has_secondary:
 			var toggle := Button.new()
 			toggle.flat = true
 			toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -509,7 +502,7 @@ func _build_target_rows(sub: String) -> void:
 			var modes: Array[String] = []
 			if hero_can_power:
 				modes.append("puissante")
-			if not hero.secondary.is_empty():
+			if has_secondary:
 				modes.append("secondaire")
 			toggle.set_meta("modes", modes)
 			toggle.pressed.connect(_cycle_attack_mode.bind(toggle))
@@ -687,7 +680,7 @@ func _fill_cards() -> void:
 		var hum: int = int(hero.get("humanism", 0))
 		var hum_color: Color = CY if hum > 50 else (Color(0.35, 0.59, 0.61) if hum > 30 else Color(0.59, 0.314, 0.63))
 		rows_data.append({"key": "hum", "text": "HUM  " + _bar(hum, 100, 12), "size": 14, "color": hum_color, "dy": 134})
-		rows_data.append({"key": "humnum", "text": "     %d%%" % hum, "size": 14, "color": GREY, "dy": 154})
+		rows_data.append({"key": "humnum", "text": "     %d/100" % hum, "size": 14, "color": GREY, "dy": 154})
 		var statuses: Array[String] = []
 		if hero.get("carried", false):
 			statuses.append("porté")

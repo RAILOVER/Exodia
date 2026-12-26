@@ -1,0 +1,81 @@
+{
+  "map_transitions": {
+    "z1_upper_city>z0_guardroom": {
+      "sequence": "descend_guardroom"
+    }
+  },
+  "footsteps": {
+    "z1_upper_city": "step_upper_city"
+  },
+  "music": {
+    "map:z1_upper_city": "music_explore_city",
+    "combat:z1_tollkeeper": "music_combat_boss"
+  },
+  "ambience": {
+    "map:z1_upper_city": "amb_upper_city",
+    "special:z1_tollkeeper": "amb_tollkeeper"
+  },
+  "ambience_details": {
+    "map:z1_upper_city": {
+      "cues": [
+        "detail_clock",
+        "detail_crowd",
+        "detail_electric",
+        "detail_announce"
+      ],
+      "interval": [
+        7,
+        18
+      ]
+    }
+  },
+  "tracks": {
+    "z1_tollkeeper:compliance": {
+      "cue": "tollkeeper_beep"
+    },
+    "z1_tollkeeper:authorization": {
+      "cue": "tollkeeper_authorized"
+    },
+    "z1_tollkeeper:failure": {
+      "cue": "tollkeeper_failure"
+    },
+    "z1_tollkeeper:alarm": {
+      "cues": [
+        "tollkeeper_alarm",
+        "tollkeeper_error"
+      ]
+    }
+  },
+  "enter": {
+    "special:z1_tollkeeper": {
+      "cues": [
+        "tollkeeper_greet",
+        "tollkeeper_beep"
+      ]
+    }
+  },
+  "events": {
+    "combat_started": {
+      "cases": {
+        "z1_clockwork_patrol": {
+          "cues": [
+            "combat_start",
+            "clockwork_appears"
+          ]
+        },
+        "z1_obedient_enforcer": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z1_tollkeeper": {
+          "cues": [
+            "combat_start",
+            "tollkeeper_alarm"
+          ]
+        }
+      }
+    }
+  }
+}

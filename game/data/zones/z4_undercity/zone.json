@@ -1,0 +1,53 @@
+{
+  "id": "z4_undercity",
+  "short_id": "z4",
+  "name": "Bas-fonds",
+  "entry_room": "z4_room",
+  "rooms": {
+    "z4_room": {
+      "name": "Bas-fonds",
+      "size": [
+        7,
+        6
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "events": [],
+      "exits": [
+        {
+          "id": "z4_to_z3",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "name": "Le passage",
+          "range": 1,
+          "to_room": "z3_room",
+          "to_zone": "z3_passage",
+          "set_flag": "z4_returned_from_below"
+        }
+      ],
+      "lights": [],
+      "fog_density": 0.0
+    }
+  }
+}

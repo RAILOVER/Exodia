@@ -1,0 +1,66 @@
+{
+  "id": "z2_vat_gardens",
+  "short_id": "z2",
+  "name": "Jardins des cuves",
+  "entry_room": "z2_room",
+  "rooms": {
+    "z2_room": {
+      "name": "Jardins des cuves",
+      "size": [
+        7,
+        6
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "events": [],
+      "exits": [
+        {
+          "id": "z2_to_z1",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "name": "Ville haute",
+          "range": 1,
+          "to_room": "z1_upper_city",
+          "to_zone": "z1_upper_city",
+          "to_spawn": [
+            10,
+            2
+          ]
+        },
+        {
+          "id": "z2_to_z3",
+          "x": 5,
+          "y": 2,
+          "glyph": ">",
+          "name": "Le passage",
+          "range": 1,
+          "to_room": "z3_room",
+          "to_zone": "z3_passage"
+        }
+      ],
+      "lights": [],
+      "fog_density": 0.0
+    }
+  }
+}

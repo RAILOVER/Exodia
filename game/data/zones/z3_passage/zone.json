@@ -1,0 +1,73 @@
+{
+  "id": "z3_passage",
+  "short_id": "z3",
+  "name": "Le passage",
+  "entry_room": "z3_room",
+  "rooms": {
+    "z3_room": {
+      "name": "Le passage",
+      "size": [
+        7,
+        6
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "events": [],
+      "exits": [
+        {
+          "id": "z3_to_z2",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "name": "Jardins des cuves",
+          "range": 1,
+          "to_room": "z2_room",
+          "to_zone": "z2_vat_gardens"
+        },
+        {
+          "id": "z3_to_z4",
+          "x": 3,
+          "y": 1,
+          "glyph": ">",
+          "name": "Bas-fonds",
+          "range": 1,
+          "to_room": "z4_room",
+          "to_zone": "z4_undercity"
+        },
+        {
+          "id": "z3_to_z5",
+          "x": 5,
+          "y": 2,
+          "glyph": ">",
+          "name": "Maison du Scientifique",
+          "range": 1,
+          "to_room": "z5_room",
+          "to_zone": "z5_scientist_home",
+          "requires_flag": "z4_returned_from_below"
+        }
+      ],
+      "lights": [],
+      "fog_density": 0.0
+    }
+  }
+}

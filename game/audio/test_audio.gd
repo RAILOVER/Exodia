@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ZoneCatalog = preload("res://systems/zone_catalog.gd")
+
 const Session = preload("res://systems/session.gd")
 const Dice = preload("res://systems/dice.gd")
 const LobbySession = preload("res://net/coop_session.gd")
@@ -24,7 +26,7 @@ func _expect(ok: bool, label: String) -> void:
 	printerr("FAIL: " + label)
 
 func _run() -> void:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://audio/sound_map.json"))
+	var parsed: Variant = ZoneCatalog.load_sounds("res://audio/sound_map.json")
 	_expect(parsed is Dictionary, "sound map loads")
 	if not (parsed is Dictionary):
 		_finish()
@@ -96,8 +98,9 @@ func _static_resources() -> void:
 				continue
 			_expect(cues.has(str(value)), table_name + ":" + key + " references " + str(value))
 	var footsteps: Dictionary = _sound_map.get("footsteps", {})
-	var gate_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gates.json"))
-	for map_id: String in gate_data:
+	var rooms: Dictionary = ZoneCatalog.load_gameplay().rooms
+	for map_id: String in rooms:
+		if rooms[map_id].zone not in ["z0_gates", "z1_upper_city"]: continue
 		_expect(footsteps.has(map_id), "footsteps configured for map " + map_id)
 	for map_id: String in footsteps:
 		_expect(cues.has(str(footsteps[map_id])), "footsteps cue exists for " + map_id)
@@ -229,7 +232,7 @@ func _lobby_audio_path() -> void:
 	_director.clear_played_cues()
 	var start_command := {"type": "start", "actor": 0, "revision": int(coop.state.revision)}
 	_expect(coop.submit_gameplay(start_command) == OK, "submit lobby party start")
-	_expect(coop.state.mode == "map" and coop.state.map == "outside", "the lobby party reaches the outside map")
+	_expect(coop.state.mode == "map" and coop.state.map == "z0_outside", "the lobby party reaches the outside map")
 	_expect(_director.played_cues.has("music_explore_castle"),
 		"lobby start plays exploration music")
 	_expect(_director.played_cues.has("amb_outside"),
@@ -314,7 +317,7 @@ func _walk(session: Session, direction: String, count: int) -> void:
 func _refugee_and_vat() -> void:
 	var session: Session = _new_session(374)
 	_walk(session, "north", 5)
-	_expect(_send(session, "interact", 0, {"option": "refugee"}), "open refugee dialogue")
+	_expect(_send(session, "interact", 0, {"option": "z0_refugee"}), "open refugee dialogue")
 	var state: Dictionary = session.snapshot()
 	var addressed := int(state.context.actor)
 	var witness := (addressed + 1) % 3
@@ -326,7 +329,7 @@ func _refugee_and_vat() -> void:
 	_walk(session, "west", 6)
 	_walk(session, "north", 13)
 	_director.clear_played_cues()
-	_expect(_send(session, "interact", 0, {"option": "postern"}), "enter guardroom through postern")
+	_expect(_send(session, "interact", 0, {"option": "z0_postern"}), "enter guardroom through postern")
 	await create_timer(1.7).timeout
 	_expect(_contains_in_order(_director.played_cues,
 		["lock", "door_enter_castle", "door_close_heavy"]),
@@ -350,7 +353,7 @@ func _refugee_and_vat() -> void:
 				_send(session, "vat", slot, {"option": "wait"})
 	if session.snapshot().mode == "map":
 		_walk(session, "north", 5)
-		_expect(_send(session, "interact", 0, {"option": "vat"}), "voluntary vat entry")
+		_expect(_send(session, "interact", 0, {"option": "z0_vat"}), "voluntary vat entry")
 	state = session.snapshot()
 	_expect(state.mode == "vat" and state.context.phase == "inside", "vat reaches inside phase")
 	if state.mode != "vat" or state.context.phase != "inside":
@@ -367,7 +370,7 @@ func _refugee_and_vat() -> void:
 			if slot != inside and session.snapshot().mode == "vat":
 				_send(session, "vat", slot, {"option": "wait"})
 	state = session.snapshot()
-	_expect(state.mode == "map" and state.flags.get("vat_done", false), "vat exits after its visions")
+	_expect(state.mode == "map" and state.flags.get("z0_vat_done", false), "vat exits after its visions")
 	_expect(_events.any(func(event: Dictionary) -> bool:
 		return event.type == "vat_phase" and event.get("phase") == "charmed"),
 		"vat charmed phase is emitted")
@@ -390,21 +393,21 @@ func _gate_entry_and_exit() -> void:
 	for seed_value in range(1, 65):
 		var candidate: Session = _new_session(seed_value)
 		candidate._state.positions[0] = [19, 2]
-		_send(candidate, "interact", 0, {"option": "winch", "method": "technology"})
-		if candidate.snapshot().flags.get("gate_open", false):
+		_send(candidate, "interact", 0, {"option": "z0_winch", "method": "technology"})
+		if candidate.snapshot().flags.get("z0_gate_open", false):
 			gate_session = candidate
 			break
 	_expect(gate_session != null, "winch opens the gate for a seeded session")
 	if gate_session == null:
 		return
 	gate_session._state.positions[0] = [11, 1]
-	gate_session._state.flags.vat_called = true
-	_expect(_send(gate_session, "interact", 0, {"option": "gate"}), "enter through open gate")
-	_expect(gate_session.snapshot().mode == "map" and gate_session.snapshot().map == "guardroom",
+	gate_session._state.flags.z0_vat_called = true
+	_expect(_send(gate_session, "interact", 0, {"option": "z0_gate"}), "enter through open gate")
+	_expect(gate_session.snapshot().mode == "map" and gate_session.snapshot().map == "z0_guardroom",
 		"open gate enters guardroom")
 	gate_session._state.positions[0] = [5, 11]
-	_expect(_send(gate_session, "interact", 0, {"option": "exit"}), "leave guardroom")
-	_expect(gate_session.snapshot().mode == "map" and gate_session.snapshot().map == "outside",
+	_expect(_send(gate_session, "interact", 0, {"option": "z0_exit"}), "leave guardroom")
+	_expect(gate_session.snapshot().mode == "map" and gate_session.snapshot().map == "z0_outside",
 		"guardroom exit returns outside")
 
 func _spared_and_fight() -> void:
@@ -423,16 +426,16 @@ func _spared_and_fight() -> void:
 	if fight.snapshot().mode == "special":
 		_expect(_send(fight, "choose", int(fight.snapshot().context.actor), {"option": "fight"}),
 			"choose to fight Belle")
-		_expect(fight.snapshot().mode == "combat" and fight.snapshot().context.id == "mantis_bride",
+		_expect(fight.snapshot().mode == "combat" and fight.snapshot().context.id == "z0_mantis_bride",
 			"fight outcome opens the encounter")
 
 func _sentinel_combat() -> void:
 	var oil: Session = _new_session(4)
 	oil._state.positions[0] = [17, 10]
-	_expect(_send(oil, "interact", 0, {"option": "braziers"}), "prepare brazier")
-	oil._state.flags.oil_barrel = true
+	_expect(_send(oil, "interact", 0, {"option": "z0_braziers"}), "prepare brazier")
+	oil._state.flags.z0_oil_barrel = true
 	oil._state.positions[0] = [10, 11]
-	_expect(_send(oil, "interact", 0, {"option": "sentinel"}), "open Sentinel combat with oil")
+	_expect(_send(oil, "interact", 0, {"option": "z0_sentinel"}), "open Sentinel combat with oil")
 	var oil_roll_seen := _events.any(func(event: Dictionary) -> bool:
 		return event.type == "roll" and event.get("label") == "oil_explosion")
 	_expect(oil_roll_seen, "Sentinel oil explosion roll is emitted")
@@ -451,7 +454,10 @@ func _sentinel_combat() -> void:
 	_expect(telegraph_seen, "Sentinel announces a telegraphed attack")
 
 	var victory: Session = _new_session(39)
-	_walk(victory, "north", 25)
+	_walk(victory, "north", 23)
+	_expect(_send(victory, "light", 0, {"option": "light_lantern"}), "light the Sentinel fixture")
+	_expect(_send(victory, "light", 0, {"option": "drop_lantern"}), "free both hands for targeted attacks")
+	_walk(victory, "north", 2)
 	for step in range(30):
 		var state: Dictionary = victory.snapshot()
 		if state.mode != "combat":
@@ -470,7 +476,7 @@ func _sentinel_combat() -> void:
 		if _send(victory, "combat", actor, {"option": "attack", "target": "torso"}):
 			continue
 		_send(victory, "combat", actor, {"option": "guard"})
-	_expect(victory.snapshot().mode == "map" and victory.snapshot().flags.get("sentinel_done", false),
+	_expect(victory.snapshot().mode == "map" and victory.snapshot().flags.get("z0_sentinel_done", false),
 		"Sentinel can be defeated")
 	_expect(_events.any(func(event: Dictionary) -> bool: return event.type == "zone_broken"),
 		"Sentinel combat breaks a body zone")
@@ -485,7 +491,7 @@ func _sentinel_combat() -> void:
 				break
 			var actor := int(state.context.order[state.context.index])
 			_send(candidate, "combat", actor, {"option": "flee"})
-		if candidate.snapshot().flags.get("sentinel_passed", false):
+		if candidate.snapshot().flags.get("z0_sentinel_passed", false):
 			fled = true
 			break
 	_expect(fled, "a party flees the Sentinel encounter")
@@ -493,7 +499,7 @@ func _sentinel_combat() -> void:
 func _combat_defeat_audio() -> void:
 	var session: Session = _new_session(417)
 	session._state.positions[0] = [10, 11]
-	_expect(_send(session, "interact", 0, {"option": "sentinel"}), "open Sentinel combat for defeat audio")
+	_expect(_send(session, "interact", 0, {"option": "z0_sentinel"}), "open Sentinel combat for defeat audio")
 	if session.snapshot().mode != "combat":
 		return
 	_expect(str(_director._active_cues.get("Music", "")) == "music_combat_boss",
@@ -524,7 +530,7 @@ func _make_lost_beauty_trap_session() -> Session:
 		var candidate: Session = _new_session(seed_value)
 		_walk(candidate, "north", 4)
 		_walk(candidate, "west", 6)
-		_expect(_send(candidate, "interact", 0, {"option": "camp"}), "save Belle trap checkpoint")
+		_expect(_send(candidate, "interact", 0, {"option": "z0_camp"}), "save Belle trap checkpoint")
 		_walk(candidate, "east", 16)
 		_walk(candidate, "north", 4)
 		if candidate.snapshot().mode != "special":
@@ -594,16 +600,16 @@ func _lost_beauty_trap() -> void:
 
 func _upper_city_audio() -> void:
 	var session: Session = _new_session(914)
-	session._place("guardroom")
+	session._place("z0_guardroom")
 	session._state.positions[0] = [5, 2]
-	session._state.flags.vat_done = true
+	session._state.flags.z0_vat_done = true
 	_director.unbind_session()
 	_director.bind_session(session)
 	_director.on_state(session.snapshot())
 	_director.clear_played_cues()
-	_expect(_send(session, "interact", 0, {"option": "upper_city_gate"}),
+	_expect(_send(session, "interact", 0, {"option": "z0_upper_city_gate"}),
 		"open the passage from the guardroom to the upper city")
-	_expect(session.snapshot().map == "upper_city", "arrive in the upper city")
+	_expect(session.snapshot().map == "z1_upper_city", "arrive in the upper city")
 	await create_timer(1.8).timeout
 	_expect(_contains_in_order(_director.played_cues,
 		["door_exit_castle", "climb_stairs", "climb_stairs", "climb_stairs"]),
@@ -626,7 +632,7 @@ func _upper_city_audio() -> void:
 		session._save_path = save_directory
 		session._state.positions[0] = [8, 13]
 		var camp_event_start := _events.size()
-		_expect(_send(session, "interact", 0, {"option": "camp"}), "camp at the arcades fire")
+		_expect(_send(session, "interact", 0, {"option": "z1_camp"}), "camp at the arcades fire")
 		var camp_events: Array = _events.slice(camp_event_start)
 		_expect(camp_events.any(func(event: Dictionary) -> bool: return event.type == "checkpoint"),
 			"camp emits checkpoint")
@@ -643,7 +649,7 @@ func _upper_city_audio() -> void:
 		func(event: Dictionary) -> bool: return event.type == "leader_changed")
 		and _director.played_cues.has("leader_changed"), "leader_changed plays its cue")
 
-	for row: Array in [["patrol", [4, 10], "clockwork_patrol"], ["enforcer", [16, 8], "obedient_enforcer"]]:
+	for row: Array in [["z1_patrol", [4, 10], "z1_clockwork_patrol"], ["z1_enforcer", [16, 8], "z1_obedient_enforcer"]]:
 		session._state.positions[1] = row[1]
 		var combat_event_start := _events.size()
 		_expect(_send(session, "interact", 1, {"option": row[0]}), "start the " + str(row[2]) + " combat")
@@ -675,9 +681,9 @@ func _upper_city_audio() -> void:
 		var leader := int(session.snapshot().leader)
 		session._state.positions[leader] = [10, 14]
 		_director.clear_played_cues()
-		_expect(_send(session, "interact", leader, {"option": "back_to_gates"}),
+		_expect(_send(session, "interact", leader, {"option": "z1_back_to_gates"}),
 			"return from the upper city to the guardroom")
-		_expect(session.snapshot().map == "guardroom", "the upper-city return reaches the guardroom")
+		_expect(session.snapshot().map == "z0_guardroom", "the upper-city return reaches the guardroom")
 		await create_timer(1.3).timeout
 		_expect(_contains_in_order(_director.played_cues,
 			["climb_stairs", "climb_stairs", "door_enter_castle"]),
@@ -709,7 +715,7 @@ func _tollkeeper_outcomes() -> void:
 	authorized._dice = Dice.new(_seed_for_d20(20))
 	_expect(_send(authorized, "choose", 0, {"option": "rules"}), "present the Péager's authorization")
 	_expect(_events.slice(authorized_event_start).any(
-		func(event: Dictionary) -> bool: return event.type == "special_spared" and event.get("id") == "tollkeeper"),
+		func(event: Dictionary) -> bool: return event.type == "special_spared" and event.get("id") == "z1_tollkeeper"),
 		"authorization resolves with special_spared")
 
 	var failed: Session = _open_tollkeeper(243)
@@ -733,25 +739,25 @@ func _tollkeeper_outcomes() -> void:
 	alarm._dice = Dice.new(_seed_for_d20(1))
 	_expect(_send(alarm, "choose", 0, {"option": "forge"}), "trigger the Péager alarm")
 	var alarm_state: Dictionary = alarm.snapshot()
-	_expect(alarm_state.mode == "combat" and alarm_state.context.id == "tollkeeper",
+	_expect(alarm_state.mode == "combat" and alarm_state.context.id == "z1_tollkeeper",
 		"the alarm starts tollkeeper combat")
 	var boss_music: Array = _director.lookup("music", alarm_state)
 	_expect(bool(boss_music[0]) and boss_music[1] == "music_combat_boss",
 		"tollkeeper combat selects boss music")
 	_expect(_events.slice(alarm_event_start).any(func(event: Dictionary) -> bool:
-		return event.type == "combat_started" and event.get("id") == "tollkeeper"),
+		return event.type == "combat_started" and event.get("id") == "z1_tollkeeper"),
 		"combat_started observed for the tollkeeper")
 
 func _open_tollkeeper(seed_value: int) -> Session:
 	var session: Session = _new_session(seed_value)
-	session._place("upper_city")
+	session._place("z1_upper_city")
 	session._state.positions[0] = [10, 3]
 	_director.unbind_session()
 	_director.bind_session(session)
 	_director.on_state(session.snapshot())
 	_director.clear_played_cues()
-	_expect(_send(session, "interact", 0, {"option": "inner_checkpoint"}), "open the Péager encounter")
-	_expect(session.snapshot().mode == "special" and session.snapshot().context.id == "tollkeeper",
+	_expect(_send(session, "interact", 0, {"option": "z1_inner_checkpoint"}), "open the Péager encounter")
+	_expect(session.snapshot().mode == "special" and session.snapshot().context.id == "z1_tollkeeper",
 		"enter special:tollkeeper")
 	_expect(_director.played_cues.has("tollkeeper_greet")
 		and _director.played_cues.has("tollkeeper_beep"), "enter cue plays for special:tollkeeper")

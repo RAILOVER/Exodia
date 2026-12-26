@@ -250,16 +250,21 @@ def bake_map(src_path, out_path, cell=(5, 8), fs=8, p=97, qn=12, lt=0.10, dk=0.0
 
 
 # ---------------------------------------------------------------------------
-# kind sprite (port exact de v9batt3.py sprite())
+# kind sprite
 # ---------------------------------------------------------------------------
 
 def bake_sprite(src_path, out_path, cell=(5, 8), fs=8, height=None, ring=1,
-                floor=0.3, sat=1.1, dim=1.0, crop=None, do_trim=True):
+                floor=0.3, sat=None, dim=1.0, crop=None, do_trim=True, style="lit"):
+    lit = style == "lit"
+    if sat is None:
+        sat = 1.2 if lit else 1.1
+    if height is None and lit:
+        height = 1600
     cw, ch = cell
     im = Image.open(src_path).convert('RGB')
     if crop:
         im = im.crop(crop)
-    if do_trim:
+    if do_trim and im.convert('L').getextrema()[1] > 12:
         im = trim(im)
     if height:
         im = im.resize((int(im.width * height / im.height), height), Image.LANCZOS)
@@ -282,8 +287,15 @@ def bake_sprite(src_path, out_path, cell=(5, 8), fs=8, height=None, ring=1,
             step |= np.roll(np.roll(dil, dy, 0), dx, 1)
         dil = step
     lum = col @ LUMW
-    lo, hi = np.percentile(lum[m], 2), np.percentile(lum[m], 99.5)
-    v = np.clip((lum - lo) / (hi - lo), 0, 1) ** 0.7
+    v = np.zeros_like(lum)
+    if m.any():
+        hi = np.percentile(lum[m], 99.5)
+        if lit:
+            v = np.clip(lum / hi, 0, 1)
+        else:
+            lo = np.percentile(lum[m], 2)
+            if hi > lo:
+                v = np.clip((lum - lo) / (hi - lo), 0, 1) ** 0.7
     img = Image.new('RGBA', (cols * gw, rows * gh), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for r in range(rows):
@@ -296,12 +308,19 @@ def bake_sprite(src_path, out_path, cell=(5, 8), fs=8, height=None, ring=1,
             cc = col[r, c]
             mm = cc.mean()
             cc = np.clip(mm + (cc - mm) * sat, 0, 1)
-            vv = min(1, floor + v[r, c] * 1.2)
-            cc = np.clip(cc / (cc.max() + 1e-4) * (0.1 + 0.85 * vv) * dim, 0, 1)
+            if lit:
+                vv = v[r, c]
+                bg = tuple(int(x * 255 * 0.75) for x in np.clip(cc * dim, 0, 1))
+                glyph = np.clip(cc * dim * 1.6 + 0.10 * vv, 0, 1)
+                chx = RAMP[max(1, int(vv ** 0.8 * (len(RAMP) - 1)))]
+            else:
+                vv = min(1, floor + v[r, c] * 1.2)
+                glyph = np.clip(cc / (cc.max() + 1e-4) * (0.1 + 0.85 * vv) * dim, 0, 1)
+                bg = tuple(int(x * 255 * 0.08) for x in glyph)
+                chx = RAMP[min(len(RAMP) - 1, int(vv * (len(RAMP) - 1)))]
             d.rectangle([c * gw, r * gh, c * gw + gw - 1, r * gh + gh - 1],
-                        fill=tuple(int(x * 255 * 0.08) for x in cc) + (255,))
-            chx = RAMP[min(len(RAMP) - 1, int(vv * (len(RAMP) - 1)))]
-            d.text((c * gw, r * gh), chx, font=font, fill=tuple(int(x * 255) for x in cc) + (255,))
+                        fill=bg + (255,))
+            d.text((c * gw, r * gh), chx, font=font, fill=tuple(int(x * 255) for x in glyph) + (255,))
     img.save(out_path)
     print(out_path, img.size)
     return img
@@ -341,10 +360,12 @@ def main():
     ap.add_argument('--hud-left', help='texte de la barre HUD, a gauche (map)')
     ap.add_argument('--hud-right', help='texte de la barre HUD, a droite (map)')
     # sprite
-    ap.add_argument('--height', type=int, help='hauteur de redimensionnement avant conversion (sprite)')
+    ap.add_argument('--style', choices=['classic', 'lit'], default='lit',
+                    help='style de conversion (sprite, lit par defaut)')
+    ap.add_argument('--height', type=int, help='hauteur source (sprite, 1600 par defaut en style lit)')
     ap.add_argument('--ring', type=int, default=1, help='epaisseur de l\'anneau vide (sprite)')
-    ap.add_argument('--floor', type=float, default=0.3, help='luminosite plancher (sprite)')
-    ap.add_argument('--sat', type=float, default=1.1, help='saturation (sprite)')
+    ap.add_argument('--floor', type=float, default=0.3, help='luminosite plancher (sprite classic)')
+    ap.add_argument('--sat', type=float, help='saturation (sprite, 1.2 en lit, 1.1 en classic)')
     ap.add_argument('--dim', type=float, default=1.0, help='attenuation globale (sprite)')
     ap.add_argument('--crop', help='decoupage x0,y0,x1,y1 avant conversion (sprite, portrait)')
     ap.add_argument('--no-trim', action='store_true', help='ne pas rogner les bords noirs (sprite)')
@@ -363,7 +384,7 @@ def main():
     elif args.kind == 'sprite':
         bake_sprite(args.src, args.out, cell=cell, fs=args.fs, height=args.height, ring=args.ring,
                     floor=args.floor, sat=args.sat, dim=args.dim,
-                    crop=parse_box(args.crop) if args.crop else None, do_trim=not args.no_trim)
+                    crop=parse_box(args.crop) if args.crop else None, do_trim=not args.no_trim, style=args.style)
     else:
         if not args.crop:
             ap.error('--kind portrait exige --crop x0,y0,x1,y1')

@@ -33,7 +33,7 @@ Maquettes fixes, pas encore dans le jeu. Scripts et sources pour les reproduire 
 
 ### Bestiaire
 
-- **Dans les données** (`game/data/enemies.json`) : Patrouille automatique, Fidèle du contrôle, Péager en alarme, Sentinelle greffée, Mariée-mante (vraie forme de la Belle égarée).
+- **Dans les données** (`game/data/zones/*/enemies.json`) : Patrouille automatique, Fidèle du contrôle, Péager en alarme, Sentinelle greffée, Mariée-mante (vraie forme de la Belle égarée).
 - **Écrits seulement** : pantins, Refaits, Revenus, essais du laboratoire, la Meute, le Démon.
 
 ### Rencontres spéciales

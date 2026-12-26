@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Characters = preload("res://systems/characters.gd")
+const Mist = preload("res://systems/mist.gd")
 
 var _owner: WeakRef
 var _session: RefCounted:
@@ -9,9 +10,11 @@ var _session: RefCounted:
 func _init(session: RefCounted) -> void:
 	_owner = weakref(session)
 
-func open(id: String, terrain: String, surprise: bool = false, completion: String = "") -> void:
+func open(id: String, terrain: String, surprise: bool = false, completion: String = "", unseen_contact: bool = false) -> void:
 	var def: Dictionary = _session._data.enemies[id]
 	var party: Array = _session._state.party
+	_session._refresh_mist()
+	var darkness: bool = _session._state.mist.dark
 	var foe: Dictionary = {"hp": int(def.hp), "rank": def.rank, "zones": {}, "stun": false}
 	for hero: Dictionary in party:
 		hero.carried = false
@@ -30,15 +33,17 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	var order: Array[int] = []
 	for entry: Dictionary in initiatives: order.append(entry.slot)
 	var esplanade: bool = terrain == "esplanade"
-	var oil: bool = esplanade and _session._state.flags.has("oil_barrel")
-	var fire: bool = esplanade and _session._state.flags.has("braziers")
+	var oil: bool = esplanade and _session._state.flags.has("z0_oil_barrel")
+	var fire: bool = esplanade and _session._state.flags.has("z0_braziers")
 	var scenery: Dictionary = {"ignite": true} if fire else {}
 	_session._state.mode = "combat"
 	_session._state.context = {"id": id, "terrain": terrain, "foe": foe, "order": order, "index": 0,
 		"round": 1, "swapped": false, "announcement": {}, "talked": {}, "guard": {}, "help": {},
-		"surprise": surprise, "oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
+		"surprise": surprise or (darkness and unseen_contact), "darkness": darkness, "unseen_contact": darkness and unseen_contact,
+		"oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
-	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives})
+	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives,
+		"darkness": darkness, "surprise": _session._state.context.surprise})
 	if def.has("trauma_die"):
 		var loss: int = _session._dice.die(def.trauma_die)
 		for slot in range(3):
@@ -57,6 +62,8 @@ func can_strike(actor: int, secondary: bool = false) -> bool:
 	var weapon_id: String = hero.secondary if secondary else hero.weapon
 	if weapon_id.is_empty() or (hero.injuries.get("right_arm") == "lost" and not secondary): return false
 	var weapon: Dictionary = _session._data.characters.weapons[weapon_id]
+	if Mist.holds_light(hero) and (secondary or weapon.get("two_handed", false)):
+		return false
 	return not weapon.get("ranged", false) or _session._afford(actor, {weapon.get("ammo", "bolts"): 1})
 
 func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: bool = false, power: bool = false) -> Dictionary:
@@ -84,7 +91,9 @@ func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: 
 	return damage
 
 func _attack_edge(context: Dictionary, hero: Dictionary) -> int:
-	return int(context.help.erase(str(hero.slot))) - int(hero.injuries.get("head") == "lost")
+	var night_vision: bool = hero.lineage == "elf" or hero.feat == "keen_eye" or hero.implants.get("eyes") == "glass_eyes"
+	return int(context.help.erase(str(hero.slot))) - int(hero.injuries.get("head") == "lost") \
+		- int(context.darkness and not night_vision)
 
 func command(cmd: Dictionary, actor: int) -> bool:
 	if cmd.type != "combat": return false
@@ -102,6 +111,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			c.swapped = true
 			if hero.feat == "mobile" or hero.lineage not in ["smallfolk", "dwarf"]: return true
 		"attack":
+			if c.darkness and target != "torso": return false
 			if target != "torso" and target not in foe.zones: return false
 			if target != "torso" and foe.zones[target] <= 0: return false
 			var secondary: bool = cmd.get("secondary", false) == true
@@ -157,7 +167,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 				c.talked[target] = true
 				var extras: Dictionary = {}
 				if foe.hp < 8: extras["faiblesse"] = 2
-				if row.id == "password" and _session._state.flags.has("password_hint"): extras["indice"] = 2
+				if row.has("hint_flag") and _session._state.flags.has(row.hint_flag): extras["indice"] = 2
 				if _session._check(actor, row.skill, row.dc, row.id, 0, extras).success:
 					_session._effect(actor, row.effects)
 					if row.effects.get("stun", false): foe.stun = true
@@ -192,10 +202,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 				_session._carry_fleeing_party(actor)
 				_session._emit("combat_fled", {"id": c.id})
 				_session._to_map()
-				if c.id == "sentinel":
-					_session._state.flags.sentinel_passed = true
-				else:
-					_session._state.flags[c.completion.trim_suffix("_done") + "_passed"] = true
+				_session._state.flags[c.completion.trim_suffix("_done") + "_passed"] = true
 		_: return false
 	if _session._state.mode == "combat": _advance()
 	return true
@@ -237,7 +244,7 @@ func _ready_turn() -> void:
 		c.medic_used = false
 		if slot == 3:
 			_enemy_turn()
-		else:
+		elif not (c.unseen_contact and c.round == 1):
 			c.guard.erase(str(slot))
 			var hero: Dictionary = _session._state.party[slot]
 			if hero.hp == 0:
@@ -268,7 +275,8 @@ func _enemy_turn() -> void:
 		_damage(_session._dice.die(4), "torso")
 		if _session._state.mode != "combat": return
 	if def.get("surrender_disarmed", false) and foe.zones.right_arm == 0 and foe.zones.left_arm == 0:
-		_session._state.flags.gate_open = true
+		if def.has("surrender_flag"):
+			_session._state.flags[def.surrender_flag] = true
 		_end("disarmed")
 		return
 	if foe.stun:
@@ -314,7 +322,7 @@ func _enemy_turn() -> void:
 			if c.round == 1 or not move.get("ranged", false) or attack.is_empty(): attack = move
 			if c.round == 1: break
 		if attack.get("ranged", false) and c.round == 1:
-			candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.torch_steps > b.torch_steps)
+			candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Mist.holds_light(a) and not Mist.holds_light(b))
 			target = candidates[0]
 	if attack.is_empty():
 		if foe.rank == "back": foe.rank = "front"
@@ -331,6 +339,8 @@ func _enemy_turn() -> void:
 			break
 	var guard: bool = c.guard.has(str(target.slot))
 	var ac: int = int(target.ac) + (2 if guard else 0)
+	if Mist.holds_light(target):
+		ac -= (2 if target.shield else 0) + Characters.dual_wield_armor(target, _session._data.characters.weapons)
 	var edge: int = -int(ranged and target.rank == "back" and _front_alive())
 	edge -= int(foe.get("intercepted", false))
 	foe.intercepted = false

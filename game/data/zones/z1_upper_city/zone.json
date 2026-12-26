@@ -1,0 +1,153 @@
+{
+  "id": "z1_upper_city",
+  "short_id": "z1",
+  "name": "Ville haute",
+  "entry_room": "z1_upper_city",
+  "rooms": {
+    "z1_upper_city": {
+      "name": "Ville haute",
+      "size": [
+        21,
+        17
+      ],
+      "spawn": [
+        10,
+        13
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "tiles": [
+        "#####################",
+        "#...................#",
+        "#..###.........###..#",
+        "#..#.............#..#",
+        "#..#...#.....#...#..#",
+        "#......#.....#......#",
+        "#...................#",
+        "#..###.........###..#",
+        "#...................#",
+        "#.....#.......#.....#",
+        "#.....#.......#.....#",
+        "#...................#",
+        "#...###.......###...#",
+        "#...................#",
+        "#...................#",
+        "#...................#",
+        "#####################"
+      ],
+      "events": [
+        {
+          "id": "z1_camp",
+          "x": 8,
+          "y": 13,
+          "glyph": "F",
+          "name": "Feu des arcades",
+          "range": 1,
+          "action": "camp"
+        },
+        {
+          "id": "z1_first_instruction",
+          "x": 10,
+          "y": 11,
+          "glyph": "!",
+          "name": "La première consigne",
+          "range": 1,
+          "dialogue": "z1_waiting_faithful"
+        },
+        {
+          "id": "z1_schedule",
+          "x": 6,
+          "y": 8,
+          "glyph": "T",
+          "name": "Consulter le terminal",
+          "range": 1,
+          "fragment": "LORE_Z1_TRM_01",
+          "text": "Medusa — Poste 27. 16 h 58 : attendre. 16 h 59 : attendre. 17 h 00 : repos."
+        },
+        {
+          "id": "z1_upper_poster",
+          "x": 14,
+          "y": 5,
+          "glyph": "?",
+          "name": "Lire l’affiche",
+          "range": 1,
+          "fragment": "LORE_Z1_OBJ_01",
+          "text": "« Protégez la Ville haute des bêtes d’en bas. » Une silhouette de femme, sans nom."
+        },
+        {
+          "id": "z1_patrol",
+          "x": 4,
+          "y": 10,
+          "glyph": "P",
+          "name": "Patrouille automatique",
+          "range": 1,
+          "enemy": "z1_clockwork_patrol",
+          "terrain": "upper_city"
+        },
+        {
+          "id": "z1_enforcer",
+          "x": 16,
+          "y": 8,
+          "glyph": "E",
+          "name": "Fidèle du contrôle",
+          "range": 1,
+          "enemy": "z1_obedient_enforcer",
+          "terrain": "upper_city"
+        },
+        {
+          "id": "z1_inner_checkpoint",
+          "x": 10,
+          "y": 3,
+          "glyph": "G",
+          "name": "Porte intérieure",
+          "range": 1,
+          "encounter": "z1_tollkeeper"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z1_back_to_gates",
+          "x": 10,
+          "y": 15,
+          "glyph": "<",
+          "name": "Retour au corps de garde",
+          "range": 1,
+          "to_room": "z0_guardroom",
+          "to_zone": "z0_gates"
+        },
+        {
+          "id": "z1_inner_door",
+          "x": 10,
+          "y": 1,
+          "glyph": "H",
+          "name": "Seuil des jardins",
+          "range": 1,
+          "requires_flag": "z1_tollkeeper_done",
+          "text": "La porte est ouverte. Au-delà, les galeries descendent vers les jardins.",
+          "to_room": "z2_room",
+          "to_zone": "z2_vat_gardens"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z1_campfire",
+          "position": [
+            8,
+            13
+          ],
+          "radius": 4,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.0
+    }
+  }
+}

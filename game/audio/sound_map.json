@@ -136,7 +136,7 @@
 		"addressed": {"cue": "dialogue_open"},
 		"roll": {"field": "label", "cases": {"oil_explosion": {"cues": ["explosion", "fire_burst"]}}, "default": {"cue": "dice_roll"}},
 		"damage_roll": {"field": "actor", "cases": {"-1": {"cues": ["swing", "enemy_hit"]}}, "default": {"cue": "hero_hit"}},
-		"combat_started": {"field": "id", "cases": {"sentinel": {"cues": ["combat_start", "enemy_appears"]}, "clockwork_patrol": {"cues": ["combat_start", "clockwork_appears"]}, "obedient_enforcer": {"cues": ["combat_start", "enemy_appears"]}, "tollkeeper": {"cues": ["combat_start", "tollkeeper_alarm"]}}, "default": {"cue": "combat_start"}},
+		"combat_started": {"field": "id", "default": {"cue": "combat_start"}},
 		"combat_ended": {"field": "outcome", "cases": {"killed": {"cues": ["gore", "combat_victory"]}}, "default": {"cue": "combat_victory"}},
 		"combat_fled": {"cue": "combat_fled"},
 		"telegraph": {"cue": "telegraph"},
@@ -146,7 +146,7 @@
 		"terrain": {"field": "surface", "cases": {"fire": {"cue": "surface_fire"}, "water": {"cue": "surface_water"}, "oil": {"cue": "surface_oil"}}, "default": {"cue": "terrain_prepare"}},
 		"gesture": {"cue": "special_gesture"},
 		"special_spared": {"cue": "special_spared"},
-		"cutscene": {"field": "id", "cases": {"lost_beauty_death": {"sequence": "lost_beauty_death"}}, "default": {"cue": "horror_hit"}},
+		"cutscene": {"field": "id", "default": {"cue": "horror_hit"}},
 		"vat_phase": {"field": "phase", "cases": {"call": {"cue": "vat_call"}, "inside": {"cue": "vat_enter"}, "charmed": {"cue": "vat_charmed"}}, "default": {"cue": "vat_enter"}},
 		"vat_round": {"cue": "vat_round"},
 		"vat_vision": {"cue": "vat_vision"},
@@ -158,66 +158,29 @@
 		"leader_changed": {"cue": "leader_changed"}
 	},
 
-	"tracks": {
-		"lost_beauty:desire": {"cue": "seduction_rise", "phase": "lost_beauty:2_seduction"},
-		"lost_beauty:doubt": {"cue": "doubt_rise"},
-		"lost_beauty:pity": {"cue": "pity_rise"},
-		"tollkeeper:compliance": {"cue": "tollkeeper_beep"},
-		"tollkeeper:authorization": {"cue": "tollkeeper_authorized"},
-		"tollkeeper:failure": {"cue": "tollkeeper_failure"},
-		"tollkeeper:alarm": {"cues": ["tollkeeper_alarm", "tollkeeper_error"]}
-	},
-
 	"enter": {
-		"special:lost_beauty": {"cue": "special_start", "phase": "lost_beauty:1_meeting"},
-		"summary": {"cue": "summary"},
-		"special:tollkeeper": {"cues": ["tollkeeper_greet", "tollkeeper_beep"]}
+		"summary": {"cue": "summary"}
 	},
-
-	"map_transitions": {
-		"outside>guardroom": {"sequence": "enter_castle"},
-		"guardroom>outside": {"sequence": "exit_castle"},
-		"guardroom>upper_city": {"sequence": "climb_upper_city"},
-		"upper_city>guardroom": {"sequence": "descend_guardroom"}
-	},
-
-	"footsteps": {"outside": "step_gravel", "guardroom": "step_stone", "upper_city": "step_upper_city"},
 
 	"music": {
 		"creation": null,
-		"map:outside": "music_explore_castle",
-		"map:guardroom": "music_explore_tanks",
 		"dialogue": "keep",
 		"combat": "music_combat",
-		"combat:sentinel": "music_combat_boss",
 		"special": "music_special",
-		"special:lost_beauty": "music_lost_beauty",
 		"vat": null,
 		"summary": "music_demon",
-		"defeat": "music_defeat",
-		"map:upper_city": "music_explore_city",
-		"combat:tollkeeper": "music_combat_boss"
+		"defeat": "music_defeat"
 	},
 
 	"ambience": {
 		"creation": "amb_creation",
-		"map:outside": "amb_outside",
-		"map:guardroom": "amb_guardroom",
 		"dialogue": "keep",
 		"combat": "keep",
 		"special": "amb_special",
 		"vat:call": "amb_vat_call",
 		"vat": "amb_vat",
 		"summary": "amb_summary",
-		"defeat": "amb_defeat",
-		"map:upper_city": "amb_upper_city",
-		"special:tollkeeper": "amb_tollkeeper"
-	},
-
-	"ambience_details": {
-		"map:outside": {"cues": ["detail_crows", "detail_thunder", "detail_screams"], "interval": [8.0, 20.0]},
-		"map:guardroom": {"cues": ["detail_drip", "detail_creak", "detail_screams"], "interval": [6.0, 16.0]},
-		"map:upper_city": {"cues": ["detail_clock", "detail_crowd", "detail_electric", "detail_announce"], "interval": [7.0, 18.0]}
+		"defeat": "amb_defeat"
 	},
 
 	"sequences": {

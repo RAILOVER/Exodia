@@ -8,6 +8,7 @@ implemente dans bake.py (4-connexe, valide par le createur sur la Patrouille).
 Usage : python3 tools/ascii_bake/bake_combat_assets.py
 """
 import os
+import shutil
 import sys
 
 import numpy as np
@@ -19,6 +20,7 @@ import bake
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MOCK = os.path.join(ROOT, "tools", "ascii_mock")
 OUT = os.path.join(ROOT, "game", "assets", "baked", "battle")
+BAKED = os.path.dirname(OUT)
 
 RAMP18 = " .,:;-=+*cxoeaO#%@"
 
@@ -46,7 +48,12 @@ def bake_enemy():
     bake.bake_sprite(
         os.path.join(MOCK, "v7", "enemy_src.png"),
         os.path.join(OUT, "sentinel_battle.png"),
-        height=900, ring=1, floor=0.3, sat=1.1, dim=1.0,
+        height=900,
+    )
+    bake.bake_sprite(
+        os.path.join(ROOT, "game", "art_source", "models", "clockwork_patrol_src.png"),
+        os.path.join(OUT, "clockwork_patrol_battle.png"),
+        height=900,
     )
 
 
@@ -58,8 +65,7 @@ def bake_hero_backs():
     for i, (box, name) in enumerate(zip(boxes, names)):
         bake.bake_sprite(
             src, os.path.join(OUT, name),
-            crop=box, height=470, ring=1, floor=0.5, sat=1.6,
-            dim=1.0 if i == 0 else 0.93,
+            crop=box, height=470,
         )
 
 
@@ -90,6 +96,14 @@ def main():
     bake_enemy()
     bake_hero_backs()
     bake_portraits()
+    for filename, folder, target in [
+        ("bg_gates.png", "zones/z0_gates", "z0_outside_battle.png"),
+        ("sentinel_battle.png", "enemies", "z0_sentinel.png"),
+        ("clockwork_patrol_battle.png", "enemies", "z1_clockwork_patrol.png"),
+    ]:
+        destination = os.path.join(BAKED, folder)
+        os.makedirs(destination, exist_ok=True)
+        shutil.copyfile(os.path.join(OUT, filename), os.path.join(destination, target))
     print("\nAssets produits dans", os.path.relpath(OUT, ROOT))
 
 

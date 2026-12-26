@@ -1,0 +1,52 @@
+{
+  "id": "z7_medusa_heart",
+  "short_id": "z7",
+  "name": "Cœur de Medusa",
+  "entry_room": "z7_room",
+  "rooms": {
+    "z7_room": {
+      "name": "Cœur de Medusa",
+      "size": [
+        7,
+        6
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "events": [],
+      "exits": [
+        {
+          "id": "z7_to_z6",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "name": "Laboratoire",
+          "range": 1,
+          "to_room": "z6_room",
+          "to_zone": "z6_laboratory"
+        }
+      ],
+      "lights": [],
+      "fog_density": 0.0
+    }
+  }
+}
