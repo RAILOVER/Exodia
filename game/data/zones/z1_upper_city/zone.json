@@ -181,7 +181,7 @@
       "events": [
         {"id": "z1_refugee_event", "x": 11, "y": 7, "name": "Parler au réfugié", "glyph": "R",
          "dialogue": "z1_refugee"},
-        {"id": "z1_arcade_patrol", "x": 5, "y": 9, "name": "Patrouille automatique", "glyph": "P",
+        {"id": "z1_arcade_patrol", "done_flag": "z1_arcade_patrol_done", "x": 5, "y": 9, "name": "Patrouille automatique", "glyph": "P",
          "enemy": "z1_clockwork_patrol", "terrain": "upper_city"},
         {"id": "z1_broken_relay", "x": 9, "y": 3, "name": "Examiner le relais", "glyph": "T",
          "fragment": "z1_relay_log", "once": true,
@@ -226,7 +226,7 @@
         "###################"
       ],
       "events": [
-        {"id": "z1_promenade_enforcer", "x": 11, "y": 8, "name": "Fidèle du contrôle", "glyph": "E",
+        {"id": "z1_promenade_enforcer", "done_flag": "z1_promenade_enforcer_done", "x": 11, "y": 8, "name": "Fidèle du contrôle", "glyph": "E",
          "enemy": "z1_obedient_enforcer", "terrain": "upper_city"},
         {"id": "z1_propaganda_wall", "x": 8, "y": 3, "name": "Examiner les affiches", "glyph": "?",
          "fragment": "z1_propaganda_seen", "once": true,
@@ -269,7 +269,7 @@
         "###############"
       ],
       "events": [
-        {"id": "z1_watch_patrol", "x": 7, "y": 6, "name": "Patrouille automatique", "glyph": "P",
+        {"id": "z1_watch_patrol", "done_flag": "z1_watch_patrol_done", "x": 7, "y": 6, "name": "Patrouille automatique", "glyph": "P",
          "enemy": "z1_clockwork_patrol", "terrain": "upper_city"},
         {"id": "z1_watch_terminal", "x": 3, "y": 3, "name": "Consulter le registre", "glyph": "T",
          "fragment": "z1_watch_log", "once": true,
@@ -307,7 +307,7 @@
         "###############"
       ],
       "events": [
-        {"id": "z1_annex_enforcer", "x": 7, "y": 6, "name": "Fidèle du contrôle", "glyph": "E",
+        {"id": "z1_annex_enforcer", "done_flag": "z1_annex_enforcer_done", "x": 7, "y": 6, "name": "Fidèle du contrôle", "glyph": "E",
          "enemy": "z1_obedient_enforcer", "terrain": "upper_city"},
         {"id": "z1_glass_eyes_bodies", "x": 4, "y": 4, "name": "Examiner les corps", "glyph": "?",
          "fragment": "z1_glass_eyes_clue", "once": true,

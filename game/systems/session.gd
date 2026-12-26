@@ -388,12 +388,7 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 			var implant: Dictionary = _data.characters.implants.armed_arm
 			if _state.flags.has("z0_implant_used"): return false
 			if _check(actor, method, implant.dc, "implant").success:
-				var weapons: Dictionary = _data.characters.weapons
-				var previous_bonus: int = Characters.dual_wield_armor(hero, weapons)
 				_install_implant(actor, implant, "armed_arm")
-				hero.injuries.erase(implant.slot)
-				hero.weapon = implant.weapon
-				hero.ac += Characters.dual_wield_armor(hero, weapons) - previous_bonus
 				_state.flags.z0_implant_used = true
 		"prepare_terrain":
 			if event.has("light"):
@@ -419,8 +414,8 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 				_emit("line", {"text": event.text})
 			elif event.has("dialogue") and not _state.flags.has(event.dialogue + "_done"):
 				_stories.open_dialogue(event.dialogue)
-			elif event.has("enemy") and not _state.flags.has(event.enemy + "_done"):
-				_combat.open(event.enemy, event.get("terrain", "esplanade"), false, event.enemy + "_done", unseen_contact)
+			elif event.has("enemy") and not _state.flags.has(ZoneCatalog.done_flag(event, "enemy")):
+				_combat.open(event.enemy, event.get("terrain", "esplanade"), false, ZoneCatalog.done_flag(event, "enemy"), unseen_contact)
 			elif event.has("encounter") and not _state.flags.has(event.encounter + "_done"):
 				_stories.open_special(event.encounter)
 			else: return false
@@ -541,6 +536,12 @@ func _install_implant(actor: int, implant: Dictionary, id: String) -> void:
 	var hero: Dictionary = _state.party[actor]
 	hero.implants[implant.slot] = id
 	var discount: int = 2 if hero.feat == "chrome_tolerance" else 0
+	var weapons: Dictionary = _data.characters.weapons
+	var previous_bonus: int = Characters.dual_wield_armor(hero, weapons)
+	hero.injuries.erase(implant.slot)
+	if implant.has("weapon"):
+		hero.weapon = implant.weapon
+	hero.ac += Characters.dual_wield_armor(hero, weapons) - previous_bonus
 	hero.chrome += maxi(1, int(implant.cost) - discount)
 	_humanism(actor, 0)
 

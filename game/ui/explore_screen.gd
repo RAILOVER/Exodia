@@ -13,6 +13,7 @@ const RoomView = preload("res://ui/room_view.gd")
 const REF := Vector2(1842, 1328)
 const SCENE_H := 1280.0
 const BAR_H := 48.0
+const PANEL_X := 1330.0
 
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
@@ -124,7 +125,7 @@ func _layout() -> void:
 	_scale = minf(size.x / REF.x, size.y / REF.y)
 	_origin = Vector2((size.x - REF.x * _scale) / 2.0, (size.y - REF.y * _scale) / 2.0)
 	_room_view.position = _rp(0, 0)
-	_room_view.size = Vector2(REF.x, SCENE_H) * _scale
+	_room_view.size = Vector2(PANEL_X - 8.0, SCENE_H) * _scale
 	_bar.position = _rp(0, SCENE_H)
 	_bar.size = Vector2(REF.x * _scale, BAR_H * _scale + size.y - (_origin.y + REF.y * _scale))
 	_bar_line.position = _rp(0, SCENE_H)
@@ -136,7 +137,7 @@ func _layout() -> void:
 	_bar_right.position = _rp(REF.x - 560, SCENE_H + 10)
 	# panneau d'actions a droite, sur la zone sombre du tableau — taille fixe,
 	# le defilement prend le relais quand les actions sont nombreuses
-	_actions_panel.position = _rp(1330, 60)
+	_actions_panel.position = _rp(PANEL_X, 60)
 	_actions_panel.size = Vector2(460, 1080) * _scale
 	_whisper.add_theme_font_size_override("font_size", _font_size(26))
 	_whisper.position = _rp(0, 1120)
