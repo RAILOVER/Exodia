@@ -83,6 +83,7 @@ func _ready() -> void:
 	_story_sprite.visible = false
 	story_column.add_child(_story_sprite)
 	_view = Label.new()
+	_view.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_view.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	story_column.add_child(_view)

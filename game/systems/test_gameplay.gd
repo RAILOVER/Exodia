@@ -56,6 +56,7 @@ func _run() -> void:
 	_host_leader_transfer()
 	_title_demo_and_pause()
 	await _demo_reaches_guardroom()
+	await _long_story_text_keeps_actions_on_screen()
 	print("%d assertions, %d failures — gameplay, audio-safe lobby load, title, demo and pause" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -140,6 +141,29 @@ func _title_demo_and_pause() -> void:
 	pause_gates._pause_menu._unhandled_key_input(hidden_accept)
 	_expect(hidden_activations.is_empty(), "a hidden pause menu ignores ui_accept")
 	pause_gates.free()
+
+func _long_story_text_keeps_actions_on_screen() -> void:
+	var previous_size: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	var gates := Gates.new()
+	gates.demo = true
+	gates.seed_value = 39
+	root.add_child(gates)
+	gates.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var state: Dictionary = gates._session.snapshot()
+	state.map = "z7_room"
+	state.mode = "dialogue"
+	state.context = {"id": "z7_scene_s8_key", "actor": 0, "node": "z7_key_glow",
+		"gestures": {}, "used": {}, "options_used": {}}
+	gates._render(state)
+	await process_frame
+	await process_frame
+	var follow: Array = gates._actions.get_children().filter(
+		func(node: Node) -> bool: return node is Button and (node as Button).text == "Suivre la main")
+	_expect(follow.size() == 1 and root.get_visible_rect().encloses((follow[0] as Button).get_global_rect()),
+		"a long story text wraps and leaves its choice on screen")
+	gates.free()
+	root.size = previous_size
 
 func _demo_reaches_guardroom() -> void:
 	var gates := Gates.new()
