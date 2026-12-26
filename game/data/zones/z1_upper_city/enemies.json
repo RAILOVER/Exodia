@@ -40,6 +40,14 @@
         "hit": 4,
         "die": 6,
         "ranged": true
+      },
+      {
+        "id": "z1_patrol_discharge",
+        "name": "Décharge de châssis",
+        "zone": "torso",
+        "hit": 3,
+        "die": 4,
+        "ranged": true
       }
     ],
     "loot": {
@@ -87,6 +95,24 @@
         "hit": 3,
         "die": 6,
         "bonus": 1
+      },
+      {
+        "id": "z1_enforcer_throw",
+        "name": "Jet de gravats",
+        "zone": "torso",
+        "hit": 2,
+        "die": 4,
+        "ranged": true
+      }
+    ],
+    "talk": [
+      {
+        "id": "z1_quote_schedule",
+        "label": "Lui rappeler que l’horaire prescrit le repos",
+        "skill": "persuasion",
+        "dc": 12,
+        "hint_flag": "LORE_Z1_TRM_01",
+        "effects": {"spare": true, "text": "Le Fidèle baisse sa matraque et attend la prochaine consigne."}
       }
     ],
     "loot": {
@@ -135,6 +161,15 @@
         "die": 6,
         "dice": 2,
         "bonus": 3
+      },
+      {
+        "id": "z1_tollkeeper_shutter",
+        "name": "Souffle du volet",
+        "zone": "torso",
+        "hit": 4,
+        "die": 6,
+        "bonus": 1,
+        "ranged": true
       }
     ],
     "loot": {

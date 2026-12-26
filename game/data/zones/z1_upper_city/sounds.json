@@ -2,17 +2,37 @@
   "map_transitions": {
     "z1_upper_city>z0_guardroom": {
       "sequence": "descend_guardroom"
-    }
+    },
+    "z1_upper_city>z1_west_arcade": {"cue": "step_stone"},
+    "z1_west_arcade>z1_upper_city": {"cue": "step_upper_city"},
+    "z1_upper_city>z1_east_promenade": {"cue": "step_stone"},
+    "z1_east_promenade>z1_upper_city": {"cue": "step_upper_city"},
+    "z1_west_arcade>z1_watch_post": {"cue": "door_enter_castle"},
+    "z1_watch_post>z1_west_arcade": {"cue": "door_exit_castle"},
+    "z1_east_promenade>z1_toll_annex": {"cue": "door_enter_castle"},
+    "z1_toll_annex>z1_east_promenade": {"cue": "door_exit_castle"}
   },
   "footsteps": {
-    "z1_upper_city": "step_upper_city"
+    "z1_upper_city": "step_upper_city",
+    "z1_west_arcade": "step_stone",
+    "z1_east_promenade": "step_stone",
+    "z1_watch_post": "step_stone",
+    "z1_toll_annex": "step_stone"
   },
   "music": {
     "map:z1_upper_city": "music_explore_city",
+    "map:z1_west_arcade": "music_explore_city",
+    "map:z1_east_promenade": "music_explore_city",
+    "map:z1_watch_post": "music_explore_city",
+    "map:z1_toll_annex": "music_explore_city",
     "combat:z1_tollkeeper": "music_combat_boss"
   },
   "ambience": {
     "map:z1_upper_city": "amb_upper_city",
+    "map:z1_west_arcade": "amb_upper_city",
+    "map:z1_east_promenade": "amb_upper_city",
+    "map:z1_watch_post": "amb_tollkeeper",
+    "map:z1_toll_annex": "amb_tollkeeper",
     "special:z1_tollkeeper": "amb_tollkeeper"
   },
   "ambience_details": {
@@ -27,7 +47,11 @@
         7,
         18
       ]
-    }
+    },
+    "map:z1_west_arcade": {"cues": ["detail_crowd", "detail_drip"], "interval": [10, 22]},
+    "map:z1_east_promenade": {"cues": ["detail_announce", "detail_electric"], "interval": [8, 17]},
+    "map:z1_watch_post": {"cues": ["detail_clock", "detail_creak"], "interval": [7, 15]},
+    "map:z1_toll_annex": {"cues": ["detail_electric", "detail_clock"], "interval": [9, 19]}
   },
   "tracks": {
     "z1_tollkeeper:compliance": {

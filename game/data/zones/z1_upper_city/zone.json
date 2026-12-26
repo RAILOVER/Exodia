@@ -134,7 +134,11 @@
           "text": "La porte est ouverte. Au-delà, les galeries descendent vers les jardins.",
           "to_room": "z2_room",
           "to_zone": "z2_vat_gardens"
-        }
+        },
+        {"id": "z1_to_west_arcade", "x": 1, "y": 8, "name": "Vers les arcades", "glyph": "<",
+         "to_room": "z1_west_arcade", "to_spawn": [16, 7]},
+        {"id": "z1_to_east_promenade", "x": 19, "y": 8, "name": "Vers la promenade", "glyph": ">",
+         "to_room": "z1_east_promenade", "to_spawn": [2, 7]}
       ],
       "lights": [
         {
@@ -145,9 +149,182 @@
           ],
           "radius": 4,
           "lit": true
-        }
+        },
+        {"id": "z1_plaza_lamp_w", "x": 4, "y": 6, "radius": 3, "lit": false, "toggleable": true,
+         "name": "Lampe ouest"},
+        {"id": "z1_plaza_lamp_e", "x": 16, "y": 6, "radius": 3, "lit": false, "toggleable": true,
+         "name": "Lampe est"}
       ],
-      "fog_density": 0.0
+      "fog_density": 0.35
+    },
+    "z1_west_arcade": {
+      "name": "Arcades du contrôle",
+      "size": [19, 15],
+      "spawn": [16, 7],
+      "tiles": [
+        "###################",
+        "#.................#",
+        "#..##.........##..#",
+        "#..#...........#..#",
+        "#......#...#......#",
+        "#......#...#......#",
+        "#.................#",
+        "#.................#",
+        "#.................#",
+        "#......#...#......#",
+        "#......#...#......#",
+        "#.................#",
+        "#.............##..#",
+        "#.................#",
+        "###################"
+      ],
+      "events": [
+        {"id": "z1_refugee_event", "x": 11, "y": 7, "name": "Parler au réfugié", "glyph": "R",
+         "dialogue": "z1_refugee"},
+        {"id": "z1_arcade_patrol", "x": 5, "y": 9, "name": "Patrouille automatique", "glyph": "P",
+         "enemy": "z1_clockwork_patrol", "terrain": "upper_city"},
+        {"id": "z1_broken_relay", "x": 9, "y": 3, "name": "Examiner le relais", "glyph": "T",
+         "fragment": "z1_relay_log", "once": true,
+         "passive_check": {"skill": "technology", "dc": 12, "set_flag": "z1_relay_read"},
+         "text": "Le relais associe le signal de conformité à un bras de greffe."},
+        {"id": "z1_arcade_stash", "x": 3, "y": 12, "name": "Fouiller sous les dalles", "glyph": "?",
+         "fragment": "z1_arcade_stash_found", "once": true,
+         "text": "Sous la dalle descellée, un chiffon enveloppe des tickets de passage déchirés."}
+      ],
+      "exits": [
+        {"id": "z1_arcade_to_plaza", "x": 17, "y": 7, "name": "Vers la place", "glyph": ">",
+         "to_room": "z1_upper_city", "to_spawn": [2, 8]},
+        {"id": "z1_arcade_to_watch", "x": 9, "y": 1, "name": "Vers le poste de guet", "glyph": "^",
+         "to_room": "z1_watch_post", "to_spawn": [7, 10]}
+      ],
+      "lights": [
+        {"id": "z1_arcade_lamp_1", "x": 14, "y": 7, "radius": 3, "lit": true},
+        {"id": "z1_arcade_lamp_2", "x": 6, "y": 5, "radius": 3, "lit": false, "toggleable": true,
+         "name": "Lampe des arcades"}
+      ],
+      "fog_density": 0.55
+    },
+    "z1_east_promenade": {
+      "name": "Promenade des affiches",
+      "size": [19, 15],
+      "spawn": [2, 7],
+      "tiles": [
+        "###################",
+        "#.................#",
+        "#..###.......###..#",
+        "#.................#",
+        "#..#...........#..#",
+        "#..#..............#",
+        "#..#..............#",
+        "#.................#",
+        "#.................#",
+        "#..............#..#",
+        "#.....###......#..#",
+        "#.................#",
+        "#..###............#",
+        "#.................#",
+        "###################"
+      ],
+      "events": [
+        {"id": "z1_promenade_enforcer", "x": 11, "y": 8, "name": "Fidèle du contrôle", "glyph": "E",
+         "enemy": "z1_obedient_enforcer", "terrain": "upper_city"},
+        {"id": "z1_propaganda_wall", "x": 8, "y": 3, "name": "Examiner les affiches", "glyph": "?",
+         "fragment": "z1_propaganda_seen", "once": true,
+         "text": "La même affiche recouvre chaque fenêtre. Sous la colle, les vitres sont intactes."},
+        {"id": "z1_kiosk_secret", "x": 15, "y": 11, "name": "Fouiller le kiosque", "glyph": "?",
+         "fragment": "z1_kiosk_cache", "once": true,
+         "passive_check": {"skill": "perception", "dc": 12, "set_flag": "z1_kiosk_spotted"},
+         "text": "Sous le comptoir, un laissez-passer est fendu à la place du sceau."}
+      ],
+      "exits": [
+        {"id": "z1_promenade_to_plaza", "x": 1, "y": 7, "name": "Vers la place", "glyph": "<",
+         "to_room": "z1_upper_city", "to_spawn": [18, 8]},
+        {"id": "z1_promenade_to_annex", "x": 9, "y": 1, "name": "Vers l’annexe du péage", "glyph": "^",
+         "to_room": "z1_toll_annex", "to_spawn": [7, 10]}
+      ],
+      "lights": [
+        {"id": "z1_promenade_lamp_1", "x": 4, "y": 7, "radius": 3, "lit": true},
+        {"id": "z1_promenade_lamp_2", "x": 13, "y": 5, "radius": 3, "lit": false, "toggleable": true,
+         "name": "Lampe du kiosque"}
+      ],
+      "fog_density": 0.45
+    },
+    "z1_watch_post": {
+      "name": "Poste de guet 27",
+      "size": [15, 13],
+      "spawn": [7, 10],
+      "tiles": [
+        "###############",
+        "#.............#",
+        "#..##.....##..#",
+        "#.............#",
+        "#..#.......#..#",
+        "#..#.......#..#",
+        "#.............#",
+        "#.............#",
+        "#...##...##...#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "###############"
+      ],
+      "events": [
+        {"id": "z1_watch_patrol", "x": 7, "y": 6, "name": "Patrouille automatique", "glyph": "P",
+         "enemy": "z1_clockwork_patrol", "terrain": "upper_city"},
+        {"id": "z1_watch_terminal", "x": 3, "y": 3, "name": "Consulter le registre", "glyph": "T",
+         "fragment": "z1_watch_log", "once": true,
+         "text": "« Fin de service : attendre la relève. » Toutes les cases suivantes sont vides."},
+        {"id": "z1_watch_locker", "x": 11, "y": 3, "name": "Ouvrir le casier", "glyph": "?",
+         "dialogue": "z1_watch_locker_dlg"}
+      ],
+      "exits": [
+        {"id": "z1_watch_to_arcade", "x": 7, "y": 11, "name": "Vers les arcades", "glyph": "v",
+         "to_room": "z1_west_arcade", "to_spawn": [9, 2]}
+      ],
+      "lights": [
+        {"id": "z1_watch_lamp", "x": 7, "y": 9, "radius": 3, "lit": false, "toggleable": true,
+         "name": "Lampe du poste"}
+      ],
+      "fog_density": 0.72
+    },
+    "z1_toll_annex": {
+      "name": "Annexe du péage",
+      "size": [15, 13],
+      "spawn": [7, 10],
+      "tiles": [
+        "###############",
+        "#.............#",
+        "#..###...###..#",
+        "#.............#",
+        "#.............#",
+        "#...#.....#...#",
+        "#.............#",
+        "#.............#",
+        "#...##...##...#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "###############"
+      ],
+      "events": [
+        {"id": "z1_annex_enforcer", "x": 7, "y": 6, "name": "Fidèle du contrôle", "glyph": "E",
+         "enemy": "z1_obedient_enforcer", "terrain": "upper_city"},
+        {"id": "z1_glass_eyes_bodies", "x": 4, "y": 4, "name": "Examiner les corps", "glyph": "?",
+         "fragment": "z1_glass_eyes_clue", "once": true,
+         "text": "Les corps partagent le même regard de verre, ouvert sous les paupières."},
+        {"id": "z1_compliance_register", "x": 11, "y": 4, "name": "Lire le registre", "glyph": "T",
+         "fragment": "z1_compliance_log", "once": true,
+         "text": "À côté de chaque autorisation, le registre distingue inspection et mise en conformité."}
+      ],
+      "exits": [
+        {"id": "z1_annex_to_promenade", "x": 7, "y": 11, "name": "Vers la promenade", "glyph": "v",
+         "to_room": "z1_east_promenade", "to_spawn": [9, 2]}
+      ],
+      "lights": [
+        {"id": "z1_annex_lamp", "x": 7, "y": 9, "radius": 3, "lit": false, "toggleable": true,
+         "name": "Lampe de l’annexe"}
+      ],
+      "fog_density": 0.65
     }
   }
 }
