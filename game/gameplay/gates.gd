@@ -200,6 +200,12 @@ func _render(snapshot: Dictionary) -> void:
 		_end_card_visible = true
 		_show_demo_end_card()
 		return
+	var finale: Dictionary = _data.zones.get(_state.get("zone", ""), {}).get("finale", {})
+	for ending: Dictionary in finale.get("endings", []):
+		if _state.get("flags", {}).has(ending.flag):
+			_end_card_visible = true
+			_show_zone_ending(ending, finale.get("credits", []))
+			return
 	if _state.mode == "combat":
 		_margin.visible = false
 		if _explore.visible:
@@ -674,6 +680,73 @@ func _show_demo_end_card() -> void:
 	_end_menu.activated.connect(_on_end_menu_activated)
 	panel.add_child(_end_menu)
 
+func _show_zone_ending(ending: Dictionary, credits: Array) -> void:
+	_margin.hide()
+	_battle.hide()
+	_explore.hide()
+	if _pause_overlay != null:
+		_pause_overlay.hide()
+	get_viewport().gui_release_focus()
+
+	_end_card_overlay = ColorRect.new()
+	_end_card_overlay.color = Color.BLACK
+	_end_card_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_end_card_overlay.z_index = 110
+	add_child(_end_card_overlay)
+
+	var frame := MarginContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["top", "bottom", "left", "right"]:
+		frame.add_theme_constant_override("margin_" + side, 24)
+	_end_card_overlay.add_child(frame)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	frame.add_child(content)
+
+	content.add_child(_ending_label("EXODIA  /  FIN", RED, 18))
+	content.add_child(_ending_label(ending.title, BONE, 36))
+	var closing := _ending_label(ending.text, BONE, 20)
+	closing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(closing)
+
+	var viewport := Control.new()
+	viewport.clip_contents = true
+	viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(viewport)
+	var roll := VBoxContainer.new()
+	roll.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	roll.add_theme_constant_override("separation", 12)
+	for line: String in credits:
+		roll.add_child(_ending_label(line, GREY, 18))
+	viewport.add_child(roll)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 360
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
+	content.add_child(panel)
+	_end_menu = MenuList.new()
+	_end_menu.set_entries(["Retour au menu", "Quitter"])
+	_end_menu.activated.connect(_on_end_menu_activated)
+	panel.add_child(_end_menu)
+	_roll_ending_credits.call_deferred(viewport, roll)
+
+func _ending_label(copy: String, color: Color, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = copy
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", load(FONT_PATH))
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+func _roll_ending_credits(viewport: Control, roll: Control) -> void:
+	await get_tree().process_frame
+	var start := viewport.size.y
+	var finish := start * 0.5 - roll.size.y
+	roll.position.y = start
+	create_tween().tween_property(roll, "position:y", finish, (start - finish) / 26.0)
+
 func _on_end_menu_activated(index: int) -> void:
 	if index == 0:
 		_return_to_title()
@@ -760,7 +833,15 @@ func _render_story() -> void:
 	_title.text = def.name
 	var actor: int = c.engaged if special and c.engaged >= 0 else c.actor
 	var options: Array = def.verbs if special else def.nodes[c.node].options
-	var rows: Array[String] = [def.prompt if special else def.nodes[c.node].text, "Interpellé : " + _state.party[actor].name]
+	var hero_name: String = _state.party[actor].name
+	var passage: String = def.prompt if special else def.nodes[c.node].text
+	var rows: Array[String] = [passage, "Interpellé : " + hero_name]
+	if not special and def.nodes[c.node].has("addressed_line"):
+		rows.append(def.nodes[c.node].addressed_line.replace("{hero}", hero_name))
+	if not special and (_coop == null or _coop.can_control_slot(actor)):
+		var glimpse: Dictionary = def.nodes[c.node].get("glimpse", {})
+		if not glimpse.is_empty() and _state.party[actor].humanism <= glimpse.max_humanism:
+			rows.append(glimpse.text)
 	if special:
 		var names: Dictionary = {}
 		for clue: Dictionary in def.clues:
