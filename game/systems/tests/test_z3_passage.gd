@@ -129,9 +129,13 @@ func _cross_from_below() -> void:
 	if not walk("west", 2) or not interact("z4_to_z3") or not expect_room(ZONE, "z3_room"):
 		return
 	expect(state().flags.has("z4_returned_from_below"), "the Z4 exit marks the return")
+	var texts: Array[String] = []
+	var listen := func(event: Dictionary) -> void: texts.append(str(event.get("text", "")))
+	session.event_emitted.connect(listen)
 	if not walk("east", 2):
 		return
-	expect(state().flags.has("z3_grate_shut_seen") and "refermée" in state().last_event.get("text", ""), "the grate note appears on the second crossing")
+	session.event_emitted.disconnect(listen)
+	expect(state().flags.has("z3_grate_shut_seen") and texts.any(func(text: String) -> bool: return "refermée" in text), "the grate note appears on the second crossing")
 	if not walk("south", 2) or not walk("west", 3) or not interact("z3_to_gallery") or not expect_room(ZONE, "z3_gallery"):
 		return
 	if not walk("west", 3) or not interact("z3_fresh_flower"):
