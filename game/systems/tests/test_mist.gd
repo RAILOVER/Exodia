@@ -8,6 +8,7 @@ func run_zone() -> void:
 	_light_cycle()
 	_darkness_and_whispers()
 	_contact_and_combat()
+	_dark_surprise_exceptions()
 
 func _level(x: int, y: int) -> int:
 	return Mist.level_at(state().mist, [x, y])
@@ -104,3 +105,19 @@ func _contact_and_combat() -> void:
 	if not fight("guard"): return
 	expect(state().mist.tick == before.tick and state().mist.portable[0].torch_ticks == 15,
 		"combat advances without consuming torch fuel")
+
+func _dark_surprise_exceptions() -> void:
+	if not spawn_solo(): return
+	session._state.party[0].feat = "alert"
+	session._state.positions = [[10, 13], [10, 14], [10, 15]]
+	if not walk("north"): return
+	var combat: Dictionary = state().context
+	expect(combat.darkness and combat.surprise and combat.round == 1 and combat.order[combat.index] == 0,
+		"Alert hero acts in the first round of a dark ambush")
+	if not spawn_solo(): return
+	session._state.party[1].class_id = "huntsman"
+	session._state.positions = [[10, 13], [10, 14], [10, 15]]
+	if not walk("north"): return
+	combat = state().context
+	expect(combat.darkness and not combat.surprise and combat.round == 1,
+		"Standing Huntsman prevents surprise for the party in darkness")

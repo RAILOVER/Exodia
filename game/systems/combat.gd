@@ -15,6 +15,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	var party: Array = _session._state.party
 	_session._refresh_mist()
 	var darkness: bool = _session._state.mist.dark
+	surprise = surprise or (darkness and unseen_contact)
 	var foe: Dictionary = {"hp": int(def.hp), "rank": def.rank, "zones": {}, "stun": false}
 	for hero: Dictionary in party:
 		hero.carried = false
@@ -39,7 +40,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	_session._state.mode = "combat"
 	_session._state.context = {"id": id, "terrain": terrain, "foe": foe, "order": order, "index": 0,
 		"round": 1, "swapped": false, "announcement": {}, "talked": {}, "guard": {}, "help": {},
-		"surprise": surprise or (darkness and unseen_contact), "darkness": darkness, "unseen_contact": darkness and unseen_contact,
+		"surprise": surprise, "darkness": darkness,
 		"oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
 	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives,
@@ -244,7 +245,7 @@ func _ready_turn() -> void:
 		c.medic_used = false
 		if slot == 3:
 			_enemy_turn()
-		elif not (c.unseen_contact and c.round == 1):
+		else:
 			c.guard.erase(str(slot))
 			var hero: Dictionary = _session._state.party[slot]
 			if hero.hp == 0:
