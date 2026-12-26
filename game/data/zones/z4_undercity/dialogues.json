@@ -1,1 +1,70 @@
-{}
+{
+  "z4_merchant": {
+    "name": "Le ferrailleur",
+    "npc": "z4_merchant",
+    "target": ["highest:cha", "random"],
+    "interpose_dc": 12,
+    "start": "z4_merchant_counter",
+    "nodes": {
+      "z4_merchant_counter": {
+        "text": "Le ferrailleur compte des boulons sur un linge. « Un bout de fer pour de l’huile ou une bande. À manger, je paie en fer. »",
+        "options": [
+          {"id": "z4_trade_oil", "label": "Donner une ferraille contre de l’huile", "cost": {"scrap": 1}, "effects": {"items": {"oil": 1}, "text": "Il pousse une fiole sur le linge."}, "next": "z4_merchant_counter"},
+          {"id": "z4_trade_bandage", "label": "Donner une ferraille contre un bandage", "cost": {"scrap": 1}, "effects": {"items": {"bandage": 1}, "text": "Il tire une bande propre de sa manche."}, "next": "z4_merchant_counter"},
+          {"id": "z4_trade_ration", "label": "Donner une ration contre de la ferraille", "cost": {"ration": 1}, "effects": {"items": {"scrap": 1}, "text": "La ration disparaît sous le comptoir."}, "next": "z4_merchant_counter"},
+          {"id": "z4_ask_undercity", "label": "Parler des bas-fonds", "next": "z4_merchant_undercity"},
+          {"id": "z4_ask_refaits", "label": "Parler des Refaits", "next": "z4_merchant_refaits"},
+          {"id": "z4_merchant_leave", "label": "Quitter l’étal"}
+        ]
+      },
+      "z4_merchant_undercity": {
+        "text": "« En haut, elle parlait et on obéissait. Ici, personne ne donne d’ordres. Enfin, pas sans bande derrière lui. »",
+        "options": [{"id": "z4_undercity_back", "label": "Revenir aux échanges", "next": "z4_merchant_counter"}]
+      },
+      "z4_merchant_refaits": {
+        "text": "« Les Refaits disent que la chair lâche avant le métal. Regarde celui du fond de l’atelier. Je ne sais pas ce qui le tient debout. »",
+        "options": [{"id": "z4_refaits_back", "label": "Revenir aux échanges", "next": "z4_merchant_counter"}]
+      }
+    }
+  },
+  "z4_witness": {
+    "name": "La vieille des bas-fonds",
+    "npc": "z4_witness",
+    "target": ["highest_humanism", "class:confessor", "random"],
+    "interpose_dc": 12,
+    "start": "z4_witness_intro",
+    "nodes": {
+      "z4_witness_intro": {
+        "text": "La vieille vous retient du regard. « Cette nuit-là, j’habitais près du passage. J’ai entendu une femme crier. »",
+        "options": [
+          {"id": "z4_witness_listen", "label": "L’écouter", "next": "z4_witness_testimony"},
+          {"id": "z4_witness_leave", "label": "S’éloigner"}
+        ]
+      },
+      "z4_witness_testimony": {
+        "text": "« Un homme d’ici l’a violée dans le passage. J’ai entendu. Je n’ai pas ouvert ma porte. »",
+        "options": [{"id": "z4_witness_acknowledge", "label": "Recevoir son témoignage", "effects": {"flag": "z4_witness_heard"}}]
+      }
+    }
+  },
+  "z4_old_bandit": {
+    "name": "Le vieux bandit",
+    "npc": "z4_old_bandit",
+    "target": ["lowest_humanism", "class:sworn_blade", "random"],
+    "interpose_dc": 12,
+    "start": "z4_bandit_intro",
+    "nodes": {
+      "z4_bandit_intro": {
+        "text": "Le vieux bandit pose ses mains à plat. « Tu viens du passage. Assieds-toi. »",
+        "options": [
+          {"id": "z4_bandit_ask", "label": "Lui parler du passage", "next": "z4_bandit_testimony"},
+          {"id": "z4_bandit_leave", "label": "Le laisser"}
+        ]
+      },
+      "z4_bandit_testimony": {
+        "text": "« C’est moi qui l’ai violée. Je l’ai fait. La voix n’y était pas. » Il ne demande rien.",
+        "options": [{"id": "z4_bandit_acknowledge", "label": "Se relever", "effects": {"flag": "z4_bandit_confessed"}}]
+      }
+    }
+  }
+}
