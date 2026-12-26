@@ -44,7 +44,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		"oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
 	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives,
-		"darkness": darkness, "surprise": _session._state.context.surprise})
+		"darkness": _session._state.context.darkness, "surprise": _session._state.context.surprise})
 	if def.has("trauma_die"):
 		var loss: int = _session._dice.die(def.trauma_die)
 		for slot in range(3):
@@ -143,7 +143,6 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			elif hero.lantern_ticks <= 0 or not _session._drop_lantern(hero, _session._state.positions[actor]):
 				return false
 			_session._refresh_mist()
-			c.darkness = not c.fire and _session._state.mist.dark
 		"brawl":
 			if hero.feat != "brawler" or hero.rank != "front" or foe.rank != "front": return false
 			var strength: int = Characters.modifier(hero.abilities.str)
@@ -204,13 +203,12 @@ func command(cmd: Dictionary, actor: int) -> bool:
 					if c.fire: _explode()
 				"ignite":
 					c.fire = true
-					c.darkness = false
 					c.water = false
 					if c.oil: _explode()
 				"water":
 					c.fire = false
-					c.darkness = _session._state.mist.dark
 					c.water = true
+			if _session._state.mode == "combat": _session._refresh_mist()
 			_session._emit("terrain", {"surface": option})
 		"flee":
 			var modifiers: Dictionary = {"mobile": 2} if hero.feat == "mobile" else {}

@@ -624,6 +624,7 @@ func _hurt(actor: int, amount: int, critical: bool = false, cause: String = "com
 	_humanism(actor, -5, true)
 	for slot in range(3):
 		if slot != actor: _humanism(slot, -4 if _state.party[slot].bond == actor else -2, true)
+	if _state.mode == "combat": _refresh_mist()
 	_emit("downed", {"actor": actor})
 
 func _defeat(actor: int, cause: String) -> void:
@@ -654,6 +655,8 @@ func _to_map() -> void:
 
 func _refresh_mist() -> void:
 	_state.mist = Mist.calculate(_state, _data.rooms[_state.map], _whispers)
+	if _state.mode == "combat":
+		_state.context.darkness = _state.mist.dark and not _state.context.fire
 
 func _tick_mist() -> void:
 	_state.clock += 1

@@ -2,6 +2,7 @@ extends "res://systems/tests/zone_test_base.gd"
 
 const Mist = preload("res://systems/mist.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
+const Dice = preload("res://systems/dice.gd")
 
 func run_zone() -> void:
 	if not spawn_solo():
@@ -12,6 +13,7 @@ func run_zone() -> void:
 	_dark_surprise_exceptions()
 	_combat_fire_lights_the_arena()
 	_combat_light_and_two_handed_weapon()
+	_combat_after_last_torchbearer_falls()
 
 func _level(x: int, y: int) -> int:
 	return Mist.level_at(state().mist, [x, y])
@@ -164,3 +166,36 @@ func _combat_light_and_two_handed_weapon() -> void:
 				return row.entry.get("fields", {}).get("target") == "torso"),
 				"The two-handed weapon offers targets after the hand is freed")
 		screen.free()
+
+func _combat_after_last_torchbearer_falls() -> void:
+	for light: String in ["none", "room", "fire"]:
+		if not spawn_solo(): return
+		if light == "room":
+			session._place("z0_outside", [3, 33], [[1, 0], [2, 0]])
+		elif light == "fire":
+			session._state.flags.z0_braziers = true
+		if not _light("light_torch") or not command("light", {"option": "light_torch"}, 1): return
+		session._combat.open("z0_sentinel", "esplanade")
+		var combat: Dictionary = session._state.context
+		combat.order = [0, 1, 3, 2]
+		combat.index = 0
+		var bearer: Dictionary = session._state.party[1]
+		bearer.hp = 1
+		bearer.ac = 0
+		if not fight("extinguish_torch"): return
+		expect(not state().context.darkness and not state().mist.dark, "the second torch still lights combat")
+		for seed_value in range(100):
+			if Dice.new(seed_value).die(20) >= 10:
+				session._dice = Dice.new(seed_value)
+				break
+		if not fight("guard"): return
+		var snapshot := state()
+		if not expect(snapshot.party[1].hp == 0 and snapshot.mode == "combat", "the Sentinel downs the last bearer"): return
+		expect(snapshot.mist.dark == (light != "room") and snapshot.context.darkness == (light == "none"),
+			"combat lighting reflects surviving sources (%s)" % light)
+		if light == "none":
+			expect(not dispatch("combat", {"option": "attack", "target": "right_arm"}, 2),
+				"the next hero cannot target a limb after the last light is lost")
+			fight("attack", "torso")
+		else:
+			fight("attack", "right_arm")
