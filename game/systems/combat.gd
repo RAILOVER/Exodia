@@ -40,7 +40,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	_session._state.mode = "combat"
 	_session._state.context = {"id": id, "terrain": terrain, "foe": foe, "order": order, "index": 0,
 		"round": 1, "swapped": false, "announcement": {}, "talked": {}, "guard": {}, "help": {},
-		"surprise": surprise, "darkness": darkness,
+		"surprise": surprise, "darkness": darkness and not fire,
 		"oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
 	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives,
@@ -191,10 +191,12 @@ func command(cmd: Dictionary, actor: int) -> bool:
 					if c.fire: _explode()
 				"ignite":
 					c.fire = true
+					c.darkness = false
 					c.water = false
 					if c.oil: _explode()
 				"water":
 					c.fire = false
+					c.darkness = _session._state.mist.dark
 					c.water = true
 			_session._emit("terrain", {"surface": option})
 		"flee":

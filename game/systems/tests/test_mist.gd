@@ -9,6 +9,7 @@ func run_zone() -> void:
 	_darkness_and_whispers()
 	_contact_and_combat()
 	_dark_surprise_exceptions()
+	_combat_fire_lights_the_arena()
 
 func _level(x: int, y: int) -> int:
 	return Mist.level_at(state().mist, [x, y])
@@ -121,3 +122,13 @@ func _dark_surprise_exceptions() -> void:
 	combat = state().context
 	expect(combat.darkness and not combat.surprise and combat.round == 1,
 		"Standing Huntsman prevents surprise for the party in darkness")
+
+func _combat_fire_lights_the_arena() -> void:
+	if not spawn_solo(): return
+	session._combat.open("z0_sentinel", "esplanade")
+	if not expect(state().context.darkness, "Sentinel fight starts in darkness"): return
+	if not fight("ignite"): return
+	expect(state().context.fire and not state().context.darkness and state().mist.dark,
+		"Overturning the brazier lights combat without changing the room's light")
+	if not fight("water"): return
+	expect(not state().context.fire and state().context.darkness, "Water restores darkness without another light")
