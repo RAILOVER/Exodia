@@ -2,15 +2,16 @@
 
 Lire d'abord : `README.md`, `docs/BRIEF.md`, `docs/design/VERTICAL_SLICE.md`, `docs/dev/GAMEPLAY.md`, `docs/dev/NETWORK.md`, `tools/ascii_mock/README.md`.
 
-## État : alpha assemblée — intégration de la vague 2
+## État : alpha complète — vague 3 et QA intégrées
 
-- [x] Zones Z0 à Z7 jouables d'un bout à l'autre, cinq fins, solo et co-op à 3.
-- [x] Partie complète testée (`game/systems/tests/test_alpha_e2e.gd`).
-- [x] Scène commune pour les dialogues, les rencontres, les cuves et les combats ; Parler, jets et Pitié dans les combats.
-- [x] Menus et thème communs ; l’immersion et les choix punitifs fatals déclenchent leurs cinématiques, puis la défaite si un envoyé meurt.
-- [x] Équilibrage simulé des combats livrés de face (`docs/design/DIFFICULTY.md`).
-- [x] Exports Windows et Linux.
-- [ ] Validation du créateur (captures, difficulté, textes `[PROPOSITION]`).
+- [x] Campagne Z0–Z7 et huit fins, en solo et en co-op à trois. Quatre zones optionnelles reliées au royaume de Medusa : Catacombes (Z8), Chapelle (Z9), Docks (Z10), Cirque (Z11).
+- [x] Intrigue et fins du Bouffon ; bestiaire Z0–Z11, 45 objets illustrés, cinq marchands, 16 implants et coûts d’Humanisme.
+- [x] Interface commune aux dialogues, aux rencontres, aux cuves et aux combats. Affichage réduit, logo à la silhouette du Bouffon et ouroboros animé. [Planche des écrans intégrés](art/review/wave3_final_board.png).
+- [x] Correctifs QA solo, co-op et UI : sauvegarde et journal Z0–Z11, navigation clavier/souris/manette, reprise réseau en cinématique.
+- [x] Recette : import Godot, gameplay, audio, parcours alpha avec détours optionnels et tests de zones (`bash tools/run_zone_tests.sh`), tests ENet et campagne co-op complète (`bash tools/build/run_net_e2e_tests.sh`), démarrage des exports Linux et Windows (Wine) jusqu’au titre.
+- [x] ENet vérifié sur trois processus locaux, y compris sous latence et pertes simulées ; le profil le plus dégradé a nécessité une relance du test de reconnexion.
+- [ ] Validation du créateur : planche des écrans, difficulté, textes `[PROPOSITION]`. Onze portraits de PNJ restent sans illustration dédiée.
+- [ ] Vérification ENet sur Internet entre deux machines et Steam Spacewar en session réelle (voir [la recette réseau](dev/NETWORK.md)).
 
 Les phases ci-dessous gardent le plan d'origine.
 
