@@ -1,0 +1,52 @@
+{
+  "id": "vat_fatal",
+  "title": "CYCLE PERPÉTUEL — CUVE SCELLÉE",
+  "proposition": "[PROPOSITION]",
+  "lethal": true,
+  "beats": [
+    {
+      "id": "approach",
+      "frame": "res://assets/baked/cutscenes/vat_01_approach.png",
+      "speaker": "MEDUSA",
+      "text": "« Excellent choix, {hero}. Cycle perpétuel engagé. Le verrouillage de confort garantit une obéissance sans interruption ! »",
+      "duration": 3.0,
+      "dissolve": "glyph_fade",
+      "tint": "toxic",
+      "cue": "vat_enter",
+      "shake": false
+    },
+    {
+      "id": "bliss",
+      "frame": "res://assets/baked/cutscenes/vat_02_bliss.png",
+      "speaker": "VISION DE LA CUVE",
+      "text": "La vitre claque. L’or tiède envahit la vue, un rire familier promet que personne ne souffrira plus jamais, qu’il suffit de ne plus lutter.",
+      "duration": 3.0,
+      "dissolve": "glyph_fade",
+      "tint": "gold",
+      "cue": "vat_vision",
+      "shake": false
+    },
+    {
+      "id": "horror",
+      "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+      "speaker": "",
+      "text": "Le décor doré se déchire en faux glyphes. Les câbles s’ancrent dans la nuque de {hero} ; la chaleur devient une bouche froide qui boit tout.",
+      "duration": 2.8,
+      "dissolve": "glyph_corrupt",
+      "tint": "red",
+      "cue": "vat_tear",
+      "shake": true
+    },
+    {
+      "id": "consumed",
+      "frame": "res://assets/baked/cutscenes/vat_04_consumed.png",
+      "speaker": "MEDUSA",
+      "text": "Dehors, les deux survivants frappent le verre scellé. {hero} flotte déjà, yeux clos, avec le sourire vide des anciens dormeurs. L’expédition s’arrête ici.",
+      "duration": 3.6,
+      "dissolve": "blood_spread",
+      "tint": "toxic",
+      "cue": "vat_scream",
+      "shake": true
+    }
+  ]
+}

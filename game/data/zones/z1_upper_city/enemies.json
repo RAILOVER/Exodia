@@ -1,0 +1,185 @@
+{
+  "z1_clockwork_patrol": {
+    "name": "Patrouille automatique",
+    "actions": 2,
+    "hp": 38,
+    "ac": 14,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "pulse",
+        "name": "Impulsion",
+        "zone": "right_arm",
+        "hit": 6,
+        "die": 6,
+        "bonus": 5,
+        "ranged": true
+      },
+      {
+        "id": "z1_patrol_discharge",
+        "name": "Décharge de châssis",
+        "zone": "torso",
+        "hit": 5,
+        "die": 4,
+        "bonus": 5,
+        "ranged": true
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  },
+  "z1_obedient_enforcer": {
+    "name": "Fidèle du contrôle",
+    "actions": 2,
+    "hp": 37,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "baton",
+        "name": "Coup de matraque",
+        "zone": "right_arm",
+        "hit": 6,
+        "die": 6,
+        "bonus": 7
+      },
+      {
+        "id": "z1_enforcer_throw",
+        "name": "Jet de gravats",
+        "zone": "torso",
+        "hit": 5,
+        "die": 4,
+        "bonus": 6,
+        "ranged": true
+      }
+    ],
+    "talk": [
+      {
+        "id": "z1_quote_schedule",
+        "label": "Lui rappeler que l’horaire prescrit le repos",
+        "skill": "persuasion",
+        "dc": 12,
+        "hint_flag": "LORE_Z1_TRM_01",
+        "effects": {"spare": true, "text": "Le Fidèle baisse sa matraque et attend la prochaine consigne."}
+      }
+    ],
+    "loot": {
+      "coins": 4
+    }
+  },
+  "z1_tollkeeper": {
+    "name": "Péager en alarme",
+    "actions": 2,
+    "hp": 48,
+    "ac": 16,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "press",
+        "name": "Bras-presse",
+        "zone": "right_arm",
+        "hit": 5,
+        "die": 6,
+        "dice": 2,
+        "bonus": 5
+      },
+      {
+        "id": "z1_tollkeeper_shutter",
+        "name": "Souffle du volet",
+        "zone": "torso",
+        "hit": 4,
+        "die": 6,
+        "bonus": 3,
+        "ranged": true
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  }
+}

@@ -95,11 +95,13 @@ func _host() -> void:
 	while _session.state.party.any(func(hero: Dictionary) -> bool: return hero.is_empty()):
 		await process_frame
 	if not _send("start", 0): return
-	if not _walk("north", 4) or not _walk("west", 6): return
-	if not _send("interact", 0, {"option": "camp"}): return
+	ZoneTestBase.soften(_session._gameplay)
+	if not _send("light", 0, {"option": "light_torch"}) or not _walk("north", 1): return
+	if not _send("light", 0, {"option": "extinguish_torch"}) or not _walk("north", 3) or not _walk("west", 6): return
+	if not _send("interact", 0, {"option": "z0_camp"}): return
 	if not _check(_session.has_camp_save(), "ENet host writes the campfire save"): return
 	if not _walk("east", 16) or not _walk("north", 4): return
-	if not _check(_session.state.mode == "special" and _session.state.context.id == "lost_beauty", "find La Belle égarée"): return
+	if not _check(_session.state.mode == "special" and _session.state.context.id == "z0_lost_beauty", "find La Belle égarée"): return
 	while _session.state.mode == "special":
 		await process_frame
 	if not _check(_session.state.mode == "defeat" and _session.state.context.actor == 1 and _beauty_roll, "Belle causes shared defeat"): return
@@ -107,10 +109,11 @@ func _host() -> void:
 	if not _send("restore", 0): return
 
 	if not _walk("east", 6) or not _walk("north", 1): return
-	if not _send("interact", 0, {"option": "refugee"}): return
+	if not _send("interact", 0, {"option": "z0_refugee"}): return
 	while _session.state.mode == "dialogue":
 		await process_frame
 	if not _check(_session.state.party[2].items.has("postern_key"), "targeted refugee dialogue gives key"): return
+	if not _send("light", 0, {"option": "light_lantern"}): return
 	if not _walk("north", 20): return
 	if not _check(_session.state.mode == "combat", "open sentinel combat"): return
 	var guest_slot: int = _seat_named("guest-a")
@@ -126,7 +129,7 @@ func _host() -> void:
 	if not _check(_session.state.mode == "map" and not _session.players[guest_slot].pending, "combat round ended and seat resumed"): return
 
 	if not _walk("south", 3) or not _walk("west", 6) or not _walk("north", 13): return
-	if not _send("interact", 0, {"option": "postern"}): return
+	if not _send("interact", 0, {"option": "z0_postern"}): return
 	if not _check(_session.state.mode == "vat", "postern opens isolated Murmur"): return
 	if _vat_actor == 0 and not _send("vat", 0, {"option": "resist"}): return
 	while _session.players[guest_slot].online or _session.players[_seat_named("guest-b")].online:
@@ -208,8 +211,14 @@ func _guest_step() -> void:
 
 
 func _observe_state(state: Dictionary) -> void:
-	if state.get("steps") == 1:
+	if state.get("steps") == 1 and state.get("mist", {}).get("portable", [{}])[0].get("torch_lit", false):
 		_movement = _check(state.positions == [[10,36], [10,37], [10,38]], "cordée positions")
+		var mist: Dictionary = state.mist
+		_movement = _movement and _check(mist.tick == 1 and mist.portable[0].torch_ticks == 14
+			and mist.cells[32][10] == "3" and mist.cells[30][10] == "2" and mist.cells[29][10] == "0"
+			and mist.sources.any(func(source: Dictionary) -> bool:
+				return source.kind == "torch" and source.position == [10, 36] and source.radius == 4),
+			"host and guests receive the same lit cells, penumbra, source and torch fuel")
 	if state.get("mode") == "combat" and _rejoin_slot >= 0:
 		if _session.players[_rejoin_slot].pending:
 			_pending_seen = _check(state.context.round == 1 and not _session.can_control_slot(_rejoin_slot), "pending player must wait for next round")
@@ -267,6 +276,7 @@ func _solo() -> void:
 		if not _send("create", slot, {"sheet": _sheet(slot)}): return
 	if not _send("start", 0): return
 	if not _check(_session.submit_gameplay(_command("move", 1, {"option": "north"})) == ERR_INVALID_DATA, "follower cannot move lead"): return
+	if not _send("light", 0, {"option": "light_torch"}): return
 	var command: Dictionary = _command("move", 0, {"option": "north"})
 	if not _check(_session.submit_gameplay(command) == OK and _movement, "solo cordée"): return
 	if not _check(_session.submit_gameplay(command) == ERR_INVALID_DATA, "stale revision must be rejected"): return
@@ -290,7 +300,7 @@ func _test_upnp_fallback(port: int) -> bool:
 	while status.is_empty() and Time.get_ticks_msec() < deadline:
 		await process_frame
 		host.poll()
-	if not _check(status.size() == 1 and "forward UDP manually" in status[0]
+	if not _check(status.size() == 1 and "redirigez le port UDP manuellement" in status[0]
 			and host.get_join_address() == invite, "UPnP failure reports manual forwarding and preserves the invite"):
 		host.leave_lobby()
 		return false

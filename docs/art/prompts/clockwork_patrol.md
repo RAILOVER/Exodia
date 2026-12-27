@@ -1,7 +1,7 @@
 # Prompt — Patrouille automatique (`clockwork_patrol`)
 
 Asset : sprite de combat, vue de face. Ennemi commun de Z1 (Ville haute), voir
-`docs/lore/STORYBOARD.md` et `game/data/enemies.json`.
+`docs/lore/STORYBOARD.md` et `game/data/zones/z1_upper_city/enemies.json`.
 
 Ancrages lore utilisés (ne pas inventer au-delà) : automates de l'ère Medusa,
 le « Regard » (yeux peints ou gravés comme motif), les corps figés ; esthétique

@@ -1,0 +1,202 @@
+{
+  "z2_vat_emergent": {
+    "name": "Émergé des cuves",
+    "actions": 2,
+    "hp": 46,
+    "ac": 11,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 6,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 8,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 8,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z2_emergent_clutch",
+        "name": "Étreinte glacée",
+        "hit": 7,
+        "die": 6,
+        "bonus": 6,
+        "zone": "right_arm"
+      },
+      {
+        "id": "z2_emergent_lurch",
+        "name": "Heurt du torse",
+        "hit": 6,
+        "die": 4,
+        "bonus": 6,
+        "zone": "torso"
+      }
+    ],
+    "trauma_die": 4,
+    "trauma_dc": 12,
+    "talk": [
+      {
+        "id": "z2_emergent_breathe",
+        "label": "Lui demander de respirer",
+        "skill": "persuasion",
+        "dc": 12,
+        "effects": {
+          "stun": true,
+          "text": "Sa main s’ouvre. Un souffle lui échappe."
+        }
+      }
+    ],
+    "loot": {
+      "bandage": 1
+    }
+  },
+  "z2_mire_leech": {
+    "name": "Sangsue de vidange",
+    "actions": 2,
+    "hp": 35,
+    "ac": 12,
+    "dex": 2,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Gueule",
+        "hp": 6,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Crochet gauche",
+        "hp": 5,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Crochet droit",
+        "hp": 5,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z2_leech_hook",
+        "name": "Crochet de vidange",
+        "hit": 7,
+        "die": 6,
+        "bonus": 6,
+        "zone": "left_arm",
+        "injury_dc": 11
+      },
+      {
+        "id": "z2_leech_ram",
+        "name": "Ruade",
+        "hit": 6,
+        "die": 4,
+        "bonus": 6,
+        "zone": "torso"
+      }
+    ],
+    "loot": {
+      "ration": 1
+    }
+  },
+  "z2_vat_warden": {
+    "name": "Garde-cuve",
+    "actions": 2,
+    "hp": 45,
+    "ac": 13,
+    "dex": 0,
+    "rank": "back",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 8,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 8,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 8,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 8,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z2_warden_spray",
+        "name": "Jet de saumure",
+        "hit": 6,
+        "die": 6,
+        "bonus": 5,
+        "zone": "left_arm",
+        "ranged": true,
+        "sight": true
+      },
+      {
+        "id": "z2_warden_shear",
+        "name": "Cisaille sur câble",
+        "hit": 7,
+        "die": 6,
+        "bonus": 5,
+        "dice": 2,
+        "zone": "right_arm",
+        "ranged": true,
+        "sight": true,
+        "telegraph": true,
+        "cooldown": 3
+      },
+      {
+        "id": "z2_warden_ram",
+        "name": "Choc de la cuirasse",
+        "hit": 5,
+        "die": 4,
+        "bonus": 5,
+        "zone": "torso"
+      }
+    ],
+    "talk": [
+      {
+        "id": "z2_warden_stand_down",
+        "label": "Lui ordonner de reprendre la veille",
+        "skill": "technology",
+        "dc": 13,
+        "effects": {
+          "spare": true,
+          "text": "La cisaille se replie. Le Garde-cuve s’écarte du passage."
+        }
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "z4_complete_refait_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Son bras se détend d’un coup sec."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Faire taire le cliquetis des lames",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il penche la tête du côté de l’atelier."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Évoquer ce que coûte une greffe",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "technology",
+          "dc": 12,
+          "advantage_flag": "z4_merchant_trust",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Il s’écarte sans baisser les yeux."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Lui promettre une nouvelle pièce",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z4_gang_enforcer_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il ne te laisse pas finir la phrase."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Garder le seuil libre",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il reste du côté du passage."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Dire qu’aucun marché n’a été conclu",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "persuasion",
+          "dc": 12,
+          "advantage_flag": "z4_bandit_unshielded",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Il vous laisse de quoi vous retirer."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Prétendre que le vieux vous doit de l’argent",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z4_the_pack": {
+    "name": "La Meute",
+    "npc": "z4_pack",
+    "target": ["class:huntsman", "highest:wis", "random"],
+    "prompt": "Trois chiens pelés tournent dans la ruelle. Le métal grince sous leur peau. Ils n’attaquent pas encore.",
+    "interpose_dc": 12,
+    "spared_text": "Les chiens baissent la tête et libèrent la ruelle.",
+    "spared_effects": {"humanism": 4, "resolve": 1},
+    "fight_enemy": "z4_grafted_hound",
+    "terrain": "z4_alley",
+    "tracks": {
+      "z4_fed": {"name": "Faim apaisée", "length": 3, "outcome": "spared"},
+      "z4_respect": {"name": "Respect", "length": 2, "outcome": "spared"},
+      "z4_frenzy": {"name": "Frénésie", "length": 2, "outcome": "fight"}
+    },
+    "verbs": [
+      {"id": "z4_feed", "label": "Jeter une ration", "cost": {"ration": 1}, "on_success": {"z4_fed": 1}},
+      {"id": "z4_stand_firm", "label": "Se tenir droit sans les fixer", "skill": "survival", "dc": 12, "on_success": {"z4_respect": 1}, "on_failure": {"z4_frenzy": 1}},
+      {"id": "z4_torch_back", "label": "Les repousser à la torche", "skill": "intimidation", "dc": 13, "on_success": {"z4_respect": 1}, "on_failure": {"z4_frenzy": 1}},
+      {"id": "z4_extend_hand", "label": "Tendre la main", "skill": "insight", "dc": 15, "on_success": {"z4_fed": 1}, "on_failure": {"z4_frenzy": 1}},
+      {"id": "z4_run", "label": "Fuir en courant", "outcome": "fight"},
+      {"id": "z4_pack_pass", "label": "Reculer sans leur tourner le dos", "outcome": "pass"}
+    ],
+    "clues": [
+      {"id": "z4_bones_clue", "text": "Ils ont rongé les os, pas touché aux corps armés. Ils guettent ce qui fuit ou saigne.", "map_flag": "z4_pack_bones_seen"},
+      {"id": "z4_hunger_clue", "text": "Ils attendent que quelqu’un tombe.", "skill": "survival", "dc": 10, "names_track": "z4_fed"}
+    ]
+  },
+  "z4_grafter_offer": {
+    "name": "La greffeuse",
+    "npc": "z4_grafter",
+    "target": ["lowest_humanism", "random"],
+    "prompt": "La greffeuse soulève un bras armé. « Ça ne fera plus jamais mal. » Au fond, le client entièrement refait sourit trop large. Ses yeux rougissent un instant. « Prends-le. Je t’attends. » La greffeuse n’a rien vu.",
+    "interpose_dc": 12,
+    "implant": "armed_arm",
+    "implant_text": "La greffeuse ajuste le bras armé. Les doigts se ferment sans trembler.",
+    "spared_text": "Vous refusez. La greffeuse pose le bras sur son linge. Au fond, les yeux s’éteignent.",
+    "spared_effects": {"humanism": 3, "resolve": 1},
+    "tracks": {
+      "z4_graft": {"name": "La greffe", "length": 1, "outcome": "implant"},
+      "z4_refuse": {"name": "Le refus", "length": 1, "outcome": "spared"}
+    },
+    "verbs": [
+      {"id": "z4_accept_graft", "lacks_implant": "armed_arm", "label": "Accepter le bras armé (coût en Humanisme)", "on_success": {"z4_graft": 1}},
+      {"id": "z4_refuse_graft", "label": "Refuser la greffe", "on_success": {"z4_refuse": 1}},
+      {"id": "z4_leave_workshop", "label": "Remettre la décision", "outcome": "leave"}
+    ],
+    "clues": []
+  },
+  "z4_grafted_hound_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Les mâchoires se referment sur le bruit de ton pas."
+      },
+      "acts": [
+        {
+          "id": "look_away",
+          "label": "Détourner le regard",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La Meute cesse d’avancer en cercle."
+          }
+        },
+        {
+          "id": "share_meat",
+          "label": "Lancer une ration derrière la Meute",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Les chiens laissent l’espace se rouvrir."
+          },
+          "min_mercy": 1,
+          "cost": {
+            "ration": 1
+          }
+        },
+        {
+          "id": "back_away",
+          "label": "Reculer de côté",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Le premier museau se baisse."
+          },
+          "min_mercy": 1,
+          "skill": "survival",
+          "dc": 12,
+          "hint_flag": "z4_merchant_trust",
+          "retry_on_failure": true
+        },
+        {
+          "id": "meet_eyes",
+          "label": "Fixer le premier chien",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z4_pack_spared",
+        "humanism": 3
+      },
+      "killed_effects": {
+        "flag": "z4_pack_slain"
+      }
+    }
+  }
+}

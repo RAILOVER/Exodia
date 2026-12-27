@@ -1,0 +1,521 @@
+{
+  "id": "z7_medusa_heart",
+  "short_id": "z7",
+  "name": "Cœur de Medusa",
+  "entry_room": "z7_room",
+  "narrative_status": "[PROPOSITION]",
+  "rooms": {
+    "z7_room": {
+      "name": "Sas du Cœur",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        3,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#.........#",
+        "#..##.....#",
+        "#.........#",
+        "#.........#",
+        "#.......#.#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z7_entry_camp",
+          "name": "Feu de camp",
+          "x": 2,
+          "y": 4,
+          "glyph": "*",
+          "action": "camp"
+        },
+        {
+          "id": "z7_entry_plaque",
+          "name": "Lire la plaque",
+          "x": 5,
+          "y": 3,
+          "glyph": "?",
+          "fragment": "z7_plaque_seen",
+          "once": true,
+          "text": "Accès réservé au personnel de Medusa. Les vis du panneau ont été arrachées de l’intérieur."
+        },
+        {
+          "id": "z7_entry_cache",
+          "name": "Fouiller derrière la grille",
+          "x": 7,
+          "y": 6,
+          "glyph": "?",
+          "dialogue": "z7_entry_supplies"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z7_to_z6",
+          "name": "Laboratoire",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "to_room": "z6_room",
+          "to_zone": "z6_laboratory"
+        },
+        {
+          "id": "z7_to_conduit",
+          "name": "Galerie des câbles",
+          "x": 9,
+          "y": 4,
+          "glyph": ">",
+          "to_room": "z7_conduit"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z7_entry_lamp",
+          "x": 3,
+          "y": 3,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "Lampe de veille"
+        }
+      ],
+      "fog_density": 0.35
+    },
+    "z7_conduit": {
+      "name": "Galerie des câbles",
+      "size": [
+        12,
+        8
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tiles": [
+        "############",
+        "#..........#",
+        "#...#..#...#",
+        "#..........#",
+        "#..........#",
+        "#..##......#",
+        "#..........#",
+        "############"
+      ],
+      "events": [
+        {
+          "id": "z7_wire_vessel_evt",
+          "name": "Affronter le Vaisseau de câbles",
+          "x": 6,
+          "y": 4,
+          "glyph": "!",
+          "enemy": "z7_wire_vessel",
+          "terrain": "z7_conduit"
+        },
+        {
+          "id": "z7_conduit_medusa_echo",
+          "name": "Écouter la borne",
+          "x": 8,
+          "y": 5,
+          "glyph": "?",
+          "fragment": "z7_unauthorized_key_heard",
+          "once": true,
+          "text": "« Identifiant non autorisé. Retirez la clé. » La même syllabe se répète, étouffée par le bourdonnement."
+        },
+        {
+          "id": "z7_socket_clue",
+          "glyph": "?",
+          "x": 3,
+          "y": 6,
+          "name": "Cadavre devant la prise",
+          "proposition": "[PROPOSITION]",
+          "text": "Un envoyé d’une expédition précédente est agenouillé devant le port de cuivre, les doigts soudés au métal. Ses yeux sont brûlés."
+        },
+        {
+          "id": "z7_punitive_socket",
+          "dialogue": "z7_punitive_socket_dlg",
+          "glyph": "O",
+          "x": 2,
+          "y": 6,
+          "name": "Port d’interface nu",
+          "proposition": "[PROPOSITION]"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z7_conduit_to_entry",
+          "name": "Sas du Cœur",
+          "x": 1,
+          "y": 4,
+          "glyph": ">",
+          "to_room": "z7_room",
+          "to_spawn": [
+            8,
+            4
+          ]
+        },
+        {
+          "id": "z7_conduit_to_archive",
+          "name": "Chambre de mémoire",
+          "x": 6,
+          "y": 1,
+          "glyph": ">",
+          "to_room": "z7_archive"
+        },
+        {
+          "id": "z7_conduit_to_antechamber",
+          "name": "Antichambre de l’étreinte",
+          "x": 10,
+          "y": 6,
+          "glyph": ">",
+          "to_room": "z7_antechamber"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z7_conduit_lamp",
+          "x": 3,
+          "y": 4,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Lampe de veille"
+        }
+      ],
+      "fog_density": 0.55
+    },
+    "z7_archive": {
+      "name": "Chambre de mémoire",
+      "size": [
+        10,
+        8
+      ],
+      "spawn": [
+        4,
+        6
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tiles": [
+        "##########",
+        "#........#",
+        "#..#..#..#",
+        "#........#",
+        "#........#",
+        "#....#...#",
+        "#........#",
+        "##########"
+      ],
+      "events": [
+        {
+          "id": "z7_vision_key_evt",
+          "name": "Rejouer la nuit de la clé",
+          "x": 4,
+          "y": 3,
+          "glyph": "?",
+          "dialogue": "z7_scene_s8_key"
+        },
+        {
+          "id": "z7_three_truths_evt",
+          "requires_all_flags": [
+            "z5_night_version_demon"
+          ],
+          "name": "Superposer les trois traces",
+          "x": 7,
+          "y": 4,
+          "glyph": "?",
+          "dialogue": "z7_medusa_fragment",
+          "requires_flag": "z7_scene_s9_embrace_done"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z7_archive_to_conduit",
+          "name": "Galerie des câbles",
+          "x": 4,
+          "y": 6,
+          "glyph": ">",
+          "to_room": "z7_conduit",
+          "to_spawn": [
+            6,
+            2
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z7_archive_lamp",
+          "x": 4,
+          "y": 4,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "Lampe de veille"
+        }
+      ],
+      "fog_density": 0.45
+    },
+    "z7_antechamber": {
+      "name": "Antichambre de l’étreinte",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        2,
+        5
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#.........#",
+        "#..#...#..#",
+        "#.........#",
+        "#.........#",
+        "#...#.....#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z7_vision_embrace_evt",
+          "name": "Regarder l’étreinte",
+          "x": 4,
+          "y": 4,
+          "glyph": "?",
+          "dialogue": "z7_scene_s9_embrace",
+          "requires_flag": "z7_exodia_understood"
+        },
+        {
+          "id": "z7_whisperer_evt",
+          "name": "Écouter l’Écho",
+          "x": 6,
+          "y": 4,
+          "glyph": "?",
+          "encounter": "z7_the_whisperer",
+          "requires_flag": "z7_scene_s9_embrace_done"
+        },
+        {
+          "id": "z7_ante_threshold",
+          "name": "Examiner le seuil",
+          "x": 8,
+          "y": 3,
+          "glyph": "?",
+          "fragment": "z7_threshold_seen",
+          "once": true,
+          "text": "Une empreinte nue s’arrête au seuil. La poussière est intacte de l’autre côté."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z7_ante_to_conduit",
+          "name": "Galerie des câbles",
+          "x": 1,
+          "y": 5,
+          "glyph": ">",
+          "to_room": "z7_conduit",
+          "to_spawn": [
+            9,
+            6
+          ]
+        },
+        {
+          "id": "z7_ante_to_sanctum",
+          "name": "Le Cœur de Medusa",
+          "x": 9,
+          "y": 4,
+          "glyph": ">",
+          "to_room": "z7_sanctum",
+          "requires_flag": "z7_the_whisperer_done"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z7_ante_lamp",
+          "x": 3,
+          "y": 5,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true,
+          "name": "Lampe de veille"
+        }
+      ],
+      "fog_density": 0.7
+    },
+    "z7_sanctum": {
+      "name": "Le Cœur de Medusa",
+      "size": [
+        13,
+        10
+      ],
+      "spawn": [
+        6,
+        8
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tiles": [
+        "#############",
+        "#...........#",
+        "#.....#.....#",
+        "#...........#",
+        "#..#.....#..#",
+        "#...........#",
+        "#...........#",
+        "#...#...#...#",
+        "#...........#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z7_s10_embrace_evt",
+          "name": "Approcher de l’étreinte",
+          "x": 6,
+          "y": 5,
+          "glyph": "?",
+          "dialogue": "z7_scene_s10_fifty_years"
+        },
+        {
+          "id": "z7_demon_evt",
+          "name": "Affronter le Démon",
+          "x": 6,
+          "y": 4,
+          "glyph": "!",
+          "enemy": "z7_demon",
+          "terrain": "z7_sanctum",
+          "requires_flag": "z7_demon_challenged"
+        },
+        {
+          "id": "z7_final_column_evt",
+          "name": "Écouter le silence",
+          "x": 6,
+          "y": 4,
+          "glyph": "?",
+          "dialogue": "z7_ending_slay_dialogue",
+          "requires_flag": "z7_demon_done"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z7_sanctum_to_ante",
+          "name": "Antichambre de l’étreinte",
+          "x": 6,
+          "y": 8,
+          "glyph": ">",
+          "to_room": "z7_antechamber",
+          "to_spawn": [
+            8,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z7_column_glow",
+          "x": 6,
+          "y": 4,
+          "radius": 4,
+          "lit": true,
+          "toggleable": false,
+          "name": "Colonne de Medusa"
+        }
+      ],
+      "fog_density": 0.3
+    }
+  },
+  "finale": {
+    "endings": [
+      {
+        "flag": "z7_ending_bargain",
+        "title": "Accepter le marché",
+        "text": "La personne que tu as perdue se tient devant toi. Elle garde les yeux baissés.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_slay",
+        "title": "Tuer la chose",
+        "text": "Le père tombe enfin. Les annonces se taisent. Dans les cuves, quelques paupières frémissent.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_pull_key",
+        "title": "Retirer la clé",
+        "text": "Medusa revient. Le Regard se rallume. Est-ce mieux ?",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_remain_human",
+        "title": "Rester humain",
+        "text": "« Tu portes son visage. Tu n’es pas elle. » Le sourire s’efface en premier.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_relay",
+        "title": "Devenir le relais",
+        "text": "Un seul envoyé franchit les portes. Il sourit en prenant la route de l’autre royaume.",
+        "status": "[PROPOSITION]"
+      }
+    ],
+    "credits": [
+      "EXODIA",
+      "Création · RAILOVER",
+      "Illustrations · sources originales Exodia",
+      "JetBrains Mono · licence SIL OFL 1.1",
+      "Godot Engine · licence MIT",
+      "BANQUE SONORE · CC0",
+      "Musique · SubspaceAudio, vitalezzz",
+      "Ambiances · yd, Flamiffer, SoundDesignForYou",
+      "Effets · Sclolex, Wakerone et contributeurs de Freesound",
+      "Crédits sonores complets : game/audio/CREDITS.md",
+      "Merci d’avoir joué."
+    ]
+  }
+}

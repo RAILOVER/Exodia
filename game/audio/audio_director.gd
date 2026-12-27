@@ -4,6 +4,7 @@ extends Node
 ## Lobby CoopSession nodes are detected in the scene tree and filtered through the same event/state interface.
 
 const MAP_PATH := "res://audio/sound_map.json"
+const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const SETTINGS_PATH := "user://audio_settings.cfg"
 
 var played_cues: Array[String] = []
@@ -40,15 +41,7 @@ var _skip_next_state_derivation := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rng.randomize()
-	var file := FileAccess.open(MAP_PATH, FileAccess.READ)
-	if file == null:
-		push_error("AudioDirector could not open " + MAP_PATH)
-		return
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not (parsed is Dictionary):
-		push_error("AudioDirector found invalid JSON in " + MAP_PATH)
-		return
-	_sound_map = parsed
+	_sound_map = ZoneCatalog.load_sounds(MAP_PATH)
 	_ensure_buses()
 	_apply_default_volumes()
 	if _settings.load(SETTINGS_PATH) == OK:

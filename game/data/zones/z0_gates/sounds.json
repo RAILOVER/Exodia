@@ -1,0 +1,88 @@
+{
+  "map_transitions": {
+    "z0_outside>z0_guardroom": {
+      "sequence": "enter_castle"
+    },
+    "z0_guardroom>z0_outside": {
+      "sequence": "exit_castle"
+    },
+    "z0_guardroom>z1_upper_city": {
+      "sequence": "climb_upper_city"
+    }
+  },
+  "footsteps": {
+    "z0_outside": "step_gravel",
+    "z0_guardroom": "step_stone"
+  },
+  "music": {
+    "map:z0_outside": "music_explore_castle",
+    "map:z0_guardroom": "music_explore_tanks",
+    "combat:z0_sentinel": "music_combat_boss",
+    "special:z0_lost_beauty": "music_lost_beauty"
+  },
+  "ambience": {
+    "map:z0_outside": "amb_outside",
+    "map:z0_guardroom": "amb_guardroom"
+  },
+  "ambience_details": {
+    "map:z0_outside": {
+      "cues": [
+        "detail_crows",
+        "detail_thunder",
+        "detail_screams"
+      ],
+      "interval": [
+        8,
+        20
+      ]
+    },
+    "map:z0_guardroom": {
+      "cues": [
+        "detail_drip",
+        "detail_creak",
+        "detail_screams"
+      ],
+      "interval": [
+        6,
+        16
+      ]
+    }
+  },
+  "tracks": {
+    "z0_lost_beauty:desire": {
+      "cue": "seduction_rise",
+      "phase": "lost_beauty:2_seduction"
+    },
+    "z0_lost_beauty:doubt": {
+      "cue": "doubt_rise"
+    },
+    "z0_lost_beauty:pity": {
+      "cue": "pity_rise"
+    }
+  },
+  "enter": {
+    "special:z0_lost_beauty": {
+      "cue": "special_start",
+      "phase": "lost_beauty:1_meeting"
+    }
+  },
+  "events": {
+    "combat_started": {
+      "cases": {
+        "z0_sentinel": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        }
+      }
+    },
+    "cutscene": {
+      "cases": {
+        "z0_lost_beauty_death": {
+          "sequence": "lost_beauty_death"
+        }
+      }
+    }
+  }
+}

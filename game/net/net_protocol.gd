@@ -1,7 +1,7 @@
 class_name NetProtocol
 extends RefCounted
 
-const VERSION: int = 3
+const VERSION: int = 4
 const MAX_PLAYERS: int = 3
 const HOST_PEER_ID: int = 1
 const DEFAULT_PORT: int = 7777

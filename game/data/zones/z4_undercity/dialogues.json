@@ -1,0 +1,408 @@
+{
+  "z4_merchant": {
+    "name": "Le ferrailleur",
+    "npc": "z4_merchant",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z4_merchant_counter",
+    "nodes": {
+      "z4_merchant_counter": {
+        "text": "Le ferrailleur compte des boulons sur un linge. « Un bout de fer pour de l’huile ou une bande. À manger, je paie en fer. »",
+        "options": [
+          {
+            "id": "z4_trade_oil",
+            "label": "Donner une ferraille contre de l’huile",
+            "cost": {
+              "scrap": 1
+            },
+            "effects": {
+              "items": {
+                "oil": 1
+              },
+              "text": "Il pousse une fiole sur le linge."
+            },
+            "next": "z4_merchant_counter"
+          },
+          {
+            "id": "z4_trade_bandage",
+            "label": "Donner une ferraille contre un bandage",
+            "cost": {
+              "scrap": 1
+            },
+            "effects": {
+              "items": {
+                "bandage": 1
+              },
+              "text": "Il tire une bande propre de sa manche."
+            },
+            "next": "z4_merchant_counter"
+          },
+          {
+            "id": "z4_trade_ration",
+            "label": "Donner une ration contre de la ferraille",
+            "cost": {
+              "ration": 1
+            },
+            "effects": {
+              "items": {
+                "scrap": 1
+              },
+              "text": "La ration disparaît sous le comptoir."
+            },
+            "next": "z4_merchant_counter"
+          },
+          {
+            "id": "z4_ask_undercity",
+            "label": "Parler des bas-fonds",
+            "next": "z4_merchant_undercity"
+          },
+          {
+            "id": "z4_ask_refaits",
+            "label": "Parler des Refaits",
+            "next": "z4_merchant_refaits"
+          },
+          {
+            "id": "z4_merchant_leave",
+            "label": "Quitter l’étal"
+          }
+        ]
+      },
+      "z4_merchant_undercity": {
+        "text": "« En haut, elle parlait et on obéissait. Ici, personne ne donne d’ordres. Enfin, pas sans bande derrière lui. »",
+        "options": [
+          {
+            "id": "z4_undercity_back",
+            "label": "Revenir aux échanges",
+            "next": "z4_merchant_counter"
+          }
+        ]
+      },
+      "z4_merchant_refaits": {
+        "text": "« Les Refaits disent que la chair lâche avant le métal. Regarde celui du fond de l’atelier. Je ne sais pas ce qui le tient debout. »",
+        "options": [
+          {
+            "id": "z4_merchant_choice",
+            "label": "Parler d’un prix qui ne soit pas du métal",
+            "next": "choice"
+          },
+          {"id": "z4_refaits_back", "label": "Revenir aux échanges", "next": "z4_merchant_counter"}]
+      },
+      "choice": {
+        "text": "Il compte ce que laisse un client avant et après la greffe. À la fin, il retourne le linge.",
+        "options": [
+          {
+            "id": "z4_merchant_choice_check",
+            "label": "Lui montrer ce qui manque au compte",
+            "skill": "insight",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "failure": {
+              "flag": "z4_merchant_wary"
+            }
+          },
+          {
+            "label": "Lire les marques d’assemblage",
+            "class_id": "mechanist",
+            "id": "z4_merchant_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z4_merchant_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z4_merchant_refaits"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Quelqu’un paie le reste. C’est rarement celui qui porte le bras. »",
+        "options": [
+          {
+            "id": "z4_merchant_choice_accept",
+            "label": "Accepter l’huile et son avertissement",
+            "effects": {
+              "flag": "z4_merchant_trust",
+              "items": {
+                "oil": 1
+              }
+            }
+          },
+          {
+            "id": "z4_merchant_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z4_merchant_refaits"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Il remet les boulons dans sa poche. « On règle en fer. »",
+        "options": [
+          {
+            "id": "z4_merchant_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z4_merchant_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z4_merchant_refaits"
+          }
+        ]
+      }
+    }
+  },
+  "z4_witness": {
+    "name": "La vieille des bas-fonds",
+    "npc": "z4_witness",
+    "target": [
+      "highest_humanism",
+      "class:confessor",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z4_witness_intro",
+    "nodes": {
+      "z4_witness_intro": {
+        "text": "La vieille vous retient du regard. « Cette nuit-là, j’habitais près du passage. J’ai entendu une femme crier. »",
+        "options": [
+          {
+            "id": "z4_witness_listen",
+            "label": "L’écouter",
+            "next": "z4_witness_testimony"
+          },
+          {
+            "id": "z4_witness_leave",
+            "label": "S’éloigner"
+          }
+        ]
+      },
+      "z4_witness_testimony": {
+        "text": "« Un homme d’ici l’a violée dans le passage. J’ai entendu. Je n’ai pas ouvert ma porte. »",
+        "options": [
+          {
+            "id": "z4_witness_choice",
+            "label": "L’écouter jusqu’au bout, sans la relancer",
+            "next": "choice",
+            "min_humanism": 45
+          },
+          {"id": "z4_witness_acknowledge", "label": "Recevoir son témoignage", "effects": {"flag": "z4_witness_heard"}}]
+      },
+      "choice": {
+        "text": "Elle pose les mains à plat et attend de savoir ce que vous ferez de sa parole.",
+        "options": [
+          {
+            "id": "z4_witness_choice_check",
+            "label": "Lui promettre de transmettre ses mots sans les changer",
+            "skill": "persuasion",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "failure": {
+              "humanism": -1
+            }
+          },
+          {
+            "id": "z4_witness_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z4_witness_testimony"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Alors ne dis pas que le passage était vide. Dis que j’étais là et que j’ai entendu. »",
+        "options": [
+          {
+            "id": "z4_witness_choice_accept",
+            "label": "Promettre de garder son témoignage",
+            "effects": {
+              "flag": "z4_witness_heard",
+              "humanism": 2,
+              "flags": [
+                "z4_witness_trust"
+              ]
+            }
+          },
+          {
+            "id": "z4_witness_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z4_witness_testimony"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Elle retire ses mains. Ce silence-là lui appartient.",
+        "options": [
+          {
+            "id": "z4_witness_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z4_witness_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z4_witness_testimony"
+          }
+        ]
+      }
+    }
+  },
+  "z4_old_bandit": {
+    "name": "Le vieux bandit",
+    "npc": "z4_old_bandit",
+    "target": [
+      "lowest_humanism",
+      "class:sworn_blade",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z4_bandit_intro",
+    "nodes": {
+      "z4_bandit_intro": {
+        "text": "Le vieux bandit pose ses mains à plat. « Tu viens du passage. Assieds-toi. »",
+        "options": [
+          {
+            "id": "z4_bandit_ask",
+            "label": "Lui parler du passage",
+            "next": "z4_bandit_testimony"
+          },
+          {
+            "id": "z4_bandit_leave",
+            "label": "Le laisser"
+          }
+        ]
+      },
+      "z4_bandit_testimony": {
+        "text": "« C’est moi qui l’ai violée. Je l’ai fait. La voix n’y était pas. » Il ne demande rien.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice",
+            "label": "Refuser qu’il transforme l’aveu en marché",
+            "next": "choice"
+          },
+          {"id": "z4_bandit_acknowledge", "label": "Se relever", "effects": {"flag": "z4_bandit_confessed"}}]
+      },
+      "choice": {
+        "text": "Au seuil, une ombre change de pied. Le vieil homme ne lève pas les yeux.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice_check",
+            "label": "Le laisser parler sans le couvrir",
+            "skill": "insight",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z4_witness_trust",
+            "on_fail_fight": {
+              "enemy": "z4_gang_enforcer",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": []
+            }
+          },
+          {
+            "label": "Préparer la cordée au pas qui vient",
+            "class_id": "shade",
+            "fight": {
+              "enemy": "z4_gang_enforcer",
+              "starts": "party",
+              "terrain": "east_trail",
+              "also_complete": []
+            },
+            "id": "z4_old_bandit_choice_threat"
+          },
+          {
+            "id": "z4_old_bandit_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z4_bandit_testimony"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Tu n’as rien à me devoir. » Le pas au seuil s’éloigne.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice_accept",
+            "label": "Retenir l’aveu, rien de plus",
+            "effects": {
+              "flag": "z4_bandit_confessed",
+              "flags": [
+                "z4_bandit_unshielded"
+              ]
+            }
+          },
+          {
+            "id": "z4_old_bandit_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z4_bandit_testimony"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le tabouret racle la pierre.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z4_old_bandit_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z4_bandit_testimony"
+          }
+        ]
+      }
+    }
+  },
+  "z4_punitive_chair_dlg": {
+    "name": "Fauteuil de greffe intégrale",
+    "npc": "z4_punitive_chair",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "most_chrome",
+      "random"
+    ],
+    "interpose_dc": 13,
+    "start": "z4_chair_prompt",
+    "nodes": {
+      "z4_chair_prompt": {
+        "text": "Les bras mécaniques s’écartent avec une politesse glaciale : « Installation intégrale offerte. Plus de blessures, plus de fatigue. Asseyez-vous. »",
+        "options": [
+          {
+            "id": "z4_chair_sit",
+            "label": "S’asseoir sur le fauteuil de greffe",
+            "effects": {
+              "cutscene": "z4_chair_death",
+              "defeat": "z4_chair_death"
+            }
+          },
+          {
+            "id": "z4_chair_cut",
+            "label": "Couper l’alimentation du fauteuil (Technologie DD 13)",
+            "skill": "technology",
+            "dc": 13,
+            "effects": {
+              "flag": "z4_chair_disabled",
+              "items": {
+                "potion": 1
+              },
+              "text": "Les vérins s’affaissent dans un soupir. Tu récupères une ampoule stérile dans le tiroir."
+            },
+            "failure": {
+              "humanism": -3,
+              "text": "Un arc électrique te brûle les phalanges ; tu recules avant que les sangles ne se referment."
+            }
+          },
+          {
+            "id": "z4_chair_leave",
+            "label": "Ne pas toucher au fauteuil",
+            "effects": {
+              "flag": "z4_chair_refused",
+              "text": "Tu laisses la machine ronronner seule dans l’angle."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

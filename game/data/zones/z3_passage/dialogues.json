@@ -1,0 +1,340 @@
+{
+  "z3_warden_intercom": {
+    "name": "Interphone de veille",
+    "npc": "z3_warden_intercom",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z3_intercom_call",
+    "nodes": {
+      "z3_intercom_call": {
+        "text": "L’écran s’allume sur le visage d’un homme. « Vous, là. Plus près. Ne criez pas. »",
+        "options": [
+          {
+            "id": "z3_ask_gallery",
+            "label": "Que reste-t-il dans la galerie ?",
+            "next": "z3_intercom_gallery"
+          },
+          {
+            "id": "z3_ask_supplies",
+            "label": "Un peu de lumière ?",
+            "skill": "persuasion",
+            "dc": 11,
+            "effects": {
+              "items": {
+                "torch": 1
+              },
+              "text": "« Dans la trappe. Une seule. »"
+            },
+            "failure": {
+              "text": "« Trappe verrouillée. »"
+            }
+          },
+          {
+            "id": "z3_leave_intercom",
+            "label": "Couper l’interphone"
+          }
+        ]
+      },
+      "z3_intercom_gallery": {
+        "text": "« La plaque, le terminal. Rien n’a été enlevé. »",
+        "options": [
+          {
+            "id": "z3_warden_intercom_choice",
+            "label": "Lui faire répéter l’avertissement",
+            "next": "choice"
+          },
+          {
+            "id": "z3_close_intercom",
+            "label": "Couper l’interphone"
+          }
+        ]
+      },
+      "choice": {
+        "text": "« Près du drain, ne réponds pas au premier bruit. Écoute ce qui vient après. »",
+        "options": [
+          {
+            "id": "z3_warden_intercom_choice_check",
+            "label": "Reprendre la suite des échos",
+            "skill": "perception",
+            "dc": 11,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "dark_disadvantage": true
+          },
+          {
+            "label": "Lire les vibrations du boîtier",
+            "lineage": "dwarf",
+            "id": "z3_warden_intercom_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z3_warden_intercom_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z3_intercom_gallery"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "À travers le grésillement, tu distingues une pause assez longue pour traverser.",
+        "options": [
+          {
+            "id": "z3_warden_intercom_choice_accept",
+            "label": "Retenir où commence le silence",
+            "effects": {
+              "flag": "z3_drain_pause"
+            }
+          },
+          {
+            "id": "z3_warden_intercom_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z3_intercom_gallery"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "L’écran coupe avant la fin du signal.",
+        "options": [
+          {
+            "id": "z3_warden_intercom_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z3_warden_intercom_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z3_intercom_gallery"
+          }
+        ]
+      }
+    }
+  },
+  "z3_drain_cache": {
+    "name": "Cache sous la dalle",
+    "target": [
+      "least_addressed",
+      "random"
+    ],
+    "interpose_dc": 10,
+    "start": "z3_cache_open",
+    "nodes": {
+      "z3_cache_open": {
+        "text": "Sous la dalle, une petite boîte en fer. L’intérieur est sec.",
+        "options": [
+          {
+            "id": "z3_drain_cache_choice",
+            "label": "Remonter la boîte sans toucher la paroi",
+            "next": "choice"
+          },
+          {
+            "id": "z3_take_cache",
+            "label": "Prendre le bandage",
+            "effects": {
+              "items": {
+                "bandage": 1
+              }
+            }
+          },
+          {
+            "id": "z3_leave_cache",
+            "label": "Laisser la boîte fermée"
+          }
+        ]
+      },
+      "choice": {
+        "text": "Une sangle retient la boîte. Tout mouvement contre la pierre résonne sous le passage.",
+        "options": [
+          {
+            "id": "z3_drain_cache_choice_check",
+            "label": "Soulever la boîte dans le silence",
+            "skill": "stealth",
+            "dc": 11,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z3_drain_pause",
+            "dark_disadvantage": true,
+            "on_fail_fight": {
+              "enemy": "z3_mist_crawler",
+              "starts": "enemy",
+              "terrain": "z3_drain",
+              "unless_flag": "z3_mist_crawler_done",
+              "also_complete": [
+                "z3_mist_crawler_done"
+              ]
+            }
+          },
+          {
+            "id": "z3_drain_cache_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z3_cache_open"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "La boîte se dégage. Sous le couvercle, la mèche est sèche.",
+        "options": [
+          {
+            "id": "z3_drain_cache_choice_accept",
+            "label": "Prendre la mèche",
+            "effects": {
+              "flag": "z3_cache_quiet",
+              "items": {
+                "torch": 1
+              }
+            }
+          },
+          {
+            "id": "z3_drain_cache_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z3_cache_open"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "La boîte retombe. Un frottement remonte du drain.",
+        "options": [
+          {
+            "id": "z3_drain_cache_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z3_drain_cache_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z3_cache_open"
+          }
+        ]
+      }
+    }
+  },
+  "z3_witness_words": {
+    "status": "[PROPOSITION]",
+    "name": "Le geste du veilleur",
+    "target": [
+      "highest:wis"
+    ],
+    "interpose_dc": 12,
+    "start": "start",
+    "nodes": {
+      "start": {
+        "text": "La main ouverte reste levée. Le veilleur regarde au-delà de ton épaule.",
+        "options": [
+          {"id": "z3_witness_words_leave", "label": "Revenir à l’échange précédent"},
+          {
+            "id": "z3_witness_words_choice",
+            "label": "Lui demander de refaire le geste",
+            "next": "choice"
+          }
+        ]
+      },
+      "choice": {
+        "text": "Il lève la paume, puis la baisse quand tu ne fais plus un pas.",
+        "options": [
+          {
+            "id": "z3_witness_words_choice_check",
+            "label": "Distinguer l’avertissement de la menace",
+            "skill": "insight",
+            "dc": 11,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure"
+          },
+          {
+            "label": "Faire le signe de la relève",
+            "requires_flag": "z0_relief_mark",
+            "id": "z3_witness_words_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z3_witness_words_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Le crochet ne bouge pas. Il désigne l’autre bord du passage.",
+        "options": [
+          {
+            "id": "z3_witness_words_choice_accept",
+            "label": "Traverser sans approcher davantage",
+            "effects": {
+              "flag": "z3_witness_understood",
+              "flags": [
+                "z3_echo_witness_done"
+              ]
+            }
+          },
+          {
+            "id": "z3_witness_words_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le veilleur recule. Le crochet racle le sol.",
+        "options": [
+          {
+            "id": "z3_witness_words_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z3_witness_words_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "start"
+          }
+        ]
+      }
+    }
+  },
+  "z3_punitive_well_dlg": {
+    "name": "Bouche d’égout béante",
+    "npc": "z3_punitive_well",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z3_well_prompt",
+    "nodes": {
+      "z3_well_prompt": {
+        "text": "Au fond du puits étroit, un éclat brille dans la vase. Une corde usée pend le long de la paroi humide.",
+        "options": [
+          {
+            "id": "z3_well_jump",
+            "label": "Sauter dans le conduit pour saisir ce qui brille",
+            "effects": {
+              "cutscene": "z3_well_death",
+              "defeat": "z3_well_death"
+            }
+          },
+          {
+            "id": "z3_well_climb",
+            "label": "Descendre prudemment en s’arc-boutant (Athlétisme DD 14)",
+            "skill": "athletics",
+            "dc": 14,
+            "effects": {
+              "flag": "z3_well_cleared",
+              "items": {
+                "potion": 1
+              },
+              "text": "Tu te retiens aux fissures de pierre, attrapes une fiole intacte et remontes avant que l’eau ne monte."
+            },
+            "failure": {
+              "cutscene": "z3_well_death",
+              "defeat": "z3_well_death"
+            }
+          },
+          {
+            "id": "z3_well_leave",
+            "label": "Laisser le puits",
+            "effects": {
+              "flag": "z3_well_refused",
+              "text": "Tu t’écartes du rebord glissant."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

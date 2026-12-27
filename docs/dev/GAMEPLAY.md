@@ -41,17 +41,40 @@ En solo, choisir ou modifier chacune des trois fiches, puis choisir le meneur, o
 
 ## Ajouter du contenu
 
+### Lumière et Brume
+
+L’hôte publie le même état `mist` à tous les sièges : tics, sources actives,
+combustible, lanternes au sol, murmure et grille de visibilité (`0` caché,
+`1` adjacent au meneur, `2` pénombre, `3` éclairé). Les distances se mesurent
+sur les axes de la grille. Les ennemis restent cachés hors lumière et pénombre.
+Un pas ou « Attendre un tic » consomme un tic ; aucun tic ne passe pendant
+un combat. Deux tics consécutifs dans le noir font perdre un point d’Humanisme
+à chaque héros.
+
+L’Humanisme de la cordée est la moyenne des trois pourcentages individuels
+(valeur courante divisée par le maximum individuel). En dessous de 50 %,
+chaque rayon perd une case et les murmures arrivent tous les six tics ; en
+dessous de 25 %, le rayon perd deux cases et les murmures arrivent tous les
+trois tics. Le rayon ne descend jamais sous une case.
+
+Les sources fixes d’une salle sont déclarées dans `lights` avec `id`,
+`x` et `y` (ou `position: [x, y]`), `radius`, `lit` et, au besoin,
+`toggleable`. La commande `light` accepte `light_torch`, `extinguish_torch`,
+`light_lantern`, `drop_lantern`, `pick_lantern` et `toggle_fixed`. Les deux
+dernières utilisent l’identifiant de la source dans `target`. Une torche
+éteinte conserve son combustible ; une lanterne posée continue de brûler.
+
 Les huit classes et dix-huit dons sont sélectionnables à la création. Le catalogue couvre les fiches et kits de départ, pas la progression complète ni les capacités qui dépendent de sous-systèmes absents (rites, gadgets, états et éclairage détaillé). En combat, `combat` accepte les options `brawl` (Bagarreur) et `stabilize` (Secouriste, `target` = siège), et le champ booléen `power` sur `attack` (Maître des armes lourdes).
 
 Le feu (interaction simple ou repos long) écrit `user://camp-save.json`, un objet JSON `{"version":1,"checkpoint":{…}}` remplacé après écriture du fichier temporaire. Seule la session d’autorité écrit, y compris lorsqu’un pair déclenche le feu. `load` (acteur 0, révision courante) est une commande locale du menu de création, refusée aux sièges réseau. Un fichier illisible ou de version inconnue laisse la session inchangée. Les dés et la révision réseau ne sont pas repris du disque. Le lobby réseau conserve sa propre interface.
 
-Les cinq fichiers `data/*.json` sont des objets à clés stables en anglais. Les libellés sont en français. Le chargement attend des données locales de confiance ; il n'y a pas de langage de scripts dans le JSON.
+Les données communes de création restent dans `data/characters.json`. Les salles, ennemis, rencontres, dialogues et paramètres audio se trouvent dans les dossiers auto-découverts `data/zones/<zone_id>/`. Les clés stables sont en anglais, les libellés en français. Le chargement attend des données locales de confiance ; il n'y a pas de langage de scripts dans le JSON.
 
 - **Personnage** : `characters.json` contient les quatre classes de la tranche, cinq lignées, dix historiques, dix-sept compétences, six dons, l'équipement, les implants et les prêts-à-jouer. Partir d'une entrée de `presets` pour une fiche, adapter la maîtrise libre de l'Humain et remplacer les doublons de maîtrise. Le Lien est l'indice d'un autre membre de l'équipe.
-- **Ennemi** : ajouter une clé à `enemies.json` avec `name`, `hp`, `ac`, `dex`, `rank`, `zones` (identifiant → `name`, `hp`, `aim`) et `attacks` (chacune : `id`, `name`, `zone`, `hit`, `die`, facultativement `dice`, `bonus`, `ranged`, `sight`, `telegraph`, `cooldown`). La zone-source détruite désactive l'attaque. `talk` liste les options à usage unique ; un succès peut retirer un tour, repousser ou mettre fin au combat. `loot` est un objet identifiant → quantité. Ajouter un événement avec `enemy` égal à la nouvelle clé dans `gates.json`. La Sentinelle dispose de déclencheurs propres (contact, esquive, combat sur le pont).
+- **Ennemi** : ajouter une clé à `enemies.json` avec `name`, `hp`, `ac`, `dex`, `rank`, `zones` (identifiant → `name`, `hp`, `aim`) et `attacks` (chacune : `id`, `name`, `zone`, `hit`, `die`, facultativement `dice`, `bonus`, `ranged`, `sight`, `telegraph`, `cooldown`). La zone-source détruite désactive l'attaque. `talk` liste les options à usage unique ; un succès peut retirer un tour, repousser ou mettre fin au combat. `loot` est un objet identifiant → quantité. Ajouter un événement avec `enemy` égal à la nouvelle clé dans `zone.json`. La Sentinelle dispose de déclencheurs propres (contact, esquive, combat sur le pont).
 - **Rencontre** : ajouter une clé à `encounters.json`, avec `name`, `prompt`, `target`, `interpose_dc`, `tracks`, `verbs`, `clues`. Une piste fixe `name`, `length`, `outcome` ; un verbe fixe `id`, `label`, un `skill` + `dc` facultatif et les increments par piste dans `on_success` ou `on_failure`. Renseigner `fight_enemy` pour un combat, `trap_scene` pour une mort scénarisée ; `engage` et `engaged_only` lient les deux jets à un seul envoyé. Un événement de carte peut référencer la clé via `encounter`. La cuve utilise le même état d'interaction, avec une machine d'états dédiée et des seuils dans son entrée JSON.
 - **Dialogue** : ajouter une clé à `dialogues.json` puis un événement `dialogue` portant cette référence. Une chaîne `target` (p. ex. `["class:confessor","highest_humanism","least_addressed","random"]`) filtre les candidats par rang de priorité. `start` désigne un nœud ; `nodes` indexe les nœuds par identifiant. Un nœud contient `text` et `options`. Une option contient `id`, `label`, éventuellement `skill`/`dc`, `cost`, `effects`/`failure`, `next`/`on_fail_next` ; sans nœud suivant, l'échange se termine. Effets déclaratifs : `humanism`, `witness_humanism`, `resolve`, `items`, `flag`, `text`. Conditions communes : `class_id`, `min_humanism`, `max_humanism`, `requires_flag`.
-- **Carte** : `gates.json` donne les lignes `tiles`, les trois points `spawn` dans l'ordre de marche, puis les événements (`id,x,y,glyph,name,range`). `#` (mur) et `=` (vide) sont bloqués. Tous les événements génériques ajoutés via ces références sont déclenchés en interagissant à portée.
+- **Carte** : dans `zone.json`, chaque salle définit ses lignes `tiles`, son point d'arrivée `spawn` et les décalages facultatifs des deux suivants (`formation`). `#` (mur) et `=` (vide) sont bloqués. Les événements et sorties (`id,x,y,glyph,name,range`) s'activent en interagissant à portée ; un événement `trigger: "contact"` se déclenche aussi en marchant à portée.
 
 ## Formation et références
 

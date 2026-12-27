@@ -1,0 +1,93 @@
+{
+  "cues": {
+    "z5_clock_loop": {
+      "bus": "Ambience",
+      "files": [
+        "res://audio/ambience/clock_ticking.ogg"
+      ],
+      "volume_db": -10.0
+    }
+  },
+  "music": {
+    "special:z5_reflection": "music_special",
+    "combat:z5_reflection": "music_combat",
+    "map:z5_room": null,
+    "map:z5_dining": null,
+    "map:z5_kitchen": null,
+    "map:z5_daughter_room": null,
+    "map:z5_father_room": null,
+    "map:z5_mirror_gallery": null
+  },
+  "ambience": {
+    "special:z5_reflection": "amb_special",
+    "map:z5_room": "z5_clock_loop",
+    "map:z5_dining": "z5_clock_loop",
+    "map:z5_kitchen": "z5_clock_loop",
+    "map:z5_daughter_room": "z5_clock_loop",
+    "map:z5_father_room": "z5_clock_loop",
+    "map:z5_mirror_gallery": "amb_special"
+  },
+  "footsteps": {
+    "z5_room": "step_stone",
+    "z5_dining": "step_stone",
+    "z5_kitchen": "step_stone",
+    "z5_daughter_room": "step_stone",
+    "z5_father_room": "step_stone",
+    "z5_mirror_gallery": "step_stone"
+  },
+  "ambience_details": {
+    "map:z5_room": {
+      "cues": [
+        "detail_creak"
+      ],
+      "interval": [
+        14,
+        32
+      ]
+    },
+    "map:z5_dining": {
+      "cues": [
+        "detail_creak"
+      ],
+      "interval": [
+        14,
+        32
+      ]
+    },
+    "map:z5_kitchen": {
+      "cues": [
+        "detail_creak"
+      ],
+      "interval": [
+        14,
+        32
+      ]
+    },
+    "map:z5_daughter_room": {
+      "cues": [
+        "detail_creak"
+      ],
+      "interval": [
+        14,
+        32
+      ]
+    },
+    "map:z5_father_room": {
+      "cues": [
+        "detail_creak"
+      ],
+      "interval": [
+        14,
+        32
+      ]
+    }
+  },
+  "map_transitions": {
+    "z5_room>z6_room": {
+      "cue": "door_exit_castle"
+    },
+    "z5_father_room>z5_mirror_gallery": {
+      "cue": "detail_creak"
+    }
+  }
+}

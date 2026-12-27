@@ -1,0 +1,105 @@
+{
+  "cues": {
+    "z6_pumps": {
+      "bus": "Ambience",
+      "files": [
+        "res://audio/ambience/water_pump.ogg"
+      ],
+      "volume_db": -7
+    },
+    "z6_archive_hum": {
+      "bus": "Ambience",
+      "files": [
+        "res://audio/ambience/server_room.ogg"
+      ],
+      "volume_db": -11
+    },
+    "z6_console_beep": {
+      "bus": "SFX",
+      "files": [
+        "res://audio/sfx/ui/terminal_beep.ogg"
+      ],
+      "volume_db": -6
+    },
+    "z6_note_unfold": {
+      "bus": "SFX",
+      "files": [
+        "res://audio/sfx/ui/page_turn.ogg"
+      ],
+      "volume_db": -9
+    }
+  },
+  "music": {
+    "map:z6_room": "music_explore_castle",
+    "map:z6_benches": "music_explore_tanks",
+    "map:z6_engines": null,
+    "map:z6_supply": null,
+    "map:z6_gallery": "music_explore_tanks"
+  },
+  "ambience": {
+    "map:z6_room": "z6_pumps",
+    "map:z6_benches": "z6_pumps",
+    "map:z6_engines": "z6_pumps",
+    "map:z6_supply": "amb_guardroom",
+    "map:z6_gallery": "z6_archive_hum",
+    "special:z6_supplicie": "z6_pumps"
+  },
+  "footsteps": {
+    "z6_room": "step_stone",
+    "z6_benches": "step_stone",
+    "z6_engines": "step_stone",
+    "z6_supply": "step_stone",
+    "z6_gallery": "step_stone"
+  },
+  "ambience_details": {
+    "map:z6_benches": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        18
+      ]
+    },
+    "map:z6_gallery": {
+      "cues": [
+        "detail_electric",
+        "detail_creak"
+      ],
+      "interval": [
+        8,
+        16
+      ]
+    }
+  },
+  "map_transitions": {
+    "z5_room>z6_room": {
+      "cue": "door_enter_castle"
+    },
+    "z6_room>z7_room": {
+      "sequence": "descend_guardroom"
+    },
+    "z6_engines>z6_supply": {
+      "cue": "lock"
+    }
+  },
+  "events": {
+    "clue": {
+      "field": "id",
+      "cases": {
+        "z6_instruction_read": {
+          "cue": "z6_console_beep"
+        },
+        "z6_exodia_read": {
+          "cue": "z6_note_unfold"
+        },
+        "z6_motive_read": {
+          "cue": "z6_note_unfold"
+        }
+      },
+      "default": {
+        "cue": "clue"
+      }
+    }
+  }
+}

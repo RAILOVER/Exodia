@@ -1,0 +1,154 @@
+{
+  "z5_reflection": {
+    "name": "Le Reflet",
+    "npc": "z5_reflection",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "fixed_target": true,
+    "ally_strike": {
+      "die": 4,
+      "every": 1
+    },
+    "prompt": "Ton reflet sort du verre. Même visage, mêmes blessures. Il porte tout à l’envers.",
+    "fight_enemy": "z5_reflection",
+    "terrain": "mirrors",
+    "spared_text": "Le Reflet te regarde encore, puis rentre dans le verre.",
+    "tracks": {
+      "z5_recognition": {
+        "name": "Reconnaissance",
+        "length": 2,
+        "outcome": "spared",
+        "effects": {
+          "humanism": 5
+        }
+      },
+      "z5_rupture": {
+        "name": "Rupture",
+        "length": 1,
+        "outcome": "spared",
+        "effects": {
+          "humanism": -5
+        },
+        "text": "Le miroir éclate. Le Reflet disparaît avec le bruit. Quelque chose de toi manque."
+      }
+    },
+    "verbs": [
+      {
+        "id": "z5_face",
+        "label": "Se regarder en face",
+        "actor_only": true,
+        "skill": "insight",
+        "dc": 13,
+        "on_success": {
+          "z5_recognition": 1
+        },
+        "failure": {
+          "humanism": -2
+        }
+      },
+      {
+        "id": "z5_speak",
+        "label": "Lui parler de lui",
+        "ally_only": true,
+        "skill": "persuasion",
+        "dc": 12,
+        "grant_bonus": 2,
+        "bond_edge": true
+      },
+      {
+        "id": "z5_shatter",
+        "label": "Briser le miroir",
+        "strike": {
+          "ac": 12,
+          "hp": 15
+        },
+        "on_success": {
+          "z5_rupture": 1
+        }
+      },
+      {
+        "id": "z5_strike_reflection",
+        "label": "Attaquer le Reflet",
+        "outcome": "fight"
+      },
+      {
+        "id": "z5_step_back",
+        "label": "Reculer",
+        "outcome": "pass"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z5_clue_gauge",
+        "initial": true,
+        "text": "Quand le Reflet bouge, ta propre vie vacille avec lui."
+      },
+      {
+        "id": "z5_clue_same",
+        "skill": "arcana",
+        "dc": 12,
+        "text": "Ce n’est pas un autre. C’est toi.",
+        "names_track": "z5_recognition"
+      },
+      {
+        "id": "z5_clue_anchor",
+        "skill": "perception",
+        "dc": 12,
+        "text": "Il porte ton Ancrage du mauvais côté. Il ne tient qu’au verre.",
+        "names_track": "z5_rupture"
+      }
+    ]
+  },
+  "z5_reflection_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le verre te rend le geste avant que tu le termines."
+      },
+      "acts": [
+        {
+          "id": "recognize",
+          "label": "Reconnaître la blessure qu’il copie",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il cesse d’imiter ton geste à mi-course."
+          }
+        },
+        {
+          "id": "break_rhythm",
+          "label": "Laisser sa main retomber",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La main d’en face ne se relève plus."
+          },
+          "min_mercy": 1,
+          "skill": "insight",
+          "dc": 12,
+          "advantage_flag": "z5_mirror_doubt",
+          "retry_on_failure": true
+        },
+        {
+          "id": "deny_face",
+          "label": "Prétendre que ce visage n’est pas le tien",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z5_reflection_released",
+        "humanism": 5
+      },
+      "killed_effects": {
+        "flag": "z5_reflection_slain"
+      }
+    }
+  }
+}

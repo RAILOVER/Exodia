@@ -1,0 +1,543 @@
+{
+  "id": "z3_passage",
+  "short_id": "z3",
+  "name": "Le passage",
+  "entry_room": "z3_room",
+  "rooms": {
+    "z3_room": {
+      "name": "Carrefour de la grille",
+      "size": [
+        9,
+        7
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#########",
+        "###.#####",
+        "#.....###",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#########"
+      ],
+      "events": [
+        {
+          "id": "z3_grate_report",
+          "name": "Rappel du rapport de Medusa",
+          "x": 3,
+          "y": 2,
+          "trigger": "contact",
+          "area": [
+            3,
+            1,
+            1,
+            2
+          ],
+          "range": 0,
+          "fragment": "z3_report_read",
+          "once": true,
+          "text": "Medusa — Rapport d’incident\n22 h 17 · Le passage, sous la lampe\nVictime : femme adulte. Constat médical : viol.\nAgresseur : non enregistré, origine bas-fonds."
+        },
+        {
+          "id": "z3_grate_shut",
+          "name": "La grille refermée",
+          "glyph": "!",
+          "x": 3,
+          "y": 2,
+          "trigger": "contact",
+          "area": [
+            3,
+            1,
+            3,
+            3
+          ],
+          "range": 0,
+          "requires_flag": "z4_returned_from_below",
+          "fragment": "z3_grate_shut_seen",
+          "once": true,
+          "text": "La grille a été refermée de l’intérieur. Les barreaux vibrent encore."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z3_to_z2",
+          "name": "Jardins des cuves",
+          "glyph": ">",
+          "x": 1,
+          "y": 2,
+          "to_zone": "z2_vat_gardens",
+          "to_room": "z2_room"
+        },
+        {
+          "id": "z3_to_z4",
+          "name": "Bas-fonds",
+          "glyph": ">",
+          "x": 3,
+          "y": 1,
+          "to_zone": "z4_undercity",
+          "to_room": "z4_room"
+        },
+        {
+          "id": "z3_to_z5",
+          "name": "Maison du Scientifique",
+          "glyph": ">",
+          "x": 5,
+          "y": 2,
+          "to_zone": "z5_scientist_home",
+          "to_room": "z5_room",
+          "requires_flag": "z4_returned_from_below"
+        },
+        {
+          "id": "z3_to_gallery",
+          "name": "Galerie de la lampe brisée",
+          "glyph": ">",
+          "x": 1,
+          "y": 5,
+          "to_room": "z3_gallery"
+        },
+        {
+          "id": "z3_to_alcove",
+          "name": "Alcôve de service",
+          "glyph": ">",
+          "x": 7,
+          "y": 5,
+          "to_room": "z3_alcove"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z3_grate_lamp",
+          "name": "Lampe de la grille",
+          "x": 3,
+          "y": 2,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.85
+    },
+    "z3_gallery": {
+      "name": "Galerie de la lampe brisée",
+      "size": [
+        11,
+        6
+      ],
+      "spawn": [
+        9,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -2,
+          0
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "###########",
+        "#.........#",
+        "#.........#",
+        "###.....###",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z3_plaque",
+          "name": "Plaque martelée",
+          "glyph": "?",
+          "x": 5,
+          "y": 1,
+          "fragment": "z3_plaque_read",
+          "text": "Sous la lampe brisée, les dalles sont plus sombres. Sur la plaque martelée, il reste une date lacunaire — « … / … / 00 » — et le mot « anniversaire »."
+        },
+        {
+          "id": "z3_gift",
+          "name": "Paquet écrasé",
+          "glyph": "?",
+          "x": 5,
+          "y": 3,
+          "fragment": "z3_gift_seen",
+          "text": "Le paquet a été écrasé contre les dalles. Le ruban est intact."
+        },
+        {
+          "id": "z3_terminal",
+          "name": "Terminal de Medusa",
+          "glyph": "?",
+          "x": 3,
+          "y": 1,
+          "fragment": "z3_report_read",
+          "text": "Medusa — Rapport d’incident\n22 h 17 · Le passage, sous la lampe\nVictime : femme adulte. Constat médical : viol.\nAgresseur : non enregistré, origine bas-fonds."
+        },
+        {
+          "id": "z3_fresh_flower",
+          "name": "Fleur fraîche",
+          "glyph": "✦",
+          "x": 6,
+          "y": 2,
+          "requires_flag": "z4_returned_from_below",
+          "fragment": "z3_flower_seen",
+          "text": "Sous la lampe brisée, une fleur fraîche. De l’eau perle encore sur la tige."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z3_gallery_to_room",
+          "name": "Carrefour de la grille",
+          "glyph": ">",
+          "x": 9,
+          "y": 3,
+          "to_room": "z3_room",
+          "to_spawn": [
+            2,
+            5
+          ],
+          "to_formation": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "z3_to_watchpost",
+          "name": "Poste de veille abandonné",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z3_watchpost"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z3_gallery_lamp",
+          "x": 8,
+          "y": 2,
+          "radius": 1,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.88
+    },
+    "z3_watchpost": {
+      "name": "Poste de veille abandonné",
+      "size": [
+        8,
+        6
+      ],
+      "spawn": [
+        6,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "########",
+        "##...###",
+        "#......#",
+        "#......#",
+        "#......#",
+        "########"
+      ],
+      "events": [
+        {
+          "id": "z3_watch_camp",
+          "name": "Feu de camp",
+          "glyph": "F",
+          "x": 4,
+          "y": 3,
+          "action": "camp"
+        },
+        {
+          "id": "z3_warden_intercom",
+          "name": "Interphone de veille",
+          "glyph": "?",
+          "x": 2,
+          "y": 1,
+          "dialogue": "z3_warden_intercom"
+        },
+        {
+          "id": "z3_secret_ledger",
+          "name": "Inspecter le pupitre",
+          "glyph": "?",
+          "x": 4,
+          "y": 1,
+          "fragment": "z3_ledger_examined",
+          "passive_check": {
+            "skill": "perception",
+            "dc": 12,
+            "feat": "keen_eye",
+            "set_flag": "z3_ledger_found"
+          },
+          "text": "Un registre est coincé sous le pupitre. Dernière ligne : « Lampe brisée. Remplacement refusé. »"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z3_watchpost_to_gallery",
+          "name": "Galerie de la lampe brisée",
+          "glyph": ">",
+          "x": 6,
+          "y": 3,
+          "to_room": "z3_gallery",
+          "to_spawn": [
+            2,
+            3
+          ],
+          "to_formation": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z3_watch_lantern",
+          "name": "Lanterne du poste",
+          "x": 5,
+          "y": 3,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.8
+    },
+    "z3_alcove": {
+      "name": "Alcôve de service",
+      "size": [
+        9,
+        6
+      ],
+      "spawn": [
+        2,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#########",
+        "#####...#",
+        "#.......#",
+        "#.......#",
+        "#....##.#",
+        "#########"
+      ],
+      "events": [
+        {
+          "id": "z3_witness",
+          "name": "Le veilleur muet",
+          "glyph": "?",
+          "x": 6,
+          "y": 1,
+          "encounter": "z3_echo_witness"
+        },
+        {
+          "id": "z3_well_clue",
+          "glyph": "?",
+          "x": 2,
+          "y": 2,
+          "name": "Rebord du puits d’égout",
+          "proposition": "[PROPOSITION]",
+          "text": "Une odeur de vase et de sang froid monte du conduit. La corde nouée au barreau est pourrie jusqu’à la trame."
+        },
+        {
+          "id": "z3_punitive_well",
+          "dialogue": "z3_punitive_well_dlg",
+          "glyph": "O",
+          "x": 3,
+          "y": 2,
+          "name": "Bouche d’égout béante",
+          "proposition": "[PROPOSITION]"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z3_alcove_to_room",
+          "name": "Carrefour de la grille",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z3_room",
+          "to_spawn": [
+            6,
+            5
+          ],
+          "to_formation": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "z3_to_drain",
+          "name": "Conduit d’évacuation",
+          "glyph": ">",
+          "x": 7,
+          "y": 4,
+          "to_room": "z3_drain"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z3_alcove_brazier",
+          "name": "Brasero de service",
+          "x": 3,
+          "y": 3,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.92
+    },
+    "z3_drain": {
+      "name": "Conduit d’évacuation",
+      "size": [
+        9,
+        6
+      ],
+      "spawn": [
+        2,
+        3
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#########",
+        "#########",
+        "#.......#",
+        "#..===..#",
+        "#.......#",
+        "#########"
+      ],
+      "events": [
+        {
+          "id": "z3_drain_scratches",
+          "name": "Entailles dans la pierre",
+          "glyph": "?",
+          "x": 3,
+          "y": 2,
+          "fragment": "z3_drain_traces",
+          "passive_check": {
+            "skill": "perception",
+            "dc": 13,
+            "feat": "keen_eye",
+            "set_flag": "z3_drain_cache_marked"
+          },
+          "text": "Les entailles se répètent, puis tournent vers une dalle dont le joint est descellé."
+        },
+        {
+          "id": "z3_drain_crawler",
+          "name": "Rampant de la brume",
+          "glyph": "!",
+          "x": 6,
+          "y": 4,
+          "enemy": "z3_mist_crawler",
+          "terrain": "z3_drain"
+        },
+        {
+          "id": "z3_drain_cache",
+          "name": "Cache sous la dalle",
+          "glyph": "?",
+          "x": 7,
+          "y": 2,
+          "dialogue": "z3_drain_cache",
+          "requires_flag": "z3_drain_cache_marked"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z3_drain_to_alcove",
+          "name": "Alcôve de service",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z3_alcove",
+          "to_spawn": [
+            7,
+            3
+          ],
+          "to_formation": [
+            [
+              -1,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z3_drain_lamp",
+          "name": "Lampe du conduit",
+          "x": 5,
+          "y": 2,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.95
+    }
+  }
+}

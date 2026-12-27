@@ -1,0 +1,309 @@
+{
+  "z0_lost_beauty": {
+    "npc": "z0_seductress",
+    "spared_text": "Elle prend la nourriture et s’efface dans le noir.",
+    "spared_effects": {
+      "humanism": 5,
+      "resolve": 1
+    },
+    "name": "La Belle égarée",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "prompt": "Elle pleure dans un halo sans source. « Connais-tu le chemin ? »",
+    "interpose_dc": 13,
+    "fight_enemy": "z0_mantis_bride",
+    "trap_scene": "z0_lost_beauty_death",
+    "tracks": {
+      "desire": {
+        "name": "Désir",
+        "length": 2,
+        "outcome": "trap"
+      },
+      "doubt": {
+        "name": "Doute",
+        "length": 2,
+        "outcome": "fight"
+      },
+      "pity": {
+        "name": "Pitié",
+        "length": 2,
+        "outcome": "spared"
+      }
+    },
+    "verbs": [
+      {
+        "id": "z0_beauty_test_open",
+        "label": "Demander à qui elle parle",
+        "dialogue": "z0_beauty_test",
+        "excludes_flag": "z0_beauty_test_done",
+        "actor_only": true
+      },
+      {
+        "id": "approach",
+        "label": "L’aborder",
+        "skill": "seduction",
+        "dc": 10,
+        "engage": true,
+        "on_success": {
+          "desire": 1
+        }
+      },
+      {
+        "id": "charm",
+        "label": "La charmer",
+        "skill": "seduction",
+        "dc": 13,
+        "engaged_only": true,
+        "on_success": {
+          "desire": 1
+        },
+        "on_failure": {
+          "doubt": 1
+        }
+      },
+      {
+        "id": "ask",
+        "label": "La questionner",
+        "skill": "insight",
+        "dc": 14,
+        "clue_auto": true,
+        "on_success": {
+          "doubt": 1
+        },
+        "on_failure_bonus": 2
+      },
+      {
+        "id": "threaten",
+        "label": "La menacer",
+        "skill": "intimidation",
+        "dc": 13,
+        "on_success": {
+          "doubt": 1
+        }
+      },
+      {
+        "id": "offer",
+        "label": "Lui tendre une ration",
+        "min_humanism": 50,
+        "cost": {
+          "ration": 1
+        },
+        "on_success": {
+          "pity": 1
+        }
+      },
+      {
+        "id": "pray",
+        "label": "Prier pour elle",
+        "class_id": "confessor",
+        "skill": "insight",
+        "dc": 12,
+        "on_success": {
+          "pity": 1
+        },
+        "on_failure": {
+          "doubt": 1
+        }
+      },
+      {
+        "id": "pass",
+        "label": "Passer son chemin",
+        "outcome": "pass"
+      },
+      {
+        "id": "fight",
+        "label": "Attaquer",
+        "outcome": "fight"
+      }
+    ],
+    "clues": [
+      {
+        "id": "bodies",
+        "text": "Trois corps sans tête. Aucun ne s’est défendu.",
+        "map_flag": "z0_headless_seen"
+      },
+      {
+        "id": "shadow",
+        "text": "Son ombre a trop de bras.",
+        "reaction": true
+      },
+      {
+        "id": "nails",
+        "text": "Du sang séché sous ses ongles, jusqu’aux coudes.",
+        "skill": "perception",
+        "dc": 13,
+        "names_track": "desire"
+      },
+      {
+        "id": "gaze",
+        "text": "Elle avait choisi avant de pleurer.",
+        "skill": "insight",
+        "dc": 14,
+        "names_track": "doubt"
+      },
+      {
+        "id": "cut",
+        "text": "Une coupe nette, de très près.",
+        "skill": "medicine",
+        "dc": 12,
+        "requires_flag": "z0_headless_seen"
+      },
+      {
+        "id": "tracks",
+        "text": "Aucune trace n’arrive jusqu’à elle.",
+        "skill": "survival",
+        "dc": 12
+      }
+    ]
+  },
+  "z0_vat": {
+    "name": "La cuve",
+    "target": [
+      "lowest_humanism",
+      "most_chrome",
+      "random"
+    ],
+    "pull_dc": 13,
+    "wake_dc": 14,
+    "wake_increment": 2,
+    "glass_ac": 10,
+    "glass_hp": 15,
+    "cable_dc": 12,
+    "cable_ac": 12,
+    "cable_hp": 4,
+    "cables": 2,
+    "anchor_dc": 12,
+    "min_loss": 5,
+    "rounds": 5,
+    "drain_humanism": 3,
+    "drain_hp": 2,
+    "kind": "vat"
+  },
+  "z0_mantis_bride_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Elle se rapproche d’un pas que tu n’as pas vu."
+      },
+      "acts": [
+        {
+          "id": "listen",
+          "label": "Attendre la fin de l’écho",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Elle s’arrête net, deux bras encore levés."
+          }
+        },
+        {
+          "id": "name_echo",
+          "label": "Nommer la voix, pas la femme",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Un tremblement lui remonte le long du cou."
+          },
+          "min_mercy": 1,
+          "skill": "insight",
+          "dc": 11,
+          "advantage_flag": "z0_beauty_voice",
+          "retry_on_failure": true
+        },
+        {
+          "id": "show_key",
+          "label": "Montrer la vieille clé",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La chose recule devant l’encoche."
+          },
+          "min_mercy": 1,
+          "requires_item": "postern_key"
+        },
+        {
+          "id": "follow",
+          "label": "Lui dire que tu la suivras",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z0_beauty_released",
+        "humanism": 3,
+        "items": {
+          "bandage": 1
+        }
+      },
+      "killed_effects": {
+        "flag": "z0_beauty_slain"
+      }
+    }
+  },
+  "z0_sentinel_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "La lame repart dans l’autre sens."
+      },
+      "acts": [
+        {
+          "id": "lower_blade",
+          "label": "Baisser la lame",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La Sentinelle attend une consigne qui ne vient pas."
+          }
+        },
+        {
+          "id": "trace_mark",
+          "label": "Montrer le signe de la relève",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Elle tourne la lame vers les douves."
+          },
+          "min_mercy": 1,
+          "requires_flag": "z0_relief_mark"
+        },
+        {
+          "id": "state_watch",
+          "label": "Se déclarer de garde",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Elle cède un pas, encore à l’écoute."
+          },
+          "min_mercy": 1,
+          "skill": "deception",
+          "dc": 14,
+          "advantage_flag": "z0_password_hint",
+          "retry_on_failure": true
+        },
+        {
+          "id": "demand_steel",
+          "label": "Exiger qu’elle pose sa lame",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z0_sentinel_dismissed",
+        "items": {
+          "bandage": 1
+        }
+      },
+      "killed_effects": {
+        "flag": "z0_sentinel_slain"
+      }
+    }
+  }
+}

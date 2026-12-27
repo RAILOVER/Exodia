@@ -1,0 +1,118 @@
+{
+  "music": {
+    "map:z2_room": "music_explore_tanks",
+    "map:z2_nave": "music_explore_tanks",
+    "map:z2_basins": "music_explore_tanks",
+    "map:z2_nursery": "music_explore_tanks",
+    "map:z2_conservatory": "music_explore_tanks",
+    "combat:z2_vat_emergent": "music_combat",
+    "combat:z2_mire_leech": "music_combat",
+    "combat:z2_vat_warden": "music_combat",
+    "special:z2_vat_caretaker": "music_special"
+  },
+  "ambience": {
+    "map:z2_room": "amb_vat",
+    "map:z2_nave": "amb_vat",
+    "map:z2_basins": "amb_vat",
+    "map:z2_nursery": "amb_vat",
+    "map:z2_conservatory": "amb_vat",
+    "special:z2_vat_caretaker": "amb_vat"
+  },
+  "ambience_details": {
+    "map:z2_room": {
+      "cues": [
+        "detail_drip",
+        "detail_creak"
+      ],
+      "interval": [
+        9,
+        17
+      ]
+    },
+    "map:z2_nave": {
+      "cues": [
+        "detail_creak",
+        "detail_screams"
+      ],
+      "interval": [
+        13,
+        22
+      ]
+    },
+    "map:z2_basins": {
+      "cues": [
+        "detail_drip",
+        "detail_screams"
+      ],
+      "interval": [
+        7,
+        14
+      ]
+    },
+    "map:z2_nursery": {
+      "cues": [
+        "detail_creak",
+        "detail_drip"
+      ],
+      "interval": [
+        8,
+        15
+      ]
+    },
+    "map:z2_conservatory": {
+      "cues": [
+        "detail_drip",
+        "detail_creak"
+      ],
+      "interval": [
+        10,
+        19
+      ]
+    }
+  },
+  "footsteps": {
+    "z2_room": "step_stone",
+    "z2_nave": "step_stone",
+    "z2_basins": "step_stone",
+    "z2_nursery": "step_stone",
+    "z2_conservatory": "step_stone"
+  },
+  "map_transitions": {
+    "z1_upper_city>z2_room": {
+      "cue": "door_enter_castle"
+    },
+    "z2_room>z1_upper_city": {
+      "cue": "door_exit_castle"
+    },
+    "z2_room>z3_room": {
+      "cue": "door_exit_castle"
+    },
+    "z3_room>z2_room": {
+      "cue": "door_enter_castle"
+    },
+    "z2_room>z2_nave": {
+      "cue": "door_enter_castle"
+    },
+    "z2_nave>z2_room": {
+      "cue": "door_exit_castle"
+    },
+    "z2_room>z2_basins": {
+      "cue": "surface_water"
+    },
+    "z2_basins>z2_room": {
+      "cue": "climb_stairs"
+    },
+    "z2_nave>z2_nursery": {
+      "cue": "door_enter_castle"
+    },
+    "z2_nursery>z2_nave": {
+      "cue": "door_exit_castle"
+    },
+    "z2_nave>z2_conservatory": {
+      "cue": "surface_water"
+    },
+    "z2_conservatory>z2_nave": {
+      "cue": "door_exit_castle"
+    }
+  }
+}

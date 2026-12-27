@@ -1,0 +1,46 @@
+{
+  "cues": {
+    "z4_market_music": {"bus": "Music", "files": ["res://audio/music/explore_metal_market.ogg"], "volume_db": -6},
+    "z4_cavern": {"bus": "Ambience", "files": ["res://audio/ambience/cavern_loop.ogg"], "volume_db": -6},
+    "z4_hearth": {"bus": "Ambience", "files": ["res://audio/ambience/torch_fire.ogg"], "volume_db": -12},
+    "z4_workshop_fan": {"bus": "Ambience", "files": ["res://audio/ambience/extractor_fan.ogg"], "volume_db": -9},
+    "z4_anvil": {"bus": "Ambience", "files": ["res://audio/ambience/anvil_hammering.ogg"], "volume_db": -10, "max_seconds": 3},
+    "z4_pack_growl": {"bus": "SFX", "files": ["res://audio/sfx/demon/growl_01.ogg", "res://audio/sfx/demon/growl_02.ogg"], "volume_db": -9},
+    "z4_coins": {"bus": "SFX", "files": ["res://audio/sfx/ui/coins.ogg"], "volume_db": -6}
+  },
+  "music": {
+    "map:z4_room": "z4_market_music",
+    "map:z4_market": "z4_market_music",
+    "map:z4_workshop": "z4_market_music",
+    "map:z4_alley": null,
+    "map:z4_den": null,
+    "special:z4_grafter_offer": "keep"
+  },
+  "ambience": {
+    "map:z4_room": "z4_cavern",
+    "map:z4_market": "z4_hearth",
+    "map:z4_workshop": "z4_workshop_fan",
+    "map:z4_alley": "z4_cavern",
+    "map:z4_den": "z4_cavern",
+    "special:z4_grafter_offer": "z4_workshop_fan",
+    "special:z4_the_pack": "z4_cavern"
+  },
+  "ambience_details": {
+    "map:z4_market": {"cues": ["z4_anvil"], "interval": [6, 12]},
+    "map:z4_alley": {"cues": ["z4_pack_growl"], "interval": [12, 22]}
+  },
+  "footsteps": {
+    "z4_room": "step_stone",
+    "z4_market": "step_stone",
+    "z4_workshop": "step_stone",
+    "z4_alley": "step_gravel",
+    "z4_den": "step_gravel"
+  },
+  "enter": {
+    "dialogue:z4_merchant": {"cue": "z4_coins"},
+    "special:z4_the_pack": {"cue": "z4_pack_growl"}
+  },
+  "events": {
+    "combat_started": {"cases": {"z4_grafted_hound": {"cues": ["combat_start", "z4_pack_growl"]}}}
+  }
+}

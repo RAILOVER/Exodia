@@ -129,6 +129,40 @@ def test_portrait_deterministe():
             assert img.width > 0 and img.height > 0
 
 
+def test_sprite_lit():
+    with tempfile.TemporaryDirectory() as td:
+        src = os.path.join(td, "src.png")
+        im = Image.new("RGB", (25, 40))
+        im.paste((120, 90, 60), (5, 8, 20, 32))
+        im.save(src)
+        args = ["--kind", "sprite", "--src", src, "--no-trim"]
+        out = os.path.join(td, "lit.png")
+        run_bake(args + ["--out", out, "--style", "lit", "--height", "40"])
+        with Image.open(out) as img:
+            assert img.size == (42, 70)
+            assert img.getpixel((6, 10)) == (0, 0, 0, 0)
+            assert img.getpixel((12, 10)) == (0, 0, 0, 255)
+            cell = np.asarray(img)[20:30, 12:18]
+            assert tuple(cell[0, 0]) == (94, 67, 40, 255)
+            assert np.any(cell[..., 0] > 94)
+        run_bake(args + ["--out", out])
+        with Image.open(out) as img:
+            assert img.height == 2020
+
+
+def test_sprite_lit_empty_and_invalid_style():
+    with tempfile.TemporaryDirectory() as td:
+        src, out = (os.path.join(td, name) for name in ("empty.png", "lit.png"))
+        Image.new("RGB", (25, 40)).save(src)
+        args = ["--kind", "sprite", "--src", src, "--out", out, "--height", "40"]
+        run_bake(args + ["--style", "lit"])
+        with Image.open(out) as img:
+            assert img.getbbox() is None
+        result = subprocess.run([sys.executable, BAKE, *args, "--style", "invalid"],
+                                capture_output=True, text=True)
+        assert result.returncode == 2 and "invalid choice" in result.stderr
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     echecs = 0

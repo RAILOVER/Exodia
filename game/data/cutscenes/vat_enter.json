@@ -1,0 +1,41 @@
+{
+  "id": "vat_enter",
+  "title": "IMMERSION EN CUVE",
+  "proposition": "[PROPOSITION]",
+  "lethal": false,
+  "beats": [
+    {
+      "id": "approach",
+      "frame": "res://assets/baked/cutscenes/vat_01_approach.png",
+      "speaker": "MEDUSA",
+      "text": "« Bienvenue dans le cycle de repos, {hero}. Les autres dormeurs vous attendent. Obéissez : vous êtes fatigué, c’est autorisé. »",
+      "duration": 3.0,
+      "dissolve": "glyph_fade",
+      "tint": "toxic",
+      "cue": "vat_enter",
+      "shake": false
+    },
+    {
+      "id": "bliss",
+      "frame": "res://assets/baked/cutscenes/vat_02_bliss.png",
+      "speaker": "VISION DE LA CUVE",
+      "text": "Le liquide tiède se referme. Une lumière dorée efface la rouille ; des silhouettes voilées tendent les mains dans un murmure trop doux pour être vrai.",
+      "duration": 3.0,
+      "dissolve": "glyph_fade",
+      "tint": "gold",
+      "cue": "vat_vision",
+      "shake": false
+    },
+    {
+      "id": "horror",
+      "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+      "speaker": "",
+      "text": "Un glyphe dérape. Les mains se multiplient, la gueule s’ouvre sous la soie, et deux points rouges observent {hero} derrière le verre.",
+      "duration": 2.8,
+      "dissolve": "glyph_corrupt",
+      "tint": "red",
+      "cue": "vat_tear",
+      "shake": true
+    }
+  ]
+}

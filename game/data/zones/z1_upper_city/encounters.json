@@ -1,0 +1,325 @@
+{
+  "z1_clockwork_patrol_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le faisceau s’éteint juste avant le choc."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Couper le reflet de sa lampe",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Le faisceau cherche votre contour."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Présenter le signal de ronde",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "technology",
+          "dc": 12,
+          "advantage_flag": "z1_patrol_signal",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "La patrouille reprend son trajet."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Faire briller une lame",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z1_tollkeeper_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le guichet claque contre le battant."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Garder les mains au-dessus du guichet",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il attend encore le paiement."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Montrer une pièce de ferraille",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "persuasion",
+          "dc": 12,
+          "advantage_flag": "z1_watch_alarm",
+          "requires_item": "scrap",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Il rouvre le passage d’un cran."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Donner un faux ordre de passage",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z1_tollkeeper": {
+    "name": "Le Péager",
+    "npc": "z1_tollkeeper",
+    "target": [
+      "most_chrome",
+      "least_addressed",
+      "random"
+    ],
+    "prompt": "« Bonjour. Veuillez présenter votre laissez-passer. »",
+    "interpose_dc": 12,
+    "fight_enemy": "z1_tollkeeper",
+    "terrain": "upper_city",
+    "tracks": {
+      "compliance": {
+        "name": "Conformité",
+        "length": 2,
+        "outcome": "implant"
+      },
+      "authorization": {
+        "name": "Autorisation",
+        "length": 2,
+        "outcome": "spared"
+      },
+      "failure": {
+        "name": "Panne",
+        "length": 3,
+        "outcome": "force_door"
+      },
+      "alarm": {
+        "name": "Alarme",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "implant": "glass_eyes",
+    "spared_text": "« Autorisation accordée. » La porte s’ouvre.",
+    "implant_text": "La machine pose des yeux de verre. La porte s’ouvre.",
+    "force_text": "La machine s’éteint. On peut maintenant forcer la porte.",
+    "verbs": [
+      {
+        "id": "answer",
+        "label": "Répondre aux questions",
+        "skill": "persuasion",
+        "dc": 10,
+        "engage": true,
+        "on_success": {
+          "compliance": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "submit",
+        "label": "Accepter l’examen : risque de greffe",
+        "engaged_only": true,
+        "on_success": {
+          "compliance": 1
+        }
+      },
+      {
+        "id": "forge",
+        "label": "Présenter un faux laissez-passer",
+        "skill": "deception",
+        "dc": 14,
+        "on_success": {
+          "authorization": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "fabricate",
+        "label": "Fabriquer un laissez-passer",
+        "skill": "technology",
+        "dc": 13,
+        "cost": {
+          "scrap": 1
+        },
+        "on_success": {
+          "authorization": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "machine",
+        "label": "[Machine] Parler sa langue",
+        "min_chrome": 40,
+        "on_success": {
+          "authorization": 2
+        }
+      },
+      {
+        "id": "rules",
+        "label": "Citer le règlement",
+        "skill": "history",
+        "dc": 13,
+        "on_success": {
+          "authorization": 1
+        }
+      },
+      {
+        "id": "unplug",
+        "label": "Débrancher",
+        "skill": "technology",
+        "dc": 13,
+        "on_success": {
+          "failure": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "pick",
+        "label": "Défaire le verrou",
+        "skill": "sleight",
+        "dc": 15,
+        "on_success": {
+          "failure": 1
+        },
+        "on_failure": {
+          "alarm": 1
+        }
+      },
+      {
+        "id": "scrap",
+        "label": "Lui donner de la ferraille",
+        "cost": {
+          "scrap": 1
+        },
+        "on_success": {
+          "failure": 1
+        }
+      },
+      {
+        "id": "force",
+        "label": "Forcer la porte hors tension",
+        "requires_track": "failure",
+        "skill": "athletics",
+        "dc": 12,
+        "outcome_on_success": "spared"
+      },
+      {
+        "id": "leave",
+        "label": "Reculer",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "table",
+        "initial": true,
+        "text": "Une table d’opération est repliée dans le socle.",
+        "names_track": "compliance"
+      },
+      {
+        "id": "wires",
+        "skill": "technology",
+        "dc": 12,
+        "map_flag": "z1_relay_read",
+        "text": "« Mise en conformité » signifie greffe.",
+        "names_track": "failure"
+      },
+      {
+        "id": "eyes",
+        "skill": "investigation",
+        "dc": 12,
+        "map_flag": "z1_glass_eyes_clue",
+        "text": "Les corps ont tous les mêmes yeux de verre.",
+        "names_track": "authorization"
+      }
+    ]
+  },
+  "z1_obedient_enforcer_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il te frappe avant la fin de la consigne."
+      },
+      "acts": [
+        {
+          "id": "leave_pause",
+          "label": "Laisser un silence",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il attend la prochaine syllabe."
+          }
+        },
+        {
+          "id": "recite_rest",
+          "label": "Redonner la consigne de repos",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La matraque redescend le long de sa jambe."
+          },
+          "min_mercy": 1,
+          "skill": "performance",
+          "dc": 11,
+          "advantage_flag": "z1_faithful_pause",
+          "retry_on_failure": true
+        },
+        {
+          "id": "repeat_louder",
+          "label": "Crier l’ordre de marche",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z1_faithful_spared",
+        "items": {
+          "scrap": 1
+        }
+      },
+      "killed_effects": {
+        "flag": "z1_faithful_slain"
+      }
+    }
+  }
+}
