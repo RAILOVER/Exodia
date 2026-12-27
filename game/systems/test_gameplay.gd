@@ -22,6 +22,13 @@ class SaveMenu extends "res://gameplay/gates.gd":
 	func _has_camp_save() -> bool:
 		return FileAccess.file_exists(test_save_path)
 
+class RetryTransport extends NetTransport:
+	var command: Dictionary
+
+	func send_to_peer(_peer_id: int, message: Dictionary) -> Error:
+		command = message.get("command", {})
+		return OK
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -59,6 +66,7 @@ func _run() -> void:
 	_dual_wielder_armor()
 	_sentinel_interception_requires_a_hit()
 	_host_leader_transfer()
+	_retry_after_coop_leader_transfer()
 	_title_demo_and_pause()
 	_out_of_game_menus()
 	_automatic_camp_save()
@@ -1202,6 +1210,47 @@ func _host_leader_transfer() -> void:
 	before = session.snapshot()
 	_expect(not _send(session, "transfer_leader", 0) and session.snapshot() == before,
 		"a zero-HP survivor cannot become leader even during defeat")
+
+func _retry_after_coop_leader_transfer() -> void:
+	var session: Session = _new(4)
+	_expect(_send(session, "transfer_leader", 1), "a guest leads the team before defeat")
+	session._defeat(1, "combat")
+	var host := CoopSession.new()
+	host.transport = NetTransport.new()
+	host.transport.mode = NetTransport.MODE_ENET
+	host.transport._is_host = true
+	host.started = true
+	host.local_slot = 0
+	host._gameplay = session
+	host._gateway = Gateway.new(session)
+	for slot in range(3):
+		host._seats.append(host._empty_seat(slot))
+		host._assign_seat(slot, slot + 1, "Test", "")
+
+	var guest := CoopSession.new()
+	var transport := RetryTransport.new()
+	transport.mode = NetTransport.MODE_ENET
+	guest.transport = transport
+	guest.started = true
+	guest.local_slot = 2
+	guest.players = [{"pending": false}, {"pending": false}, {"pending": false}]
+	guest._gameplay = Session.new(false)
+	guest._receive_gameplay(session.snapshot(), [])
+	var gates := Gates.new()
+	gates.bind_coop(guest)
+	root.add_child(gates)
+	var defeat: Control = gates._game_over
+	_expect(not defeat.menu.is_entry_enabled(0), "a non-leader cannot initially retry")
+	host._on_peer_disconnected(2)
+	_expect(host.state.mode == "defeat" and host.state.leader == 2, "disconnect transfers defeat leadership to the next guest")
+	guest._receive_gameplay(session.snapshot(), [])
+	_expect(gates._game_over == defeat and defeat.menu.is_entry_enabled(0), "the same defeat menu enables retry for the new leader")
+	defeat.menu.activated.emit(0)
+	_expect(transport.command.get("actor", -1) == 2 and host._apply_gameplay(2, transport.command)
+		and host.state.mode == "map", "retry uses the new leader and restores the host checkpoint")
+	gates.free()
+	guest.free()
+	host.free()
 
 func _network_gateway() -> void:
 	var session: Session = _new(4)

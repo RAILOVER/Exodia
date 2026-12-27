@@ -283,7 +283,9 @@ func _can_control_actor(actor: int) -> bool:
 	return _coop == null or _coop.can_control_slot(actor)
 
 func _show_game_over() -> void:
+	var can_retry := _session.has_checkpoint() if _coop == null else _coop.can_control_slot(int(_state.leader))
 	if _game_over != null:
+		_game_over.has_checkpoint = can_retry
 		return
 	_margin.hide()
 	_battle.hide()
@@ -291,9 +293,8 @@ func _show_game_over() -> void:
 	_game_over = GameOverMenu.new()
 	_game_over.z_index = 110
 	_game_over.state = _state
-	var leader: int = _state.leader
-	_game_over.has_checkpoint = _session.has_checkpoint() if _coop == null else _coop.can_control_slot(leader)
-	_game_over.retry_camp.connect(func() -> void: _send("restore", leader))
+	_game_over.has_checkpoint = can_retry
+	_game_over.retry_camp.connect(func() -> void: _send("restore", int(_state.leader)))
 	_game_over.return_to_title.connect(_return_to_title)
 	add_child(_game_over)
 

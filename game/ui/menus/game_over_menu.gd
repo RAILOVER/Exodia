@@ -6,7 +6,11 @@ signal return_to_title
 var state: Dictionary = {}
 var cause_of_death := ""
 var dead_hero_index := -1
-var has_checkpoint := false
+var has_checkpoint := false:
+	set(available):
+		has_checkpoint = available
+		if menu != null:
+			menu.set_entry_enabled(0, available)
 var menu: MenuList
 
 
