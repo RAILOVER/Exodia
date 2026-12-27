@@ -3,10 +3,10 @@ extends Control
 const Session = preload("res://systems/session.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
 const ExploreScreen = preload("res://ui/explore_screen.gd")
+const EncounterScreen = preload("res://ui/encounter_screen.gd")
 const MenuList = preload("res://ui/menu_list.gd")
 const Characters = preload("res://systems/characters.gd")
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
-const ZoneArt = preload("res://ui/zone_art.gd")
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
 const Combat = preload("res://systems/combat.gd")
@@ -29,18 +29,22 @@ var _page := 0
 var _draft: Dictionary
 var _actions: VBoxContainer
 var _view: Label
-var _story_sprite: TextureRect
 var _title: Label
 var _log: Label
 var _margin: MarginContainer
 var _battle: Control
 var _explore: Control
+var _encounter: EncounterScreen
+var _encounter_feedback := ""
 var _lines: Array[String] = []
 var _combat_card := false
 var _trap_playing := false
 var _trap_revision := -1
 var _pause_overlay: Control
 var _pause_menu: MenuList
+var _pause_inventory: ScrollContainer
+var _pause_items: VBoxContainer
+var _primary_context: Dictionary = {}
 var _end_card_overlay: Control
 var _end_menu: MenuList
 var _end_card_visible := false
@@ -75,13 +79,6 @@ func _ready() -> void:
 	var story_column := VBoxContainer.new()
 	story_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_child(story_column)
-	_story_sprite = TextureRect.new()
-	_story_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_story_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_story_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_story_sprite.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_story_sprite.visible = false
-	story_column.add_child(_story_sprite)
 	_view = Label.new()
 	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_view.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -103,6 +100,10 @@ func _ready() -> void:
 	_explore.visible = false
 	_explore.command_requested.connect(_send)
 	add_child(_explore)
+	_encounter = EncounterScreen.new()
+	_encounter.hide()
+	_encounter.command_requested.connect(_send)
+	add_child(_encounter)
 	if _coop == null:
 		if demo:
 			_start_demo_party()
@@ -159,6 +160,12 @@ func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 		if DisplayServer.get_name() != "headless" and audio != null and audio.has_method("play_cue"):
 			audio.call("play_cue", "ui_back")
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
+		if _explore.visible:
+			var lines := _lines.duplicate()
+			lines.push_front("Action indisponible pour cet envoyé.")
+			_explore.set_log_lines(lines)
+		if _encounter.visible:
+			_encounter.set_feedback("Action indisponible pour cet envoyé.")
 
 func _host() -> Control:
 	if _explore != null and _explore.visible:
@@ -166,7 +173,7 @@ func _host() -> Control:
 	return _actions
 
 
-func _button(label: String, action: Callable, parent: Node = null) -> void:
+func _button(label: String, action: Callable, parent: Node = null) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -177,12 +184,13 @@ func _button(label: String, action: Callable, parent: Node = null) -> void:
 	)
 	button.pressed.connect(action)
 	(_host() if parent == null else parent).add_child(button)
+	return button
 
-func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
-	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
+func _action(label: String, type: String, actor: int, fields: Dictionary = {}, parent: Node = null) -> Button:
+	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return null
 	if _coop != null and not (_coop.is_game_host() if type == "start" else _coop.can_control_slot(actor)):
-		return
-	_button(label, _send.bind(type, actor, fields))
+		return null
+	return _button(label, _send.bind(type, actor, fields), parent)
 
 func _heading(text: String) -> void:
 	var label := Label.new()
@@ -193,7 +201,8 @@ func _render(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_state = snapshot
-	_story_sprite.hide()
+	if _pause_inventory != null and _state.mode != "map":
+		_pause_inventory.hide()
 	if _end_card_visible:
 		return
 	if demo and _state.get("map", "") == "z0_guardroom":
@@ -206,6 +215,16 @@ func _render(snapshot: Dictionary) -> void:
 			_end_card_visible = true
 			_show_zone_ending(ending, finale.get("credits", []))
 			return
+	if _state.mode in ["dialogue", "special"]:
+		_margin.hide()
+		_battle.hide()
+		_explore.hide()
+		_encounter.show_snapshot(snapshot, _data, _coop)
+		_encounter.set_feedback(_encounter_feedback)
+		_encounter_feedback = ""
+		return
+	_encounter.hide()
+	_encounter_feedback = ""
 	if _state.mode == "combat":
 		_margin.visible = false
 		if _explore.visible:
@@ -214,18 +233,16 @@ func _render(snapshot: Dictionary) -> void:
 		return
 	if _battle.visible:
 		_battle.visible = false
-	# mode carte : l'ecran d'exploration pre-cuit prend le pas sur l'interface
-	# texte — les actions y sont construites par _render_map comme avant,
-	# seule leur conteneur change
 	if _state.mode == "map":
 		for child: Node in _explore.actions_container().get_children():
+			_explore.actions_container().remove_child(child)
 			child.queue_free()
 		_margin.visible = false
 		_explore.show_snapshot(snapshot, _data)
 		_explore.set_log_lines(_lines)
-		if _coop != null:
-			_button("Quitter la partie", _coop.leave_lobby)
 		_render_map()
+		if _pause_overlay != null and _pause_overlay.visible:
+			_refresh_pause_inventory()
 		return
 	_explore.visible = false
 	_margin.visible = true
@@ -243,7 +260,6 @@ func _render(snapshot: Dictionary) -> void:
 	match _state.mode:
 		"map": _render_map()
 		"combat": _render_combat()
-		"dialogue", "special": _render_story()
 		"vat": _render_vat()
 		"defeat":
 			var hero: Dictionary = _state.party[_state.context.actor]
@@ -280,6 +296,8 @@ func _play_trap() -> void:
 	if _state.mode == "defeat": _render(_current_state())
 
 func _event(event: Dictionary) -> void:
+	if _encounter.visible and event.has("text") and event.type not in ["line", "addressed", "witness_clue", "clue"]:
+		_encounter_feedback = event.text
 	match event.type:
 		"roll":
 			var bonuses: Array[String] = []
@@ -304,6 +322,8 @@ func _event(event: Dictionary) -> void:
 			if event.has("text"): _lines.append(event.text)
 	while _lines.size() > 4: _lines.pop_front()
 	_log.text = "\n".join(_lines)
+	if _explore.visible:
+		_explore.set_log_lines(_lines)
 
 func _preset(index: int) -> void:
 	_draft = _data.characters.presets[index].duplicate(true)
@@ -478,82 +498,97 @@ func _render_map() -> void:
 	var leader: int = _state.leader
 	var position: Array = _state.positions[leader]
 	var mist: Dictionary = _state.get("mist", {})
-	var nearby: Dictionary = {}
+	var nearby: Array[Dictionary] = []
+	_primary_context.clear()
 	for event: Dictionary in map.interactions:
 		if not ZoneCatalog.available(event, _state.flags, false): continue
 		if event.has("light"): continue
 		if event.has("enemy") and not event.has("action") and Mist.level_at(mist, [event.x, event.y]) < Mist.DIM: continue
 		if event.has("name") and ZoneCatalog.distance(position, event) <= int(event.get("range", 1)):
-			nearby[event.id] = event
-	_heading("Meneur : " + _state.party[leader].name + " · flèches pour marcher")
-	var directions := {"north": "Nord", "south": "Sud", "west": "Ouest", "east": "Est"}
-	for direction: String in Session.DELTAS:
-		_action(directions[direction], "move", leader, {"option": direction})
-	_action("Attendre un tic", "advance_clock", leader)
+			nearby.append(event)
+	nearby.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_distance := ZoneCatalog.distance(position, a)
+		var b_distance := ZoneCatalog.distance(position, b)
+		return a_distance < b_distance if a_distance != b_distance else str(a.id) < str(b.id))
 	var has_help: bool = Session.has_two_standing_heroes(_state.party)
-	for id: String in nearby:
-		var event: Dictionary = nearby[id]
+	for event in nearby:
+		var id: String = event.id
+		var tile: Array = [event.x, event.y]
 		var action: String = event.get("action", "")
-		if action != "table": _action(event.name, "interact", leader, {"option": id})
+		if action == "vat":
+			_context_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"}, tile)
+		if action != "table":
+			_context_action(event.name, "interact", leader, {"option": id}, tile)
 		match action:
 			"winch":
 				if has_help:
-					_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
-			"vat":
-				_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"})
+					_context_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"}, tile)
 			"camp":
-				_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"})
-				for hero: Dictionary in _state.party: _action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"})
+				_context_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"}, tile)
+				for hero: Dictionary in _state.party:
+					_context_action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"}, tile)
 			"bridge":
 				if has_help:
-					_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
+					_context_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"}, tile)
 			"table":
-				_heading(event.name)
 				if _state.flags.has("z0_implant_used"): continue
 				for hero: Dictionary in _state.party:
 					for skill: String in ["medicine", "technology"]:
-						_action(hero.name + " : poser le Bras armé (" + _data.characters.skills[skill].name + ")", "interact", hero.slot, {"option": id, "method": skill})
-	for hero: Dictionary in _state.party:
-		for item: String in ["ration", "torch", "potion"]:
-			if item == "torch" and Mist.holds_light(hero): continue
-			if int(hero.items.get(item, 0)) > 0:
-				_action("%s : %s (%d)" % [hero.name, ITEM_NAMES.get(item, item), hero.items[item]],
-					"use", hero.slot, {"option": item})
-		if hero.get("torch_lit", false):
-			_action(hero.name + " : éteindre la torche", "light", hero.slot, {"option": "extinguish_torch"})
-		elif not Mist.holds_light(hero) and hero.get("torch_steps", 0) > 0:
-			_action(hero.name + " : rallumer la torche", "light", hero.slot, {"option": "light_torch"})
-		if int(hero.items.get("lantern", 0)) > 0:
-			if not Mist.holds_light(hero) and int(hero.items.get("oil", 0)) > 0:
-				_action(hero.name + " : allumer la lanterne", "light", hero.slot, {"option": "light_lantern"})
-			_action(hero.name + " : poser la lanterne", "light", hero.slot, {"option": "drop_lantern"})
-		elif not Mist.holds_light(hero):
-			for lantern: Dictionary in mist.get("ground_lanterns", []):
-				if lantern.position == position:
-					_action(hero.name + " : ramasser la lanterne", "light", hero.slot,
-						{"option": "pick_lantern", "target": lantern.id})
-		_action("%s : changer de rang" % hero.name, "rank", hero.slot, {"option": "back" if hero.rank == "front" else "front"})
+						_context_action("%s : %s [%s]" % [hero.name, "Bras armé", _data.characters.skills[skill].name],
+							"interact", hero.slot, {"option": id, "method": skill}, tile)
+	for lantern: Dictionary in mist.get("ground_lanterns", []):
+		if lantern.position != position: continue
+		for hero: Dictionary in _state.party:
+			if int(hero.items.get("lantern", 0)) > 0 or (lantern.ticks > 0 and not _has_light_hand(hero)):
+				continue
+			_context_action(hero.name + " : ramasser la lanterne", "light", hero.slot,
+				{"option": "pick_lantern", "target": lantern.id}, position)
 	for light: Dictionary in map.lights:
 		var tile: Array = light.get("position", [light.get("x"), light.get("y")])
 		if light.get("toggleable", false) and ZoneCatalog.distance(position, {"x": tile[0], "y": tile[1]}) <= 1:
 			var lit: bool = mist.get("sources", []).any(func(source: Dictionary) -> bool: return source.id == light.id)
-			_action(light.get("name", "Brasero") + (" : éteindre" if lit else " : allumer"), "light", leader,
-				{"option": "toggle_fixed", "target": light.id})
-	if _state.flags.has("z0_vat_done"): _action("Bilan", "summary", leader)
+			_context_action(light.get("name", "Brasero") + (" : éteindre" if lit else " : allumer"), "light", leader,
+				{"option": "toggle_fixed", "target": light.id}, tile)
+	if _state.flags.has("z0_vat_done"): _context_action("Bilan", "summary", leader, {}, [])
+	_explore.finish_context(_primary_context.get("tile", []))
+
+func _context_action(label: String, kind: String, actor: int, fields: Dictionary, tile: Array) -> void:
+	var primary := _primary_context.is_empty()
+	var button := _action(("[E]  " if primary else "     ") + label, kind, actor, fields)
+	if button != null and primary:
+		_primary_context = {"kind": kind, "actor": actor, "fields": fields, "tile": tile}
+
+func _has_light_hand(hero: Dictionary) -> bool:
+	return not Mist.holds_light(hero) and hero.injuries.get("left_arm") != "lost"
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var map_key: bool = _state.get("mode") == "map" and event is InputEventKey and event.pressed and not event.echo
+	if event.is_action_pressed("ui_cancel") or (map_key and event.keycode == KEY_I):
 		if not _end_card_visible:
 			_toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
 	if _end_card_visible or (_pause_overlay != null and _pause_overlay.visible):
 		return
-	if _state.get("mode") != "map" or not event is InputEventKey or not event.pressed or event.echo: return
-	var directions: Dictionary = {KEY_UP: "north", KEY_DOWN: "south", KEY_LEFT: "west", KEY_RIGHT: "east"}
+	if _encounter.visible and _encounter.finish_on_key(event):
+		get_viewport().set_input_as_handled()
+		return
+	if not map_key: return
+	var directions := {
+		KEY_UP: "north", KEY_W: "north", KEY_DOWN: "south", KEY_S: "south",
+		KEY_LEFT: "west", KEY_A: "west", KEY_RIGHT: "east", KEY_D: "east",
+	}
+	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
+		if not _primary_context.is_empty():
+			_send(_primary_context.kind, _primary_context.actor, _primary_context.fields)
+		get_viewport().set_input_as_handled()
+		return
+	if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
 	if event.keycode in directions:
-		if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
 		_send("move", _state.leader, {"option": directions[event.keycode]})
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_T:
+		_send("advance_clock", _state.leader)
 		get_viewport().set_input_as_handled()
 
 func _toggle_pause() -> void:
@@ -563,6 +598,7 @@ func _toggle_pause() -> void:
 		_build_pause_overlay()
 	_pause_overlay.visible = not _pause_overlay.visible
 	if _pause_overlay.visible:
+		_refresh_pause_inventory()
 		get_viewport().gui_release_focus()
 
 func _build_pause_overlay() -> void:
@@ -603,10 +639,68 @@ func _build_pause_overlay() -> void:
 	_pause_menu = MenuList.new()
 	_pause_menu.font_size = 24
 	var entries: Array[String] = ["Reprendre", "Retour au menu", "Quitter"]
+	if _coop != null:
+		entries.append("Quitter la partie")
 	_pause_menu.set_entries(entries)
 	_pause_menu.activated.connect(_on_pause_menu_activated)
 	content.add_child(_pause_menu)
+	_pause_inventory = ScrollContainer.new()
+	_pause_inventory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pause_inventory.custom_minimum_size.y = clampf(size.y * 0.55, 144.0, 420.0)
+	content.add_child(_pause_inventory)
+	_pause_items = VBoxContainer.new()
+	_pause_items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pause_items.add_theme_constant_override("separation", 8)
+	_pause_inventory.add_child(_pause_items)
 	_pause_overlay.visible = false
+
+func _refresh_pause_inventory() -> void:
+	_pause_inventory.visible = _state.mode == "map"
+	if not _pause_inventory.visible:
+		return
+	for child in _pause_items.get_children():
+		_pause_items.remove_child(child)
+		child.queue_free()
+	var font: Font = load(FONT_PATH)
+	var heading := Label.new()
+	heading.text = "Inventaire & Cordée"
+	heading.add_theme_font_override("font", font)
+	heading.add_theme_font_size_override("font_size", 20)
+	heading.add_theme_color_override("font_color", BONE)
+	_pause_items.add_child(HSeparator.new())
+	_pause_items.add_child(heading)
+	for hero: Dictionary in _state.party:
+		var details := Label.new()
+		var rank: String = "avant" if hero.rank == "front" else "arrière"
+		details.text = "%s · Rang %s" % [hero.name, rank]
+		details.add_theme_font_override("font", font)
+		details.add_theme_color_override("font_color", BONE)
+		_pause_items.add_child(details)
+		var row := HFlowContainer.new()
+		_pause_items.add_child(row)
+		var light_hand := _has_light_hand(hero)
+		for item: String in ["ration", "torch", "potion"]:
+			if item == "torch" and not light_hand: continue
+			var count := int(hero.items.get(item, 0))
+			if count > 0:
+				_inventory_action("%s ×%d" % [ITEM_NAMES[item].capitalize(), count], "use", hero.slot,
+					{"option": item}, row)
+		if hero.get("torch_lit", false):
+			_inventory_action("Éteindre la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "extinguish_torch"}, row)
+		elif light_hand and hero.get("torch_steps", 0) > 0:
+			_inventory_action("Rallumer la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "light_torch"}, row)
+		if int(hero.items.get("lantern", 0)) > 0:
+			if light_hand and int(hero.items.get("oil", 0)) > 0:
+				_inventory_action("Allumer la lanterne", "light", hero.slot, {"option": "light_lantern"}, row)
+			_inventory_action("Poser la lanterne (%d)" % hero.lantern_ticks, "light", hero.slot, {"option": "drop_lantern"}, row)
+		_inventory_action("Changer de rang", "rank", hero.slot, {"option": "back" if hero.rank == "front" else "front"}, row)
+
+func _inventory_action(label: String, kind: String, actor: int, fields: Dictionary, parent: Node) -> void:
+	var button := _action(label, kind, actor, fields, parent)
+	if button != null:
+		button.add_theme_font_override("font", load(FONT_PATH))
+		button.add_theme_font_size_override("font_size", 15)
+		ExploreScreen.style_action_button(button)
 
 func _on_pause_menu_activated(index: int) -> void:
 	match index:
@@ -616,11 +710,14 @@ func _on_pause_menu_activated(index: int) -> void:
 			_return_to_title()
 		2:
 			get_tree().quit()
+		3:
+			_coop.leave_lobby()
 
 func _show_demo_end_card() -> void:
 	_margin.visible = false
 	_battle.visible = false
 	_explore.visible = false
+	_encounter.hide()
 	if _pause_overlay != null:
 		_pause_overlay.visible = false
 	if _end_card_overlay != null:
@@ -685,6 +782,7 @@ func _show_zone_ending(ending: Dictionary, credits: Array) -> void:
 	_margin.hide()
 	_battle.hide()
 	_explore.hide()
+	_encounter.hide()
 	if _pause_overlay != null:
 		_pause_overlay.hide()
 	get_viewport().gui_release_focus()
@@ -822,66 +920,6 @@ func _render_combat() -> void:
 	if c.terrain == "esplanade":
 		for pair: Array in [["oil", "Baril d’huile"], ["ignite", "Renverser le brasero"], ["water", "Baril d’eau"]]:
 			_action(pair[1], "combat", actor, {"option": pair[0]})
-
-func _render_story() -> void:
-	var c: Dictionary = _state.context
-	var special: bool = _state.mode == "special"
-	var def: Dictionary = _data.encounters[c.id] if special else _data.dialogues[c.id]
-	var npc_id := str(def.get("npc", ""))
-	if not npc_id.is_empty():
-		_story_sprite.texture = ZoneArt.npc(npc_id)
-		_story_sprite.show()
-	_title.text = def.name
-	var actor: int = c.engaged if special and c.engaged >= 0 else c.actor
-	var options: Array = def.verbs if special else def.nodes[c.node].options
-	var hero_name: String = _state.party[actor].name
-	var passage: String = def.prompt if special else def.nodes[c.node].text
-	var rows: Array[String] = [passage, "Interpellé : " + hero_name]
-	if not special and def.nodes[c.node].has("addressed_line"):
-		rows.append(def.nodes[c.node].addressed_line.replace("{hero}", hero_name))
-	if not special and (_coop == null or _coop.can_control_slot(actor)):
-		var glimpse: Dictionary = def.nodes[c.node].get("glimpse", {})
-		if not glimpse.is_empty() and _state.party[actor].humanism <= glimpse.max_humanism:
-			rows.append(glimpse.text)
-	if special:
-		var names: Dictionary = {}
-		for clue: Dictionary in def.clues:
-			if c.clues.has(clue.id):
-				if clue.has("names_track"): names[clue.names_track] = def.tracks[clue.names_track].name
-				if clue.get("reaction", false): rows.append("[Témoins] " + clue.text)
-				else: rows.append(clue.text)
-		for track: String in def.tracks:
-			rows.append("%s %s%s" % [names.get(track, "·"), "*".repeat(c.tracks[track]), ".".repeat(int(def.tracks[track].length) - int(c.tracks[track]))])
-	for key: String in c.gestures:
-		rows.append("%s : %s %s" % [_state.party[int(key)].name, c.gestures[key].kind, c.gestures[key].get("choice", "")])
-	_view.text = "\n\n".join(rows)
-	for slot in range(3):
-		var hero: Dictionary = _state.party[slot]
-		_heading(hero.name)
-		for row: Dictionary in options:
-			var allowed: bool = (not row.has("class_id") or row.class_id == hero.class_id) and (not row.has("min_humanism") or hero.humanism >= row.min_humanism) and (not row.has("max_humanism") or hero.humanism <= row.max_humanism) and (not row.has("requires_flag") or _state.flags.has(row.requires_flag))
-			if row.has("min_chrome") and hero.chrome < row.min_chrome and not hero.implants.values().has("auxiliary_cortex"): continue
-			if row.has("requires_track") and c.get("unlocked_track") != row.requires_track: continue
-			if c.has("unlocked_track") and not row.has("requires_track") and row.get("outcome") != "leave": continue
-			if not allowed: continue
-			if not special and c.options_used.has(row.id): continue
-			if special and ((row.get("actor_only", false) and slot != int(c.actor)) or (row.get("ally_only", false) and slot == int(c.actor)) or (row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue
-			if special or slot == actor:
-				var label: String = row.label
-				if row.has("dc"): label += " · DD %d" % row.dc
-				_action(label, "choose", slot, {"option": row.id})
-			if slot != actor:
-				_action("Avis : " + row.label, "gesture", slot, {"option": "advice", "choice": row.id})
-		if slot != actor:
-			var gestures: Array[String] = ["breath", "interpose"]
-			if special:
-				gestures.append("restraint")
-			for gesture: String in gestures:
-				_action({"breath": "Souffle", "interpose": "S’interposer", "restraint": "Retenue"}[gesture], "gesture", slot, {"option": gesture})
-		if special:
-			for clue: Dictionary in def.clues:
-				if clue.has("skill") and not c.clues.has(clue.id) and (not clue.has("requires_flag") or _state.flags.has(clue.requires_flag)):
-					_action("Lire : " + _data.characters.skills[clue.skill].name, "read", slot, {"option": clue.id})
 
 func _render_vat() -> void:
 	var c: Dictionary = _state.context

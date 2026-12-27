@@ -84,9 +84,11 @@ func _title_demo_and_pause() -> void:
 	if campaign_save_unchanged and campaign_save_existed:
 		campaign_save_unchanged = FileAccess.get_modified_time(Session.SAVE_PATH) == campaign_save_mtime
 	_expect(campaign_save_unchanged, "demo camp rest leaves the campaign save untouched")
-	var french_torch_action: bool = demo_gates._explore.actions_container().get_children().any(
-		func(action: Node) -> bool: return action is Button and (action as Button).text == "Orme : torche (1)")
+	demo_gates._toggle_pause()
+	var french_torch_action: bool = demo_gates._pause_items.find_children("*", "Button", true, false).any(
+		func(action: Node) -> bool: return action is Button and (action as Button).text == "Torche ×1")
 	_expect(french_torch_action, "exploration item actions use French display names")
+	demo_gates._toggle_pause()
 	var end_state: Dictionary = state.duplicate(true)
 	end_state.map = "z0_guardroom"
 	demo_gates._render(end_state)

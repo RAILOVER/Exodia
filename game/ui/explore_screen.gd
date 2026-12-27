@@ -12,13 +12,13 @@ const RoomView = preload("res://ui/room_view.gd")
 
 const REF := Vector2(1842, 1328)
 const SCENE_H := 1280.0
-const BAR_H := 48.0
-const PANEL_X := 1330.0
+const BAR_H := REF.y - SCENE_H
 
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
 const BLOOD := Color(0.47, 0.071, 0.063)
-const PANEL_BG := Color(0, 0, 0, 0.78)
+const PANEL_BG := Color(0, 0, 0, 0.84)
+const SEL := Color(0.43, 0.078, 0.071)
 
 var _font: FontFile
 var _room_view: Control
@@ -27,10 +27,11 @@ var _bar_line: ColorRect
 var _bar_left: Label
 var _bar_right: Label
 var _whisper: Label
-var _actions_panel: PanelContainer
+var _context_panel: PanelContainer
 var _actions_scroll: ScrollContainer
 var _actions_box: VBoxContainer
 var _log_label: Label
+var _log_panel: PanelContainer
 
 var _state: Dictionary = {}
 var _catalog: Dictionary = {}
@@ -65,11 +66,14 @@ func _ready() -> void:
 	_bar_left = Label.new()
 	_bar_left.add_theme_font_override("font", _font)
 	_bar_left.add_theme_color_override("font_color", BONE)
+	_bar_left.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_bar_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar_left)
 	_bar_right = Label.new()
 	_bar_right.add_theme_font_override("font", _font)
 	_bar_right.add_theme_color_override("font_color", GREY)
+	_bar_right.text = "Flèches · Marcher    E · Agir    I / Échap · Sac"
+	_bar_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_bar_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar_right)
 
@@ -82,37 +86,46 @@ func _ready() -> void:
 	_whisper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_whisper)
 
+	_log_panel = PanelContainer.new()
+	_log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_log_panel.add_theme_stylebox_override("panel", _panel_style(Color(0, 0, 0, 0.72), Color.TRANSPARENT))
+	_log_panel.hide()
+	add_child(_log_panel)
 	_log_label = Label.new()
 	_log_label.add_theme_font_override("font", _font)
 	_log_label.add_theme_color_override("font_color", BONE)
 	_log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_log_label)
+	_log_panel.add_child(_log_label)
 
-	_actions_panel = PanelContainer.new()
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = PANEL_BG
-	panel_style.border_color = GREY
-	panel_style.set_border_width_all(1)
-	panel_style.content_margin_left = 14
-	panel_style.content_margin_right = 14
-	panel_style.content_margin_top = 10
-	panel_style.content_margin_bottom = 10
-	_actions_panel.add_theme_stylebox_override("panel", panel_style)
-	add_child(_actions_panel)
+	_context_panel = PanelContainer.new()
+	_context_panel.add_theme_stylebox_override("panel", _panel_style(PANEL_BG, GREY))
+	_context_panel.hide()
+	add_child(_context_panel)
 	_actions_scroll = ScrollContainer.new()
-	_actions_panel.add_child(_actions_scroll)
+	_actions_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_context_panel.add_child(_actions_scroll)
 	_actions_box = VBoxContainer.new()
 	_actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions_scroll.add_child(_actions_box)
-	# les boutons sont construits par gates.gd — on les style a leur arrivee
-	# pour qu'ils portent l'esthetique ossuaire quelle que soit leur origine
 	_actions_box.child_entered_tree.connect(_style_action_node)
 
 	resized.connect(_layout)
 	_layout()
 	if not _state.is_empty():
 		show_snapshot(_state, _catalog)
+
+
+static func _panel_style(background: Color, border: Color) -> StyleBoxFlat:
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = background
+	panel_style.border_color = border
+	panel_style.set_border_width_all(1)
+	panel_style.content_margin_left = 14
+	panel_style.content_margin_right = 14
+	panel_style.content_margin_top = 10
+	panel_style.content_margin_bottom = 10
+	return panel_style
 
 
 func _rp(x: float, y: float) -> Vector2:
@@ -125,26 +138,37 @@ func _layout() -> void:
 	_scale = minf(size.x / REF.x, size.y / REF.y)
 	_origin = Vector2((size.x - REF.x * _scale) / 2.0, (size.y - REF.y * _scale) / 2.0)
 	_room_view.position = _rp(0, 0)
-	_room_view.size = Vector2(PANEL_X - 8.0, SCENE_H) * _scale
+	_room_view.size = Vector2(REF.x, SCENE_H) * _scale
 	_bar.position = _rp(0, SCENE_H)
 	_bar.size = Vector2(REF.x * _scale, BAR_H * _scale + size.y - (_origin.y + REF.y * _scale))
 	_bar_line.position = _rp(0, SCENE_H)
 	_bar_line.size = Vector2(REF.x * _scale, maxf(1.0, 2.0 * _scale))
-	var fs := _font_size(20)
+	var fs := _font_size(22)
 	_bar_left.add_theme_font_size_override("font_size", fs)
-	_bar_left.position = _rp(18, SCENE_H + 10)
+	_bar_left.position = _rp(18, SCENE_H + 5)
+	_bar_left.size = Vector2(1140, BAR_H - 5.0) * _scale
 	_bar_right.add_theme_font_size_override("font_size", fs)
-	_bar_right.position = _rp(REF.x - 560, SCENE_H + 10)
-	# panneau d'actions a droite, sur la zone sombre du tableau — taille fixe,
-	# le defilement prend le relais quand les actions sont nombreuses
-	_actions_panel.position = _rp(PANEL_X, 60)
-	_actions_panel.size = Vector2(460, 1080) * _scale
+	_bar_right.position = _rp(1170, SCENE_H + 5)
+	_bar_right.size = Vector2(REF.x - 1188, BAR_H - 5.0) * _scale
 	_whisper.add_theme_font_size_override("font_size", _font_size(26))
-	_whisper.position = _rp(0, 1120)
-	_whisper.size = Vector2(1330, 48) * _scale
-	_log_label.add_theme_font_size_override("font_size", _font_size(15))
-	_log_label.position = _rp(24, 24)
-	_log_label.size = Vector2(900, 260) * _scale
+	_whisper.position = _rp(0, SCENE_H - 48)
+	_whisper.size = Vector2(REF.x, 42) * _scale
+	_log_label.add_theme_font_size_override("font_size", _font_size(23))
+	_log_panel.position = _rp(24, 24)
+	_log_panel.size = Vector2(750 * _scale, 0)
+	for child in _actions_box.get_children():
+		_style_action_node(child)
+	_layout_context()
+
+
+func _layout_context() -> void:
+	var count := _actions_box.get_child_count()
+	if count == 0:
+		return
+	var height := mini(3, count) * (_font_size(26) + 14) + 20
+	var width := maxf(270.0, 670 * _scale)
+	_context_panel.size = Vector2(width, height)
+	_context_panel.position = _rp(24, SCENE_H - 14) - Vector2(0, height)
 
 
 func _style_action_node(node: Node) -> void:
@@ -152,23 +176,30 @@ func _style_action_node(node: Node) -> void:
 		var button: Button = node
 		button.flat = true
 		button.add_theme_font_override("font", _font)
-		button.add_theme_font_size_override("font_size", _font_size(16))
-		button.add_theme_color_override("font_color", BONE)
-		button.add_theme_color_override("font_hover_color", Color(1, 0.92, 0.8))
-		button.add_theme_color_override("font_pressed_color", Color(1, 0.8, 0.6))
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0, 0, 0, 0)
-		var hover := StyleBoxFlat.new()
-		hover.bg_color = Color(0.43, 0.078, 0.071, 0.85)
-		button.add_theme_stylebox_override("normal", bg)
-		button.add_theme_stylebox_override("hover", hover)
-		button.add_theme_stylebox_override("pressed", hover)
-		button.add_theme_stylebox_override("focus", bg)
-	elif node is Label:
-		var label: Label = node
-		label.add_theme_font_override("font", _font)
-		label.add_theme_font_size_override("font_size", _font_size(16))
-		label.add_theme_color_override("font_color", GREY)
+		button.add_theme_font_size_override("font_size", _font_size(26))
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		style_action_button(button)
+
+
+static func style_action_button(button: Button) -> void:
+	button.add_theme_color_override("font_color", BONE)
+	button.add_theme_color_override("font_hover_color", Color(1, 0.92, 0.8))
+	button.add_theme_color_override("font_pressed_color", Color(1, 0.8, 0.6))
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color.TRANSPARENT
+	bg.content_margin_left = 6
+	bg.content_margin_right = 6
+	bg.content_margin_top = 2
+	bg.content_margin_bottom = 2
+	var hover := bg.duplicate() as StyleBoxFlat
+	hover.bg_color = SEL
+	button.add_theme_stylebox_override("normal", bg)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	var focus := bg.duplicate() as StyleBoxFlat
+	focus.border_color = GREY
+	focus.set_border_width_all(1)
+	button.add_theme_stylebox_override("focus", focus)
 
 
 func _font_size(ref_px: float) -> int:
@@ -187,18 +218,12 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
 	var leader: int = _state.leader
 	var map: Dictionary = _catalog.rooms[_state.map]
 	var mist: Dictionary = _state.get("mist", {})
-	var torch_times := PackedStringArray()
-	var lantern_times := PackedStringArray()
-	for equipment: Dictionary in mist.get("portable", []):
-		if equipment.torch_lit: torch_times.append(str(equipment.torch_ticks))
-		if equipment.lantern_ticks > 0: lantern_times.append(str(equipment.lantern_ticks))
-	for lantern: Dictionary in mist.get("ground_lanterns", []):
-		if lantern.ticks > 0: lantern_times.append("%d (sol)" % lantern.ticks)
-	_bar_left.text = "%s  ·  %s  ·  Torches (%s)  ·  Lanternes (%s)  ·  Tics %d" % [
-		str(map.name).to_upper(), _state.party[leader].name, "—" if torch_times.is_empty() else "/".join(torch_times),
-		"—" if lantern_times.is_empty() else "/".join(lantern_times), mist.get("tick", 0)]
+	var stats := PackedStringArray()
+	for hero: Dictionary in _state.party:
+		stats.append("%s%s · PV %d · Hum %d" % [
+			"› " if hero.slot == leader else "", str(hero.name).left(9), hero.hp, hero.humanism])
+	_bar_left.text = "  /  ".join(stats)
 	_whisper.text = mist.get("whisper", "")
-	_bar_right.text = "flèches : marcher · clic : agir · Échap : menu"
 	_layout()
 	_room_view.show_room(_state, map)
 
@@ -206,6 +231,14 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
 func set_log_lines(lines: Array[String]) -> void:
 	if _log_label != null:
 		_log_label.text = "\n".join(lines)
+		_log_panel.visible = not lines.is_empty()
+		_log_panel.size.y = 0
+
+
+func finish_context(primary_tile: Array) -> void:
+	_context_panel.visible = _actions_box.get_child_count() > 0
+	_room_view.set_primary_tile(primary_tile)
+	_layout_context()
 
 
 func actions_container() -> VBoxContainer:
