@@ -97,7 +97,7 @@
             "effects": {
               "flag": "z11_jester_bargain_taken",
               "humanism": -4,
-              "items": {"tonic": 1, "ration": 1},
+              "items": {"it_bitter_tonic": 1, "ration": 1},
               "text": "Ton rire sonne faux contre la vitre verte. Le Bouffon applaudit : « Tu feras un parfait spectateur au Cirque ! »"
             }
           },
@@ -195,7 +195,7 @@
   },
   "z11_punitive_candle_dlg": {
     "name": "La bougie câblée du gâteau",
-    "npc": "jester",
+    "npc": "",
     "proposition": "[PROPOSITION]",
     "target": ["lowest_humanism", "random"],
     "interpose_dc": 14,

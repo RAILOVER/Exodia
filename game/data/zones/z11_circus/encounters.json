@@ -1,4 +1,9 @@
 {
+  "z11_jester_boss_talk": {
+    "combat": {
+      "killed_effects": {"flag": "z11_jester_killed"}
+    }
+  },
   "z11_jester_duel": {
     "name": "Le Bouffon",
     "npc": "jester",

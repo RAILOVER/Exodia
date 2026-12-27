@@ -488,7 +488,7 @@
       "lights": [
         {
           "id": "z5_daughter_lamp",
-          "x": 13,
+          "x": 8,
           "y": 3,
           "radius": 3,
           "lit": false,

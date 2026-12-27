@@ -52,6 +52,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 	for entry: Dictionary in initiatives: order.append(entry.slot)
 	var esplanade: bool = terrain == "esplanade"
 	var oil: bool = esplanade and _session._state.flags.has("z0_oil_barrel")
+	var water: bool = esplanade and _session._state.flags.has("z0_water_barrel")
 	var fire: bool = esplanade and _session._state.flags.has("z0_braziers")
 	var scenery: Dictionary = {"ignite": true} if fire else {}
 	_session._state.mode = "combat"
@@ -62,7 +63,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		"story_roll": story.get("story_roll", {}), "talk_profile": profile_id,
 		"talk_feedback": story.get("feedback", ""),
 		"also_complete": story.get("also_complete", []),
-		"oil": oil, "fire": fire, "water": false, "scenery": scenery, "last_cut": -2,
+		"oil": oil, "fire": fire, "water": water, "scenery": scenery, "last_cut": -2,
 		"completion": completion if not completion.is_empty() else id + "_done"}
 	_session._emit("combat_started", {"id": id, "terrain": terrain, "initiative": initiatives,
 		"darkness": _session._state.context.darkness, "surprise": _session._state.context.surprise,
