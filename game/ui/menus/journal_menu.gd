@@ -18,7 +18,12 @@ func _build() -> void:
 	var room: Dictionary = catalog.rooms.get(state.get("map", ""), {})
 	var zone := make_panel(body)
 	var zone_data: Dictionary = catalog.zones.get(room.get("zone", zone_id), {})
-	zone.add_child(make_label("Zone actuelle : %s" % zone_data.get("name", "Inconnue"), Style.BONE, 21))
+	var current_zone := HBoxContainer.new()
+	zone.add_child(current_zone)
+	var short_id := str(zone_data.get("short_id", "")).to_upper()
+	if not short_id.is_empty():
+		current_zone.add_child(make_label(short_id, Style.RED, 17))
+	current_zone.add_child(make_label("Zone actuelle : %s" % zone_data.get("name", "Inconnue"), Style.BONE, 21))
 
 	var night := make_panel(body)
 	night.add_child(make_label("LES TROIS VERSIONS DE LA NUIT", Style.GREY, 15))
