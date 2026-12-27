@@ -157,7 +157,7 @@ func _title_demo_and_pause() -> void:
 	var cancel := InputEventAction.new()
 	cancel.action = "ui_cancel"
 	cancel.pressed = true
-	pause_gates._input(cancel)
+	root.push_input(cancel)
 	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
 	_expect(root.gui_get_focus_owner() == pause_gates._pause_menu, "opening pause moves focus to the pause menu")
 	var menu_down := InputEventAction.new()

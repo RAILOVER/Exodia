@@ -1,7 +1,6 @@
 extends "res://ui/menus/menu_overlay.gd"
 
 const Catalog = preload("res://systems/zone_catalog.gd")
-const Slots = preload("res://ui/menus/save_slots.gd")
 const NIGHT := [
 	["Version de Medusa", "z7_system_record", ["version_1", "z7_unauthorized_key_heard"]],
 	["Version des bas-fonds", "z7_lower_testimony", ["version_2", "s5_testimony", "z4_witness_heard"]],
@@ -12,23 +11,14 @@ var state: Dictionary = {}
 
 
 func _build() -> void:
-	make_sections("Journal", "Z0 — Z7   /   TRACES ET TÉMOIGNAGES")
+	make_sections("Journal")
 	var catalog := Catalog.load_gameplay()
 	var flags: Dictionary = state.get("flags", {})
 	var zone_id := str(state.get("zone", state.get("zone_id", ""))).to_lower()
-	var short_id := zone_id.get_slice("_", 0)
-	if short_id.is_empty():
-		short_id = str(state.get("map", "")).get_slice("_", 0)
-	var position := Slots.ZONE_IDS.keys().find(short_id)
+	var room: Dictionary = catalog.rooms.get(state.get("map", ""), {})
 	var zone := make_panel(body)
-	var zone_data: Dictionary = catalog.zones.get(Slots.ZONE_IDS.get(short_id, ""), {})
+	var zone_data: Dictionary = catalog.zones.get(room.get("zone", zone_id), {})
 	zone.add_child(make_label("Zone actuelle : %s" % zone_data.get("name", "Inconnue"), Style.BONE, 21))
-	var progress := HBoxContainer.new()
-	zone.add_child(progress)
-	for index in range(8):
-		var stamp := make_label("Z%d" % index, Style.RED if index == position else Style.BONE if index < position else Style.GREY, 17)
-		stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		progress.add_child(stamp)
 
 	var night := make_panel(body)
 	night.add_child(make_label("LES TROIS VERSIONS DE LA NUIT", Style.GREY, 15))
@@ -48,8 +38,8 @@ func _build() -> void:
 	var notes := make_panel(body)
 	notes.add_child(make_label("NOTES & INDICES DÉCOUVERTS", Style.GREY, 15))
 	var recorded: Dictionary = {}
-	for room: Dictionary in catalog.rooms.values():
-		for event: Dictionary in room.get("events", []):
+	for area: Dictionary in catalog.rooms.values():
+		for event: Dictionary in area.get("events", []):
 			var key := str(event.get("fragment", ""))
 			if event.get("action") == "journal":
 				key = "z0_journal_seen" if flags.has("z0_journal_seen") else "journal_seen"

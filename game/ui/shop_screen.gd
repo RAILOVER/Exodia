@@ -5,6 +5,7 @@ signal command_requested(kind: String, actor: int, fields: Dictionary)
 const Shop = preload("res://systems/shop.gd")
 const Hud = preload("res://ui/hud_icons.gd")
 const ThemeStyle = preload("res://ui/theme/exodia_theme.gd")
+const FocusNavigation = preload("res://ui/focus_navigation.gd")
 const ITEM_NAMES := {"bandage": "Bandage", "scrap": "Ferraille", "oil": "Huile"}
 const PART_NAMES := {"left_arm": "Bras gauche", "right_arm": "Bras droit"}
 const PRICE_MARKS := {
@@ -98,6 +99,7 @@ func show_snapshot(state: Dictionary, catalog: Dictionary, can_control: Callable
 			var mark := (" ✓" if c.checked.get(pair[1], false) else " ×") if checked else ""
 			_button(footer, pair[0] + mark, "talk", pair[1], c.actor, enabled and not checked)
 		_button(footer, "Partir", "close", "", c.actor, enabled)
+	FocusNavigation.restore(_layout)
 
 func _card(grid: GridContainer, implant: Dictionary, id: String, actor: int, hero: Dictionary,
 		discount: int, sold: bool, available: bool) -> void:

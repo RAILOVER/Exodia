@@ -21,6 +21,7 @@ var _items: VBoxContainer
 var _detail_name: Label
 var _detail_art: TextureRect
 var _detail_description: Label
+var _back_button: Button
 
 
 func _build() -> void:
@@ -46,11 +47,14 @@ func _build() -> void:
 	_detail_description = make_label("", Style.BONE, 17)
 	detail.add_child(_detail_description)
 	refresh(state)
-	make_back_button()
+	_back_button = make_back_button()
 
 
 func refresh(snapshot: Dictionary) -> void:
 	state = snapshot
+	var focused := get_viewport().gui_get_focus_owner()
+	var restore := focused == null or is_ancestor_of(focused)
+	clear_focus_chain()
 	for child in _items.get_children():
 		_items.remove_child(child)
 		child.queue_free()
@@ -76,6 +80,13 @@ func refresh(snapshot: Dictionary) -> void:
 			var actions := HFlowContainer.new()
 			_items.add_child(actions)
 			party_actions.call(hero, actions)
+			for button: Node in actions.get_children():
+				if button is Button:
+					watch_focus(button, false)
+	if is_instance_valid(_back_button):
+		watch_focus(_back_button, false)
+		if restore and is_visible_in_tree():
+			restore_focus()
 
 
 func _add_group(column: VBoxContainer, title: String, items: Dictionary, hero := {}) -> void:

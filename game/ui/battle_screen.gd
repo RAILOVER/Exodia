@@ -10,6 +10,7 @@
 signal command_requested(kind: String, actor: int, fields: Dictionary)
 
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
+const FocusNavigation = preload("res://ui/focus_navigation.gd")
 const BAKED := "res://assets/baked/battle/"
 const ZoneArt = preload("res://ui/zone_art.gd")
 const Combat = preload("res://systems/combat.gd")
@@ -293,6 +294,7 @@ func _font_size(ref_px: float) -> int:
 
 func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Callable = Callable()) -> void:
 	var previous_mode: String = _state.get("mode", "")
+	var previous_revision: int = _state.get("revision", -1)
 	_state = snapshot
 	_catalog = catalog
 	_can_control = can_control if can_control.is_valid() else func(_slot: int) -> bool: return true
@@ -309,6 +311,8 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Calla
 		_close_target_panel()
 		_roll_box.hide()
 		_last_roll.clear()
+	elif combat and previous_revision != snapshot.get("revision", -1):
+		_close_target_panel()
 	if _mercy != null:
 		remove_child(_mercy)
 		_mercy.queue_free()
@@ -357,7 +361,10 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Calla
 		_response.hide()
 	_fill_cards()
 	_layout()
-	if mode == "vat":
+	if combat:
+		var scope := _target_panel if _target_panel.visible else _cmd_panel
+		FocusNavigation.restore(scope)
+	elif mode == "vat":
 		_story_panel.begin_vat(_state.party[_actor].name, _scale)
 	elif not combat:
 		_story_panel.show_story(_state, _catalog, _can_control, _scale)
@@ -433,6 +440,7 @@ func _fill_commands() -> void:
 
 func _build_command_rows() -> void:
 	for row: Dictionary in _cmd_rows:
+		row.button.get_parent().remove_child(row.button)
 		row.button.queue_free()
 	_cmd_rows.clear()
 	if _cmd_panel.get_child_count() == 0:
@@ -599,6 +607,7 @@ func _open_submenu(sub: String) -> void:
 
 func _build_target_rows(sub: String, attack_modes: Array[String]) -> void:
 	for row: Dictionary in _target_rows:
+		row.button.get_parent().remove_child(row.button)
 		row.button.queue_free()
 	_target_rows.clear()
 	if _target_panel.get_child_count() == 0:
@@ -619,6 +628,7 @@ func _build_target_rows(sub: String, attack_modes: Array[String]) -> void:
 			Hud.button(button, entry.icon, entry.label, _font_size(36))
 		button.pressed.connect(_on_target_chosen.bind(entry, sub))
 		button.mouse_entered.connect(_select_target_row.bind(i))
+		button.focus_entered.connect(_select_target_row.bind(i))
 		_target_panel.get_child(0).add_child(button)
 		_target_rows.append({"button": button, "entry": entry})
 	# la bascule puissante/secondaire est un choix à part, en pied de panneau
@@ -640,6 +650,11 @@ func _build_target_rows(sub: String, attack_modes: Array[String]) -> void:
 	_layout()
 	if _target_title != null:
 		_target_title.visible = _target_panel.visible
+	if _target_panel.visible:
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused != null and _cmd_panel.is_ancestor_of(focused):
+			focused.release_focus()
+		FocusNavigation.restore(_target_panel)
 
 
 func _target_row_height() -> float:
@@ -757,6 +772,14 @@ func _close_target_panel() -> void:
 	_nav.power = false
 	_nav.secondary = false
 	_update_target_line()
+
+
+func dismiss_target_panel() -> bool:
+	if not _target_panel.visible:
+		return false
+	_close_target_panel()
+	FocusNavigation.restore(_cmd_panel)
+	return true
 
 
 # ---------------------------------------------------------------------------

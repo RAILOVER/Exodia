@@ -1,6 +1,7 @@
 extends Control
 
 const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
+const Settings = preload("res://ui/menus/settings_store.gd")
 const Hud = preload("res://ui/hud_icons.gd")
 const MODES: Array[String] = [NetTransport.MODE_SOLO, NetTransport.MODE_ENET, NetTransport.MODE_STEAM]
 const ACCENT: Color = Color("#e7ae79")
@@ -38,6 +39,7 @@ var _game_view: Control
 
 
 func _ready() -> void:
+	Settings.ensure_menu_gamepad_bindings()
 	_build_screen()
 	_session.connected.connect(_on_connected)
 	_session.connection_failed.connect(_on_connection_failed)
@@ -54,6 +56,7 @@ func _ready() -> void:
 		_mode.select(2)
 		_on_mode_changed(2)
 		_on_steam_invite(args[invite_argument + 1], 0)
+	_mode.grab_focus()
 
 
 func _build_screen() -> void:
@@ -66,6 +69,7 @@ func _build_screen() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.follow_focus = true
 	add_child(scroll)
 	_lobby_panels.append(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -112,6 +116,7 @@ func _build_screen() -> void:
 	layout.add_child(actions)
 	_create = _button(actions, "Créer", _on_create)
 	_leave = _button(actions, "Quitter", _session.leave_lobby)
+	_button(actions, "Titre", _return_to_title)
 
 	_join_row = HBoxContainer.new()
 	layout.add_child(_join_row)
@@ -326,6 +331,7 @@ func _on_session_ended() -> void:
 		for panel: Control in _lobby_panels:
 			panel.show()
 		LoadingScreen.flash(get_tree())
+		_mode.grab_focus()
 	_write_status("DÉCONNECTÉ // Session fermée.")
 	_refresh()
 
@@ -444,6 +450,21 @@ func _refresh() -> void:
 	_start.disabled = not is_host or not all_ready or _session.started
 	_load_camp.visible = is_enet and is_host and not _session.started and _session.has_camp_save()
 	_load_camp.disabled = _start.disabled
+	var focused := get_viewport().gui_get_focus_owner()
+	if not is_instance_valid(_game_view) and (focused == null or not focused.is_visible_in_tree() \
+			or (focused is BaseButton and focused.disabled)):
+		(_ready_button if online else _mode).grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(_game_view) and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_return_to_title()
+
+
+func _return_to_title() -> void:
+	_session.leave_lobby()
+	LoadingScreen.change_scene(get_tree(), "res://ui/title/title_screen.tscn")
 
 
 func _show_error(operation: String, error: Error) -> void:

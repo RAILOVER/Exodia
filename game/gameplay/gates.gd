@@ -16,6 +16,7 @@ const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
 const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
+const FocusNavigation = preload("res://ui/focus_navigation.gd")
 const Items = preload("res://systems/items.gd")
 const Hud = preload("res://ui/hud_icons.gd")
 const CreationPreview = preload("res://ui/lobby/creation_preview.gd")
@@ -60,7 +61,7 @@ var _primary_context: Dictionary = {}
 var _end_card_overlay: Control
 var _end_menu: MenuList
 var _end_card_visible := false
-var _shown_zone := ""
+var _shown_map := ""
 var _shown_mode := ""
 var _creation_art: VBoxContainer
 
@@ -105,6 +106,7 @@ func _ready() -> void:
 	story_column.add_child(_creation_art)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.x = 350
+	scroll.follow_focus = true
 	middle.add_child(scroll)
 	_actions = VBoxContainer.new()
 	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -235,12 +237,11 @@ func _render(snapshot: Dictionary) -> void:
 	if _state.mode != "shop": _shop_screen.hide()
 	if _end_card_visible:
 		return
-	var zone := str(_state.get("zone", ""))
+	var map_id := str(_state.get("map", ""))
 	var mode: String = _state.mode
-	if (not _shown_zone.is_empty() and zone != _shown_zone) or (not _shown_mode.is_empty()
-			and mode != _shown_mode and (mode in ["map", "combat", "creation"] or _shown_mode == "combat")):
+	if not _shown_mode.is_empty() and (map_id != _shown_map or mode != _shown_mode):
 		LoadingScreen.flash(get_tree())
-	_shown_zone = zone
+	_shown_map = map_id
 	_shown_mode = mode
 	if _state.mode != "defeat" and _game_over != null:
 		_game_over.hide()
@@ -276,6 +277,7 @@ func _render(snapshot: Dictionary) -> void:
 		if _state.mode == "vat":
 			var story: Control = _battle._story_panel
 			_render_vat(story._passage, story._choices)
+			FocusNavigation.restore(story._choices)
 		return
 	if _battle.visible:
 		_battle.visible = false
@@ -301,6 +303,7 @@ func _render(snapshot: Dictionary) -> void:
 	if _state.mode == "creation":
 		_margin.theme = ThemeStyle.load_theme()
 		_render_creation()
+		FocusNavigation.restore(_actions)
 		return
 	_view.add_theme_font_size_override("font_size", 15)
 	_view.remove_theme_font_override("font")
@@ -312,6 +315,7 @@ func _render(snapshot: Dictionary) -> void:
 				_state.steps, "clé trouvée" if _state.party.any(func(hero: Dictionary) -> bool: return hero.items.has("postern_key")) else "sans clé",
 				"neutralisée" if _state.flags.has("z0_sentinel_done") else "évitée"]
 			_action("Revenir au corps de garde", "continue", _state.leader)
+			FocusNavigation.restore(_actions)
 
 func _can_control_actor(actor: int) -> bool:
 	return _coop == null or _coop.can_control_slot(actor)
@@ -641,7 +645,8 @@ func _has_light_hand(hero: Dictionary) -> bool:
 	return not Mist.holds_light(hero) and hero.injuries.get("left_arm") != "lost"
 
 func _input(event: InputEvent) -> void:
-	if _cutscene_player.visible or _end_card_visible or _state.get("mode") == "defeat":
+	if _cutscene_player.visible or _end_card_visible or _state.get("mode") == "defeat" \
+			or LoadingScreen.is_covering(get_tree()):
 		return
 	var map_key: bool = _state.get("mode") == "map" and event is InputEventKey and event.pressed and not event.echo
 	if map_key and event.keycode == KEY_I:
@@ -653,10 +658,6 @@ func _input(event: InputEvent) -> void:
 			_pause_overlay.open_inventory()
 		return
 	if _pause_overlay != null and _pause_overlay.visible:
-		return
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_toggle_pause()
 		return
 	if _battle.visible and _battle.finish_story_on_key(event):
 		get_viewport().set_input_as_handled()
@@ -671,16 +672,37 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_send("move", _state.leader, {"option": entry[2]})
 			return
-	if not map_key: return
-	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
+	var actions: HBoxContainer = _explore.actions_container()
+	var focused := get_viewport().gui_get_focus_owner()
+	if event is InputEventJoypadButton and event.pressed \
+			and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] \
+			and actions.get_child_count() > 0:
+		var direction := 1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1
+		var index := focused.get_index() if focused != null and focused.get_parent() == actions else 0
+		actions.get_child(posmod(index + direction, actions.get_child_count())).grab_focus()
+		get_viewport().set_input_as_handled()
+		return
+	if (map_key and event.keycode == KEY_E) or event.is_action_pressed("ui_accept"):
+		if event.is_action_pressed("ui_accept") and focused != null and focused.get_parent() == actions:
+			return
 		if not _primary_context.is_empty():
 			_send(_primary_context.kind, _primary_context.actor, _primary_context.fields)
 		get_viewport().set_input_as_handled()
 		return
+	if not map_key: return
 	if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
 	if event.keycode == KEY_T:
 		_send("advance_clock", _state.leader)
 		get_viewport().set_input_as_handled()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel") or _cutscene_player.visible or _end_card_visible \
+			or _state.get("mode") == "defeat" or LoadingScreen.is_covering(get_tree()) \
+			or (_pause_overlay != null and _pause_overlay.visible):
+		return
+	if not _battle.visible or not _battle.dismiss_target_panel():
+		_toggle_pause()
+	get_viewport().set_input_as_handled()
 
 func _toggle_pause() -> void:
 	if _end_card_visible or _state.get("mode") == "defeat":
@@ -810,7 +832,7 @@ func _show_demo_end_card() -> void:
 	center.add_child(content)
 
 	var banner := Label.new()
-	banner.text = "########################################\n##           FIN DE LA DÉMO           ##\n########################################"
+	banner.text = "FIN DE LA DÉMO"
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_font_override("font", load(FONT_PATH))
 	banner.add_theme_font_size_override("font_size", maxi(28, int(round(size.y * 0.052))))

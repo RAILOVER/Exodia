@@ -304,10 +304,14 @@ func _swap_to_gates(is_demo: bool, record: Dictionary, slot: int) -> void:
 	gates.set("save_slot_index", slot)
 	gates.set("saved_play_time_sec", int(record.get("play_time_sec", 0)))
 	var tree := get_tree()
+	hide()
 	tree.root.add_child(gates)
 	if not record.is_empty() and not gates.get("initial_checkpoint_loaded"):
+		gates.hide()
 		gates.queue_free()
+		show()
 		_close_overlay()
+		_menu.grab_focus()
 		_footer.text = "Impossible de charger ce feu de camp."
 		return
 	tree.current_scene = gates
