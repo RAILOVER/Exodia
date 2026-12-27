@@ -23,12 +23,83 @@
         "text": "« 17 h 00. Repos. » Tous s’assoient. Un homme tombe. Personne ne le regarde.",
         "options": [
           {
+            "id": "z1_waiting_faithful_choice",
+            "label": "Faire préciser à qui s’adresse l’ordre",
+            "next": "choice"
+          },
+          {
             "id": "ask",
             "label": "Depuis quand attendez-vous ?",
             "effects": {
               "flag": "LORE_Z1_PNJ_01",
               "text": "« Des années. Je ne pars pas sans consigne. »"
             }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Il te regarde enfin. Sa main attend encore la fin de la consigne.",
+        "options": [
+          {
+            "id": "z1_waiting_faithful_choice_check",
+            "label": "Répéter l’heure sur le même ton",
+            "skill": "performance",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "on_fail_fight": {
+              "enemy": "z1_obedient_enforcer",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": []
+            },
+            "failure": {
+              "text": "Le mot « repos » sort de l’écran. Il entend autre chose."
+            }
+          },
+          {
+            "label": "Lui parler comme à un voisin",
+            "lineage": "human",
+            "min_humanism": 75,
+            "id": "z1_waiting_faithful_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z1_waiting_faithful_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "rest"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Une pause. Même pour ceux qui n’ont plus de poste ? » Ses doigts lâchent sa manche.",
+        "options": [
+          {
+            "id": "z1_waiting_faithful_choice_accept",
+            "label": "Lui laisser sa pause",
+            "effects": {
+              "flag": "z1_faithful_pause",
+              "humanism": 2
+            }
+          },
+          {
+            "id": "z1_waiting_faithful_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "rest"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Il ne répond plus qu’à l’écran.",
+        "options": [
+          {
+            "id": "z1_waiting_faithful_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z1_waiting_faithful_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "rest"
           }
         ]
       }
@@ -78,13 +149,67 @@
         "text": "« Ils attendent une voix qui leur dise quand rentrer, manger, dormir. »",
         "options": [
           {
-            "id": "z1_refugee_return",
-            "label": "Lui demander si vous pouvez faire autre chose",
-            "next": "z1_refugee_intro"
+            "id": "z1_refugee_choice",
+            "label": "Parler des patrouilles de l’arcade",
+            "next": "choice"
+          },
+          {"id": "z1_refugee_return", "label": "Lui demander si vous pouvez faire autre chose", "next": "z1_refugee_intro"},
+          {"id": "z1_refugee_leave_city", "label": "Le laisser à l’abri sous son arcade"}
+        ]
+      },
+      "choice": {
+        "text": "« Elles ne changent pas de trajet. Elles changent parfois de signal. »",
+        "options": [
+          {
+            "id": "z1_refugee_choice_check",
+            "label": "Recouper le signal avec celui de la relève",
+            "skill": "history",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z0_relief_mark",
+            "failure": {
+              "flag": "z1_refugee_wary"
+            }
           },
           {
-            "id": "z1_refugee_leave_city",
-            "label": "Le laisser à l’abri sous son arcade"
+            "id": "z1_refugee_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z1_refugee_city"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Il te glisse un bout de fer et répète le signal, si bas que seuls les plus proches l’entendent.",
+        "options": [
+          {
+            "id": "z1_refugee_choice_accept",
+            "label": "Retenir le signal sans le répéter",
+            "effects": {
+              "flag": "z1_patrol_signal",
+              "items": {
+                "scrap": 1
+              }
+            }
+          },
+          {
+            "id": "z1_refugee_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z1_refugee_city"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "« Si tu le dis comme ça, ils te suivront jusqu’ici. »",
+        "options": [
+          {
+            "id": "z1_refugee_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z1_refugee_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z1_refugee_city"
           }
         ]
       }
@@ -103,44 +228,78 @@
         "text": "Le voyant du casier est éteint. La serrure est encore en place.",
         "options": [
           {
-            "id": "z1_locker_technology",
-            "label": "Court-circuiter le verrou dans le boîtier du casier",
-            "skill": "technology",
-            "dc": 12,
-            "on_fail_next": "z1_locker_intro",
+            "id": "z1_watch_locker_dlg_choice",
+            "label": "Examiner le registre d’entretien",
+            "next": "choice"
+          },
+          {"id": "z1_locker_technology", "label": "Court-circuiter le verrou dans le boîtier du casier",
+           "skill": "technology", "dc": 12, "on_fail_next": "z1_locker_intro",
+           "failure": {"text": "Une étincelle jaillit du boîtier. Le verrou ne bouge pas."},
+           "effects": {"items": {"scrap": 2, "ration": 1}, "flag": "z1_locker_opened",
+                       "text": "Le verrou cède : une ration et deux pièces de ferraille."}},
+          {"id": "z1_locker_athletics", "label": "Faire levier sous la porte du casier",
+           "skill": "athletics", "dc": 12, "on_fail_next": "z1_locker_intro",
+           "failure": {"text": "La tôle plie sous l’effort, mais la porte reste fermée."},
+           "effects": {"items": {"scrap": 2, "ration": 1}, "flag": "z1_locker_opened",
+                       "text": "Le verrou cède : une ration et deux pièces de ferraille."}},
+          {"id": "z1_locker_leave", "label": "Laisser le casier en place et s’éloigner"}
+        ]
+      },
+      "choice": {
+        "text": "Le même signe revient près des casiers ouverts de force. Il manque une encoche.",
+        "options": [
+          {
+            "id": "z1_watch_locker_dlg_choice_check",
+            "label": "Déduire de quel côté libérer le ressort",
+            "skill": "investigation",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z1_patrol_signal",
+            "wounded_disadvantage": true,
             "failure": {
-              "text": "Une étincelle jaillit du boîtier. Le verrou ne bouge pas."
-            },
-            "effects": {
-              "items": {
-                "scrap": 2,
-                "ration": 1
-              },
-              "flag": "z1_locker_opened",
-              "text": "Le verrou cède : une ration et deux pièces de ferraille."
+              "flag": "z1_watch_alarm"
             }
           },
           {
-            "id": "z1_locker_athletics",
-            "label": "Faire levier sous la porte du casier",
-            "skill": "athletics",
-            "dc": 12,
-            "on_fail_next": "z1_locker_intro",
-            "failure": {
-              "text": "La tôle plie sous l’effort, mais la porte reste fermée."
-            },
+            "id": "z1_watch_locker_dlg_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z1_locker_intro"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Le ressort tombe dans ta main sans que la tôle ne sonne.",
+        "options": [
+          {
+            "id": "z1_watch_locker_dlg_choice_accept",
+            "label": "Vider le casier sans bruit",
             "effects": {
+              "flag": "z1_locker_opened",
               "items": {
                 "scrap": 2,
                 "ration": 1
-              },
-              "flag": "z1_locker_opened",
-              "text": "Le verrou cède : une ration et deux pièces de ferraille."
+              }
             }
           },
           {
-            "id": "z1_locker_leave",
-            "label": "Laisser le casier en place et s’éloigner"
+            "id": "z1_watch_locker_dlg_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z1_locker_intro"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le ressort s’est coincé. Quelqu’un a entendu la tôle vibrer.",
+        "options": [
+          {
+            "id": "z1_watch_locker_dlg_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z1_watch_locker_dlg_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z1_locker_intro"
           }
         ]
       }

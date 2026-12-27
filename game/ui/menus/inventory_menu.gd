@@ -8,6 +8,8 @@ const ITEMS := {
 }
 
 var state: Dictionary = {}
+var party_actions: Callable
+var _items: VBoxContainer
 var _detail_name: Label
 var _detail_group: Label
 var _detail_owner: Label
@@ -26,9 +28,9 @@ func _build() -> void:
 	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list_panel.add_child(list_scroll)
-	var items := VBoxContainer.new()
-	items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_scroll.add_child(items)
+	_items = VBoxContainer.new()
+	_items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_scroll.add_child(_items)
 	var detail := make_panel(layout, Style.DIM)
 	detail.add_child(make_label("OBJET SÉLECTIONNÉ", Style.GREY, 15))
 	_detail_name = make_label("—", Style.BONE, 26)
@@ -39,6 +41,19 @@ func _build() -> void:
 	detail.add_child(_detail_owner)
 	_detail_description = make_label("", Style.BONE, 17)
 	detail.add_child(_detail_description)
+	refresh(state)
+	make_back_button()
+
+
+func refresh(snapshot: Dictionary) -> void:
+	state = snapshot
+	for child in _items.get_children():
+		_items.remove_child(child)
+		child.queue_free()
+	_detail_name.text = "—"
+	_detail_group.text = "Aucun objet sélectionné"
+	_detail_owner.text = ""
+	_detail_description.text = ""
 	var party: Array = state.get("party", [])
 	var shared := _normalize(state.get("inventory", state.get("items", {})))
 	if shared.is_empty():
@@ -49,12 +64,15 @@ func _build() -> void:
 						shared[item.id] = item.duplicate()
 					else:
 						shared[item.id].count += item.count
-	_add_group(items, "RÉSERVES DE LA CORDÉE", shared)
+	_add_group(_items, "RÉSERVES DE LA CORDÉE", shared)
 	for index in party.size():
 		var hero: Dictionary = party[index]
-		_add_group(items, str(hero.get("name", "Envoyé %d" % (index + 1))),
+		_add_group(_items, str(hero.get("name", "Envoyé %d" % (index + 1))),
 			_normalize(hero.get("inventory", hero.get("items", {}))))
-	make_back_button()
+		if party_actions.is_valid():
+			var actions := HFlowContainer.new()
+			_items.add_child(actions)
+			party_actions.call(hero, actions)
 
 
 func _add_group(column: VBoxContainer, title: String, items: Dictionary) -> void:

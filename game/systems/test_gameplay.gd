@@ -96,9 +96,10 @@ func _title_demo_and_pause() -> void:
 	_expect(demo_gates._pause_menu.is_entry_enabled(5), "live pause enables saving at a camp")
 	demo_gates._session._state.party[1].humanism = 48
 	demo_gates._pause_overlay.saved_to_slot.emit(1)
+	demo_gates._pause_overlay.open_inventory()
+	var french_torch_action: bool = _menu_button(demo_gates._pause_overlay._child, "Torche ×1") != null
+	demo_gates._pause_overlay._close_child()
 	demo_gates._close_pause()
-	var french_torch_action: bool = demo_gates._explore.actions_container().get_children().any(
-		func(action: Node) -> bool: return action is Button and (action as Button).text == "Orme : torche (1)")
 	_expect(french_torch_action, "exploration item actions use French display names")
 	demo_gates._session._defeat(1, "combat")
 	demo_gates._render(demo_gates._current_state())
@@ -179,7 +180,7 @@ func _long_story_text_keeps_actions_on_screen() -> void:
 	gates._render(state)
 	await process_frame
 	await process_frame
-	var follow: Array = gates._actions.get_children().filter(
+	var follow: Array = gates._battle._story_panel._choices.get_children().filter(
 		func(node: Node) -> bool: return node is Button and (node as Button).text == "Suivre la main")
 	_expect(follow.size() == 1 and root.get_visible_rect().encloses((follow[0] as Button).get_global_rect()),
 		"a long story text wraps and leaves its choice on screen")
@@ -198,9 +199,16 @@ func _graft_advice_follows_the_speaker() -> void:
 		session._state.context.actor = 0
 		gates._render(session.snapshot())
 		var label := "Accepter le bras armé (coût en Humanisme)"
-		var buttons: Array = gates._actions.get_children().filter(func(node: Node) -> bool: return node is Button)
-		var accepts: int = buttons.filter(func(button: Button) -> bool: return button.text == label).size()
-		var advice: int = buttons.filter(func(button: Button) -> bool: return button.text == "Avis : " + label).size()
+		var choices: Control = gates._battle._story_panel._choices
+		var accepts: int = int(_menu_button(choices, label) != null)
+		var advice := 0
+		for options: OptionButton in choices.find_children("*", "OptionButton", true, false):
+			for index: int in range(1, options.item_count):
+				if options.get_item_text(index) == label:
+					if options.get_item_text(0) == "Conseiller un choix…":
+						advice += 1
+					else:
+						accepts += 1
 		_expect(accepts == 2, "only the two ungrafted heroes can accept the graft")
 		_expect(advice == (2 if grafted == 1 else 0),
 			"graft advice depends on the speaker's arm, not the adviser's (hero %d grafted)" % grafted)

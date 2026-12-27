@@ -19,17 +19,17 @@ Maquettes fixes, pas encore dans le jeu. Scripts et sources pour les reproduire 
 
 ## État du jeu
 
-| Domaine | Fait (dans `main`) | Docs / code |
+| Domaine | État de l’alpha | Docs / code |
 |---|---|---|
 | Lore et storyboard | Bible du lore, révélations progressives, zones Z0 à Z7, scènes S1 à S10, pistes de fins | `docs/lore/` |
 | Game design | Fiche D&D (27 points, lignées, historiques, 8 classes, 18 dons), Humanisme, combat à deux rangs, membres ciblables, 6 rencontres spéciales, co-op | `docs/design/` |
-| Gameplay | Création des 3 fiches, Humanisme et implants, combat, Belle égarée, cuve, dialogues ciblés, défaite des trois et retour au feu de camp, sauvegarde au feu de camp, zones Portes et Ville haute | `game/systems/`, `game/data/` |
+| Gameplay | Campagne Z0–Z7 et cinq fins. Même interface pour les dialogues à jets, les rencontres, les cuves et le combat. En combat, on peut attaquer, parler, effectuer des jets, utiliser des objets ou épargner. Les choix modifient les blessures, l’Humanisme et les possibilités à venir. | `game/systems/`, `game/data/` |
 | Réseau | Solo sans socket, co-op ENet avec code de salon et UPnP, lobby Steam prévu (GodotSteam), reprise de place après déconnexion, chargement de sauvegarde en co-op, timeout hôte, refus de version incompatible | `game/net/`, `docs/dev/NETWORK.md` |
-| Builds | ZIP Windows et Linux qui démarrent, CI d'export | `tools/`, `.github/` |
-| Rendu | Couche ASCII Godot de référence (prototype), maquettes de la DA validée | `game/ui/ascii_canvas.gd`, `docs/art/` |
+| Builds | Exports ZIP pour Windows et Linux, CI d’export | `tools/`, `.github/` |
+| Rendu | Exploration et combats en ASCII coloré, menus au thème commun, cinématiques de cuve et de pièges | `game/ui/`, `docs/art/` |
 | Audio | Bible sonore, 170 sons CC0, son branché dans le jeu (`AudioDirector`, `sound_map.json`, bus) | `game/audio/`, `docs/audio/` |
 
-**Jouable aujourd'hui** : l'alpha complète, des Portes (Z0) au cœur de Medusa (Z7) et ses cinq fins, en solo ou à 3. La démo « Les Portes » reste au menu. Le tableau ci-dessus décrit `main` avant l'alpha.
+**Jouable aujourd’hui** : la campagne complète, des Portes (Z0) au cœur de Medusa (Z7), en solo ou à trois. La démo « Les Portes » reste au menu. La mort d’un seul envoyé met fin à la tentative ; on peut reprendre au dernier feu de camp si un point de reprise existe.
 
 Difficulté : [docs/design/DIFFICULTY.md](docs/design/DIFFICULTY.md).
 
@@ -67,7 +67,15 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Au menu : **Nouvelle partie** lance le jeu complet, **Démo** la tranche « Les Portes » (elle s'achève au corps de garde), puis le co-op ou la sortie. En jeu : flèches ou ZQSD pour marcher, clic pour agir, Échap pour le menu de pause.
+Choisissez **Nouvelle partie** et validez les trois fiches pour commencer. **Charger** ouvre les trois emplacements de sauvegarde ; la sauvegarde manuelle est disponible au feu de camp depuis la pause. Pour jouer à trois, ouvrez **Co-op**, créez un salon ENet et partagez l’adresse d’invitation avec les deux autres joueurs.
+
+| Action | Clavier / souris | Manette |
+|---|---|---|
+| Se déplacer | Flèches ou ZQSD (WASD en QWERTY) | Stick gauche ou croix directionnelle |
+| Interagir en exploration | E, Entrée ou clic sur l’action | — |
+| Naviguer et valider dans les menus | Flèches, Entrée ou clic | Croix directionnelle, A |
+| Pause / retour | Échap | B |
+| Inventaire en exploration | I | Menu de pause |
 
 Exports Windows et Linux (modèles d'export 4.8 requis) :
 

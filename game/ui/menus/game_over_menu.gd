@@ -91,9 +91,10 @@ static func _cause_label(cause: String) -> String:
 	match cause:
 		"combat", "strike":
 			return "Tombé au combat"
-		"vat", "vat_dream":
+		"vat", "vat_dream", "z2_deep_vat_death":
 			return "Englouti par la cuve"
-		"trap", "beheading", "z0_lost_beauty_death":
+		"trap", "beheading", "z0_lost_beauty_death", "z1_chute_death", "z3_well_death", \
+				"z4_chair_death", "z5_cake_death", "z6_vial_death", "z7_socket_death":
 			return "Victime d’un piège"
 		"starvation", "hunger":
 			return "Succombé à la faim"

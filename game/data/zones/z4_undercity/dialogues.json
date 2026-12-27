@@ -84,9 +84,70 @@
         "text": "« Les Refaits disent que la chair lâche avant le métal. Regarde celui du fond de l’atelier. Je ne sais pas ce qui le tient debout. »",
         "options": [
           {
-            "id": "z4_refaits_back",
-            "label": "Revenir aux échanges",
-            "next": "z4_merchant_counter"
+            "id": "z4_merchant_choice",
+            "label": "Parler d’un prix qui ne soit pas du métal",
+            "next": "choice"
+          },
+          {"id": "z4_refaits_back", "label": "Revenir aux échanges", "next": "z4_merchant_counter"}]
+      },
+      "choice": {
+        "text": "Il compte ce que laisse un client avant et après la greffe. À la fin, il retourne le linge.",
+        "options": [
+          {
+            "id": "z4_merchant_choice_check",
+            "label": "Lui montrer ce qui manque au compte",
+            "skill": "insight",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "failure": {
+              "flag": "z4_merchant_wary"
+            }
+          },
+          {
+            "label": "Lire les marques d’assemblage",
+            "class_id": "mechanist",
+            "id": "z4_merchant_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z4_merchant_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z4_merchant_refaits"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Quelqu’un paie le reste. C’est rarement celui qui porte le bras. »",
+        "options": [
+          {
+            "id": "z4_merchant_choice_accept",
+            "label": "Accepter l’huile et son avertissement",
+            "effects": {
+              "flag": "z4_merchant_trust",
+              "items": {
+                "oil": 1
+              }
+            }
+          },
+          {
+            "id": "z4_merchant_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z4_merchant_refaits"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Il remet les boulons dans sa poche. « On règle en fer. »",
+        "options": [
+          {
+            "id": "z4_merchant_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z4_merchant_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z4_merchant_refaits"
           }
         ]
       }
@@ -121,11 +182,66 @@
         "text": "« Un homme d’ici l’a violée dans le passage. J’ai entendu. Je n’ai pas ouvert ma porte. »",
         "options": [
           {
-            "id": "z4_witness_acknowledge",
-            "label": "Recevoir son témoignage",
-            "effects": {
-              "flag": "z4_witness_heard"
+            "id": "z4_witness_choice",
+            "label": "L’écouter jusqu’au bout, sans la relancer",
+            "next": "choice",
+            "min_humanism": 45
+          },
+          {"id": "z4_witness_acknowledge", "label": "Recevoir son témoignage", "effects": {"flag": "z4_witness_heard"}}]
+      },
+      "choice": {
+        "text": "Elle pose les mains à plat et attend de savoir ce que vous ferez de sa parole.",
+        "options": [
+          {
+            "id": "z4_witness_choice_check",
+            "label": "Lui promettre de transmettre ses mots sans les changer",
+            "skill": "persuasion",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "failure": {
+              "humanism": -1
             }
+          },
+          {
+            "id": "z4_witness_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z4_witness_testimony"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Alors ne dis pas que le passage était vide. Dis que j’étais là et que j’ai entendu. »",
+        "options": [
+          {
+            "id": "z4_witness_choice_accept",
+            "label": "Promettre de garder son témoignage",
+            "effects": {
+              "flag": "z4_witness_heard",
+              "humanism": 2,
+              "flags": [
+                "z4_witness_trust"
+              ]
+            }
+          },
+          {
+            "id": "z4_witness_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z4_witness_testimony"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Elle retire ses mains. Ce silence-là lui appartient.",
+        "options": [
+          {
+            "id": "z4_witness_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z4_witness_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z4_witness_testimony"
           }
         ]
       }
@@ -160,11 +276,79 @@
         "text": "« C’est moi qui l’ai violée. Je l’ai fait. La voix n’y était pas. » Il ne demande rien.",
         "options": [
           {
-            "id": "z4_bandit_acknowledge",
-            "label": "Se relever",
-            "effects": {
-              "flag": "z4_bandit_confessed"
+            "id": "z4_old_bandit_choice",
+            "label": "Refuser qu’il transforme l’aveu en marché",
+            "next": "choice"
+          },
+          {"id": "z4_bandit_acknowledge", "label": "Se relever", "effects": {"flag": "z4_bandit_confessed"}}]
+      },
+      "choice": {
+        "text": "Au seuil, une ombre change de pied. Le vieil homme ne lève pas les yeux.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice_check",
+            "label": "Le laisser parler sans le couvrir",
+            "skill": "insight",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z4_witness_trust",
+            "on_fail_fight": {
+              "enemy": "z4_gang_enforcer",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": []
             }
+          },
+          {
+            "label": "Préparer la cordée au pas qui vient",
+            "class_id": "shade",
+            "fight": {
+              "enemy": "z4_gang_enforcer",
+              "starts": "party",
+              "terrain": "east_trail",
+              "also_complete": []
+            },
+            "id": "z4_old_bandit_choice_threat"
+          },
+          {
+            "id": "z4_old_bandit_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z4_bandit_testimony"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Tu n’as rien à me devoir. » Le pas au seuil s’éloigne.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice_accept",
+            "label": "Retenir l’aveu, rien de plus",
+            "effects": {
+              "flag": "z4_bandit_confessed",
+              "flags": [
+                "z4_bandit_unshielded"
+              ]
+            }
+          },
+          {
+            "id": "z4_old_bandit_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z4_bandit_testimony"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le tabouret racle la pierre.",
+        "options": [
+          {
+            "id": "z4_old_bandit_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z4_old_bandit_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z4_bandit_testimony"
           }
         ]
       }

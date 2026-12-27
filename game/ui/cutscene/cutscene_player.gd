@@ -1,6 +1,7 @@
 extends Control
 
 const Cutscene = preload("res://systems/cutscene.gd")
+const Style = preload("res://ui/theme/exodia_theme.gd")
 
 signal finished(cutscene_id: String)
 signal beat_changed(beat_index: int, beat: Dictionary)
@@ -41,7 +42,8 @@ var _hint_label: Label
 var _frame_base_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = Style.load_theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_rng.seed = 424242
@@ -50,18 +52,18 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	_backdrop = ColorRect.new()
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_backdrop.color = BG_COLOR
 	add_child(_backdrop)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 36
 	root.offset_top = 20
 	root.offset_right = -36
 	root.offset_bottom = -20
 	root.add_theme_constant_override("separation", 10)
-	add_child(root)
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
@@ -82,32 +84,31 @@ func _build_ui() -> void:
 	root.add_child(_frame_box)
 
 	var frame_layer := Control.new()
-	frame_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame_layer.clip_contents = true
 	_frame_box.add_child(frame_layer)
 
 	_frame_tex = TextureRect.new()
-	_frame_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_frame_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_frame_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_frame_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	frame_layer.add_child(_frame_tex)
+	_frame_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_dissolve_label = _make_label(13, TOXIC)
-	_dissolve_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dissolve_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dissolve_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dissolve_label.clip_text = true
 	_dissolve_label.modulate = Color(1, 1, 1, 0)
 	frame_layer.add_child(_dissolve_label)
+	_dissolve_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_eyes_label = _make_label(28, RED)
-	_eyes_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_eyes_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_eyes_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_eyes_label.text = "o       o"
 	_eyes_label.visible = false
 	frame_layer.add_child(_eyes_label)
+	_eyes_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_caption_box = PanelContainer.new()
 	_caption_box.custom_minimum_size = Vector2(0, 126)
@@ -137,6 +138,8 @@ func _build_ui() -> void:
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint_label.text = "[Entrée / Clic] Suivant   ·   [Échap] Passer"
 	cap_box.add_child(_hint_label)
+	for child: Control in find_children("*", "Control", true, false):
+		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func is_playing() -> bool:
 	return _playing

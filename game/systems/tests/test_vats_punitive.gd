@@ -3,6 +3,8 @@ extends SceneTree
 const Session = preload("res://systems/session.gd")
 const Cutscene = preload("res://systems/cutscene.gd")
 const CutscenePlayer = preload("res://ui/cutscene/cutscene_player.gd")
+const Gates = preload("res://gameplay/gates.tscn")
+const GameplayGateway = preload("res://systems/gameplay_gateway.gd")
 
 var _checks := 0
 var _failures: Array[String] = []
@@ -73,7 +75,7 @@ func _run() -> void:
 	_test_skill_check_z3_well()
 
 	if _failures.is_empty():
-		print("PASS: %d assertions, 0 failures — vats, cutscenes and Z1-Z7 punitive choices" % _checks)
+		print("PASS: %d assertions, 0 failures — vats, cutscenes and seven punitive choices" % _checks)
 		quit(0)
 	else:
 		for msg in _failures:
@@ -94,8 +96,8 @@ func _cmd(s: Session, kind: String, fields: Dictionary = {}, actor: int = 0) -> 
 	payload["revision"] = snap.revision
 	return s.dispatch(payload)
 
-func _new_session(seed_val: int, room_id: String, pos: Array) -> Session:
-	var s := Session.new(true, seed_val)
+func _new_session(seed_val: int, room_id: String, pos: Array, session: Session = null) -> Session:
+	var s := session if session != null else Session.new(true, seed_val)
 	s._save_path = ""
 	var presets: Array = s.catalog().characters.presets
 	for slot in range(3):
@@ -151,6 +153,13 @@ func _test_vat_enter_cutscene_and_safe_escape() -> void:
 	_expect(snap.mode == "vat" and snap.context.phase == "inside", "z2_great_vat reaches inside phase")
 	_expect(events.any(func(e: Dictionary) -> bool: return e.type == "cutscene" and e.get("id") == "vat_enter"),
 		"entering z2_great_vat emits vat_enter cutscene")
+	for event: Dictionary in events:
+		if event.type != "cutscene":
+			continue
+		var actor: int = snap.context.actor
+		var gateway := GameplayGateway.new(s)
+		_expect(not gateway.event_view(event, actor).is_empty(), "the immersed hero sees the entry cinematic")
+		_expect(gateway.event_view(event, (actor + 1) % 3).is_empty(), "witnesses do not see the private vision")
 	var escaped := false
 	for seed_val in range(1, 40):
 		var s2 := _new_session(seed_val, "z2_nave", [8, 5])
@@ -164,8 +173,11 @@ func _test_vat_enter_cutscene_and_safe_escape() -> void:
 	_expect(escaped, "safe wake-up path from z2_great_vat returns to map")
 
 func _test_punitive_case(spec: Dictionary) -> void:
-	var zone: String = spec.zone
-	var s := _new_session(11, spec.room, spec.clue_pos)
+	var zone: String = spec.event_id
+	var gates := Gates.instantiate()
+	gates.seed_value = 11
+	root.add_child(gates)
+	var s := _new_session(11, spec.room, spec.clue_pos, gates._session)
 	var events: Array = []
 	s.event_emitted.connect(func(e: Dictionary) -> void: events.append(e))
 	_expect(_cmd(s, "interact", {"option": spec.clue_id}, 0), "%s clue is interactable" % zone)
@@ -184,6 +196,10 @@ func _test_punitive_case(spec: Dictionary) -> void:
 		"%s fatal choice emits cutscene %s" % [zone, spec.cutscene_id])
 	_expect(events.any(func(e: Dictionary) -> bool: return e.type == "party_defeated"),
 		"%s fatal choice emits party_defeated" % zone)
+	_expect(gates._cutscene_player.visible and gates._game_over == null, "%s shows the cinematic before game over" % zone)
+	gates._cutscene_player.finish_now()
+	_expect(gates._game_over != null and gates._game_over.visible, "%s shows game over after the cinematic" % zone)
+	gates.free()
 
 	var s_safe := _new_session(11, spec.room, spec.event_pos)
 	_expect(_cmd(s_safe, "interact", {"option": spec.event_id}, 0), "%s safe path opens dialogue" % zone)

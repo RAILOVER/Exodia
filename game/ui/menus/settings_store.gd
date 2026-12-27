@@ -5,7 +5,9 @@ const ThemeStyle = preload("res://ui/theme/exodia_theme.gd")
 const DEFAULT_PATH := "user://settings.cfg"
 const RESOLUTION_SCALES := [0.75, 1.0, 1.25, 1.5]
 const TEXT_SPEEDS := ["lent", "normal", "rapide", "instantane"]
+const TEXT_SPEED_META := &"exodia_text_speed"
 const MOVEMENT_KEYS := {"move_up": KEY_UP, "move_down": KEY_DOWN, "move_left": KEY_LEFT, "move_right": KEY_RIGHT}
+const MOVEMENT_PHYSICAL_KEYS := {"move_up": KEY_W, "move_down": KEY_S, "move_left": KEY_A, "move_right": KEY_D}
 const MOVEMENT_BUTTONS := {
 	"move_up": JOY_BUTTON_DPAD_UP, "move_down": JOY_BUTTON_DPAD_DOWN,
 	"move_left": JOY_BUTTON_DPAD_LEFT, "move_right": JOY_BUTTON_DPAD_RIGHT,
@@ -59,6 +61,7 @@ func apply_all(tree: SceneTree = null) -> void:
 		tree = Engine.get_main_loop() as SceneTree
 	if tree != null:
 		tree.root.set_meta(ThemeStyle.REDUCED_FLICKER_META, _values.reduced_flicker)
+		tree.root.set_meta(TEXT_SPEED_META, _values.text_speed)
 		if DisplayServer.get_name() != "headless":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if _values.fullscreen
 				else DisplayServer.WINDOW_MODE_WINDOWED)
@@ -129,6 +132,9 @@ func _apply_key_binding(action: String) -> void:
 		InputMap.add_action(action)
 		if MOVEMENT_KEYS.has(action):
 			InputMap.action_add_event(action, _key_event(MOVEMENT_KEYS[action]))
+			var physical := InputEventKey.new()
+			physical.physical_keycode = MOVEMENT_PHYSICAL_KEYS[action]
+			InputMap.action_add_event(action, physical)
 			InputMap.action_add_event(action, _joy_button_event(MOVEMENT_BUTTONS[action]))
 			var stick := InputEventJoypadMotion.new()
 			stick.device = -1

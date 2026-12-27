@@ -101,5 +101,54 @@
         "names_track": "z5_rupture"
       }
     ]
+  },
+  "z5_reflection_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le verre te rend le geste avant que tu le termines."
+      },
+      "acts": [
+        {
+          "id": "recognize",
+          "label": "Reconnaître la blessure qu’il copie",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il cesse d’imiter ton geste à mi-course."
+          }
+        },
+        {
+          "id": "break_rhythm",
+          "label": "Laisser sa main retomber",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La main d’en face ne se relève plus."
+          },
+          "min_mercy": 1,
+          "skill": "insight",
+          "dc": 12,
+          "advantage_flag": "z5_mirror_doubt",
+          "retry_on_failure": true
+        },
+        {
+          "id": "deny_face",
+          "label": "Prétendre que ce visage n’est pas le tien",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z5_reflection_released",
+        "humanism": 5
+      },
+      "killed_effects": {
+        "flag": "z5_reflection_slain"
+      }
+    }
   }
 }

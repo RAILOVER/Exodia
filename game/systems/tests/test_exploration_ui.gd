@@ -1,10 +1,12 @@
 extends "res://systems/tests/zone_test_base.gd"
 
 const Gates = preload("res://gameplay/gates.tscn")
+const Settings = preload("res://ui/menus/settings_store.gd")
 
 var _gates: Control
 
 func run_zone() -> void:
+	Settings.new().apply_all(self)
 	_gates = Gates.instantiate()
 	_gates.demo = true
 	_gates.seed_value = 39
@@ -25,11 +27,12 @@ func run_zone() -> void:
 	expect(not session._checkpoint.is_empty(), "Enter dispatches the primary camp action")
 	revision = state().revision
 	press(KEY_I)
-	expect(_gates._pause_inventory.is_visible_in_tree(), "I opens pause and inventory")
+	var inventory: Control = _gates._pause_overlay._child
+	expect(inventory != null and inventory.is_visible_in_tree(), "I opens pause and inventory")
 	press(KEY_UP)
 	expect(state().revision == revision, "movement is blocked while inventory is open")
-	for button in _gates._pause_items.find_children("*", "Button", true, false):
-		if button.text == "Changer de rang":
+	for button in inventory.find_children("*", "Button", true, false):
+		if button.text in ["Passer à l’arrière", "Passer à l’avant"]:
 			button.pressed.emit()
 			break
 	expect(state().revision == revision + 1, "a bag action routes through the session")
@@ -41,5 +44,6 @@ func run_zone() -> void:
 func press(code: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
+	event.physical_keycode = code
 	event.pressed = true
 	_gates._input(event)

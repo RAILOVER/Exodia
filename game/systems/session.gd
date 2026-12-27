@@ -7,6 +7,7 @@ const Dice = preload("res://systems/dice.gd")
 const Characters = preload("res://systems/characters.gd")
 const Combat = preload("res://systems/combat.gd")
 const Stories = preload("res://systems/stories.gd")
+const Checks = preload("res://systems/checks.gd")
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
 const START_ZONE := "z0_gates"
@@ -76,10 +77,16 @@ func view_for(slot: int) -> Dictionary:
 			for key: String in ["sleep", "glass_hp", "cables", "cable_damage", "disconnect", "humanism_loss", "start_hp"]:
 				context.erase(key)
 			context.turn_used = {str(slot): true} if context.turn_used.has(str(slot)) else {}
-	if view.mode == "special" and context.engaged == slot:
-		for clue: Dictionary in _data.encounters[context.id].clues:
-			if clue.get("reaction", false):
-				context.clues.erase(clue.id)
+	var context_mode: String = view.mode
+	var story_context: Dictionary = context
+	while context_mode in ["dialogue", "special"]:
+		if context_mode == "special" and story_context.engaged == slot:
+			for clue: Dictionary in _data.encounters[story_context.id].clues:
+				if clue.get("reaction", false):
+					story_context.clues.erase(clue.id)
+		if not story_context.has("parent"): break
+		context_mode = story_context.parent.mode
+		story_context = story_context.parent.context
 	for key: String in ["last_event", "last_roll"]:
 		var event: Dictionary = view.get(key, {})
 		if event.has("visible_to") and slot not in event.visible_to:
@@ -614,21 +621,19 @@ func _effect(actor: int, effects: Dictionary) -> void:
 		var hero: Dictionary = _state.party[actor]
 		hero.resolve = mini(4 if hero.lineage == "human" else 3, int(hero.resolve) + int(effects.resolve))
 	if effects.has("flag"): _state.flags[effects.flag] = true
+	for flag: String in effects.get("flags", []): _state.flags[flag] = true
+	for flag: String in effects.get("clear_flags", []): _state.flags.erase(flag)
 	if effects.has("items"): _items(actor, effects.items)
 	if effects.has("text"): _emit("line", {"text": effects.text})
 	if effects.has("cutscene"): _emit("cutscene", {"id": str(effects.cutscene), "actor": actor})
 	if effects.has("defeat"): _defeat(actor, str(effects.defeat))
 
 func _available(option: Dictionary, actor: int) -> bool:
-	var hero: Dictionary = _state.party[actor]
-	return (not option.has("class_id") or option.class_id == hero.class_id) \
-		and (not option.has("min_humanism") or hero.humanism >= option.min_humanism) \
-		and (not option.has("max_humanism") or hero.humanism <= option.max_humanism) \
-		and (not option.has("min_chrome") or hero.chrome >= option.min_chrome or hero.implants.values().has("auxiliary_cortex")) \
-		and (not option.has("requires_flag") or _state.flags.has(option.requires_flag)) \
-		and (not option.has("lacks_implant") or not Characters.has_working_implant(hero,
-			_data.characters.implants[option.lacks_implant], option.lacks_implant)) \
-		and _afford(actor, option.get("cost", {}))
+	return Checks.available(option, _state.party[actor], _state.flags, _data.characters.implants)
+
+func _choice_check(actor: int, row: Dictionary, extras: Dictionary = {}) -> Dictionary:
+	var edge: int = Checks.edge(row, _state, _state.party[actor])
+	return _check(actor, row.skill, row.dc, row.id, edge, extras)
 
 func _hurt(actor: int, amount: int, critical: bool = false, cause: String = "combat") -> void:
 	if amount <= 0: return

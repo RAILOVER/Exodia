@@ -12,6 +12,7 @@ const OptionsMenu = preload("res://ui/menus/options_menu.gd")
 const SaveLoadMenu = preload("res://ui/menus/save_load_menu.gd")
 
 var state: Dictionary = {}
+var inventory_actions: Callable
 var at_camp := false:
 	set(available):
 		at_camp = available
@@ -55,9 +56,7 @@ func _activate(index: int) -> void:
 		0:
 			resumed.emit()
 		1:
-			var screen := InventoryMenu.new()
-			screen.state = state
-			_open(screen)
+			open_inventory()
 		2:
 			var screen := CharacterSheetMenu.new()
 			screen.state = state
@@ -81,6 +80,21 @@ func _activate(index: int) -> void:
 			return_to_title_requested.emit()
 		7:
 			quit_requested.emit()
+
+
+func update_state(snapshot: Dictionary) -> void:
+	state = snapshot
+	if _child is InventoryMenu:
+		_child.refresh(snapshot)
+
+
+func open_inventory() -> void:
+	if _child != null:
+		return
+	var screen := InventoryMenu.new()
+	screen.state = state
+	screen.party_actions = inventory_actions
+	_open(screen)
 
 
 func _open(screen: Control) -> void:
