@@ -110,6 +110,24 @@
           "name": "Porte intérieure",
           "range": 1,
           "encounter": "z1_tollkeeper"
+        },
+        {
+          "id": "z1_merchant_grafter",
+          "name": "Le Chirurgien des Cendres",
+          "x": 8,
+          "y": 12,
+          "glyph": "$",
+          "merchant": "merchant_z1_grafter"
+        },
+        {
+          "id": "jester_z1_stage",
+          "name": "Le Bouffon sur la borne",
+          "x": 11,
+          "y": 13,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z1_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
@@ -219,6 +237,7 @@
         "###################"
       ],
       "events": [
+        {"id": "z1_stalled_citizen_evt", "name": "Le Citoyen figé", "x": 1, "y": 4, "glyph": "!", "range": 1, "enemy": "z1_stalled_citizen", "terrain": "z1_west_arcade"},
         {
           "id": "z1_refugee_event",
           "x": 11,
@@ -279,7 +298,8 @@
           "y": 3,
           "name": "Trappe de conformité",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z1_pickup_toll_seal", "name": "Ramasser", "glyph": "*", "x": 1, "y": 2, "pickup": "it_toll_seal", "fragment": "z1_pickup_toll_seal_taken", "once": true}
       ],
       "exits": [
         {
@@ -303,6 +323,19 @@
           "to_room": "z1_watch_post",
           "to_spawn": [
             7,
+            10
+          ]
+        },
+        {
+          "id": "z1_to_chapel",
+          "x": 9,
+          "y": 13,
+          "name": "Vers la chapelle de Medusa",
+          "glyph": "v",
+          "to_room": "z9_parvis",
+          "to_zone": "z9_chapel",
+          "to_spawn": [
+            8,
             10
           ]
         }
@@ -355,6 +388,7 @@
         "###################"
       ],
       "events": [
+        {"id": "z1_schedule_crier_evt", "name": "Le Crieur d’horaires", "x": 6, "y": 13, "glyph": "!", "range": 1, "enemy": "z1_schedule_crier", "terrain": "z1_east_promenade"},
         {
           "id": "z1_promenade_enforcer",
           "done_flag": "z1_promenade_enforcer_done",
@@ -389,7 +423,8 @@
             "set_flag": "z1_kiosk_spotted"
           },
           "text": "Sous le comptoir, un laissez-passer est fendu à la place du sceau."
-        }
+        },
+        {"id": "z1_pickup_fair_ticket", "name": "Ramasser", "glyph": "*", "x": 6, "y": 13, "pickup": "it_fair_ticket", "fragment": "z1_pickup_fair_ticket_taken", "once": true}
       ],
       "exits": [
         {
@@ -490,7 +525,8 @@
           "name": "Ouvrir le casier",
           "glyph": "?",
           "dialogue": "z1_watch_locker_dlg"
-        }
+        },
+        {"id": "z1_pickup_rust_cleaver", "name": "Ramasser", "glyph": "*", "x": 13, "y": 9, "pickup": "it_rust_cleaver", "fragment": "z1_pickup_rust_cleaver_taken", "once": true}
       ],
       "exits": [
         {
@@ -545,6 +581,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z1_choir_warden_evt", "name": "Le Maître du chœur", "x": 13, "y": 9, "glyph": "!", "range": 1, "enemy": "z1_choir_warden", "terrain": "z1_toll_annex"},
         {
           "id": "z1_annex_enforcer",
           "done_flag": "z1_annex_enforcer_done",
@@ -574,7 +611,8 @@
           "fragment": "z1_compliance_log",
           "once": true,
           "text": "À côté de chaque autorisation, le registre distingue inspection et mise en conformité."
-        }
+        },
+        {"id": "z1_pickup_toll_pike", "name": "Ramasser", "glyph": "*", "x": 1, "y": 9, "pickup": "it_toll_pike", "fragment": "z1_pickup_toll_pike_taken", "once": true}
       ],
       "exits": [
         {

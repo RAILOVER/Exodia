@@ -1,0 +1,44 @@
+{
+  "z7_demon": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z7_demon_checked"
+    ],
+    "lore": "Il porte le visage de la fille. Ce n’est pas elle."
+  },
+  "z7_hollow_chorus": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z7_hollow_chorus_checked"
+    ],
+    "lore": "Des voix vidées qui répètent la sienne."
+  },
+  "z7_key_keeper": {
+    "weak": "head",
+    "weak_flags": [
+      "z7_key_keeper_weak"
+    ],
+    "lore": "Elle veille sur la clé qui retient Exodia dans le corps de Medusa."
+  },
+  "z7_obedience_mask": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z7_obedience_mask_weak"
+    ],
+    "lore": "Un éclat mineur du Démon : il demande qu’on arrête de choisir."
+  },
+  "z7_old_sleeper": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z7_old_sleeper_weak"
+    ],
+    "lore": "Il dort depuis la nuit de la fête et croit qu’il est encore temps."
+  },
+  "z7_wire_vessel": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z7_wire_vessel_checked"
+    ],
+    "lore": "Une chair vide où court la volonté de Medusa."
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "z11_tin_barker": {
+    "name": "Le Bonimenteur de fer-blanc",
+    "hp": 24,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {"name": "Mégaphone soudé", "hp": 8, "aim": -3},
+      "right_arm": {"name": "Bras articulé", "hp": 8, "aim": -2}
+    },
+    "attacks": [
+      {"id": "z11_barker_blast", "name": "Annonce hurlante", "hit": 4, "die": 6, "zone": "head", "trauma_die": 4, "trauma_dc": 12},
+      {"id": "z11_barker_cane", "name": "Coup de canne de fer", "hit": 4, "die": 6, "bonus": 1, "zone": "right_arm"},
+      {"id": "z11_barker_shove", "name": "Bousculade mécanique", "hit": 3, "die": 6, "zone": "torso"}
+    ],
+    "talk": [
+      {
+        "id": "z11_barker_ticket",
+        "label": "Montrer le billet poinçonné",
+        "requires_flag": "z11_ticket_seen",
+        "skill": "persuasion",
+        "dc": 11,
+        "effects": {"spare": true, "text": "Le bonimenteur salue dans le vide et s’immobilise."}
+      }
+    ],
+    "loot": {"scrap": 1, "bandage": 1}
+  },
+  "z11_mirror_mimic": {
+    "name": "Le Reflet fendu",
+    "hp": 26,
+    "ac": 13,
+    "dex": 2,
+    "rank": "front",
+    "zones": {
+      "head": {"name": "Masque d’éclats", "hp": 8, "aim": -3},
+      "left_arm": {"name": "Griffe de verre", "hp": 8, "aim": -2}
+    },
+    "attacks": [
+      {"id": "z11_mirror_slash", "name": "Entaille de miroir", "hit": 4, "die": 6, "bonus": 1, "zone": "left_arm", "injury_dc": 12},
+      {"id": "z11_mirror_glare", "name": "Reflet figé", "hit": 3, "die": 6, "zone": "torso", "trauma_die": 4, "trauma_dc": 13}
+    ],
+    "loot": {"scrap": 1}
+  },
+  "z11_wire_marionette": {
+    "name": "Le Pantin de fil",
+    "hp": 22,
+    "ac": 12,
+    "dex": 2,
+    "rank": "back",
+    "zones": {
+      "right_arm": {"name": "Filin tranchant", "hp": 7, "aim": -2},
+      "head": {"name": "Masque de bois", "hp": 7, "aim": -3}
+    },
+    "attacks": [
+      {"id": "z11_wire_whip", "name": "Fouet de filin", "hit": 4, "die": 6, "ranged": true, "zone": "right_arm"},
+      {"id": "z11_wire_drop", "name": "Chute de pantin", "hit": 3, "die": 6, "zone": "torso"}
+    ],
+    "loot": {"bandage": 1}
+  },
+  "z11_candle_hound": {
+    "name": "Le Molosse de cire",
+    "hp": 28,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {"name": "Gueule de suif", "hp": 9, "aim": -3},
+      "left_leg": {"name": "Patte câblée", "hp": 8, "aim": -2}
+    },
+    "attacks": [
+      {"id": "z11_hound_bite", "name": "Morsure brûlante", "hit": 5, "die": 6, "bonus": 1, "zone": "head", "injury_dc": 13},
+      {"id": "z11_hound_lunge", "name": "Charge de cire", "hit": 4, "die": 6, "zone": "torso"}
+    ],
+    "loot": {"torch": 1, "ration": 1}
+  },
+  "z11_jester_boss": {
+    "name": "Le Bouffon de Medusa",
+    "hp": 36,
+    "ac": 13,
+    "dex": 3,
+    "rank": "front",
+    "zones": {
+      "head": {"name": "Masque souriant", "hp": 10, "aim": -3},
+      "right_arm": {"name": "Marotte câblée", "hp": 10, "aim": -2},
+      "left_arm": {"name": "Filins d’écran", "hp": 9, "aim": -2}
+    },
+    "attacks": [
+      {"id": "z11_jester_scepter", "name": "Coup de marotte", "hit": 5, "die": 6, "bonus": 1, "zone": "right_arm"},
+      {"id": "z11_jester_laugh", "name": "Rire d’écran", "hit": 4, "die": 6, "ranged": true, "zone": "head", "trauma_die": 6, "trauma_dc": 13},
+      {"id": "z11_jester_kick", "name": "Coup de grelot", "hit": 4, "die": 6, "zone": "torso"}
+    ],
+    "talk": [
+      {
+        "id": "z11_talk_daughter",
+        "label": "Nommer la Fille et le bord de la fête",
+        "skill": "insight",
+        "dc": 12,
+        "effects": {"stun": 1, "flag": "z11_jester_moved", "text": "Son sourire peint se fige. « Je l’ai laissée partir seule… »"}
+      },
+      {
+        "id": "z11_talk_applaud",
+        "label": "Applaudir son vieux numéro d’avant Medusa",
+        "skill": "persuasion",
+        "dc": 12,
+        "effects": {"stun": 1, "flag": "z11_jester_applauded", "text": "Il incline la tête, désorienté. « Personne n’a applaudi depuis cinquante ans. »"}
+      },
+      {
+        "id": "z11_talk_mercy",
+        "label": "Lui tendre la main et proposer la pitié",
+        "requires_flag": "z11_jester_moved",
+        "skill": "persuasion",
+        "dc": 11,
+        "effects": {"spare": true, "flag": "z11_jester_spared_combat", "text": "Le Bouffon laisse tomber sa marotte. Les projecteurs s’éteignent."}
+      }
+    ],
+    "loot": {"it_bitter_tonic": 1, "scrap": 2}
+  }
+}

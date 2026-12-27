@@ -37,6 +37,7 @@
         "##########"
       ],
       "events": [
+        {"id": "z5_house_automaton_evt", "name": "La Domestique mécanique", "x": 7, "y": 7, "glyph": "!", "range": 1, "enemy": "z5_house_automaton", "terrain": "z5_room"},
         {
           "id": "z5_hall_dust",
           "name": "Regarder la poussière",
@@ -106,6 +107,16 @@
             7,
             3
           ]
+        },
+        {
+          "id": "z5_to_z11",
+          "name": "L’allée du Cirque du Bouffon",
+          "x": 6,
+          "y": 7,
+          "glyph": ">",
+          "range": 1,
+          "to_zone": "z11_circus",
+          "to_room": "z11_fairground_gate"
         }
       ],
       "lights": [
@@ -220,7 +231,9 @@
           "y": 7,
           "name": "Part de gâteau intacte",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z5_pickup_birthday_candle", "name": "Ramasser", "glyph": "*", "x": 2, "y": 7, "pickup": "it_birthday_candle", "fragment": "z5_pickup_birthday_candle_taken", "once": true},
+        {"id": "z5_pickup_fair_knife", "name": "Ramasser", "glyph": "*", "x": 10, "y": 3, "pickup": "it_fair_knife", "fragment": "z5_pickup_fair_knife_taken", "once": true}
       ],
       "exits": [
         {
@@ -345,7 +358,8 @@
           "glyph": "?",
           "fragment": "z5_bills_seen",
           "text": "Farine. Sucre. Une bougie. Le mot « papa » entouré deux fois."
-        }
+        },
+        {"id": "z5_pickup_honey_bread", "name": "Ramasser", "glyph": "*", "x": 6, "y": 8, "pickup": "it_honey_bread", "fragment": "z5_pickup_honey_bread_taken", "once": true}
       ],
       "exits": [
         {
@@ -417,6 +431,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z5_party_guest_evt", "name": "L’Invité sans fête", "x": 6, "y": 8, "glyph": "!", "range": 1, "enemy": "z5_party_guest", "terrain": "z5_daughter_room"},
         {
           "id": "z5_notebook",
           "name": "Le carnet ouvert",
@@ -451,7 +466,9 @@
             "feat": "keen_eye",
             "set_flag": "z5_secret_letter_read"
           }
-        }
+        },
+        {"id": "z5_pickup_paper_crown", "name": "Ramasser", "glyph": "*", "x": 6, "y": 8, "pickup": "it_paper_crown", "fragment": "z5_pickup_paper_crown_taken", "once": true},
+        {"id": "z5_pickup_wooden_horse", "name": "Ramasser", "glyph": "*", "x": 10, "y": 8, "pickup": "it_wooden_horse", "fragment": "z5_pickup_wooden_horse_taken", "once": true}
       ],
       "exits": [
         {
@@ -471,7 +488,7 @@
       "lights": [
         {
           "id": "z5_daughter_lamp",
-          "x": 13,
+          "x": 8,
           "y": 3,
           "radius": 3,
           "lit": false,
@@ -523,6 +540,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z5_candle_mask_evt", "name": "Le Masque aux bougies", "x": 10, "y": 8, "glyph": "!", "range": 1, "enemy": "z5_candle_mask", "terrain": "z5_father_room"},
         {
           "id": "z5_floorboard",
           "name": "La latte arrachée",
@@ -552,7 +570,8 @@
           "glyph": "?",
           "fragment": "z5_desk_note_seen",
           "text": "Un agenda ouvert. La date est entourée. Dessous, sa main : « demain »."
-        }
+        },
+        {"id": "z5_pickup_torn_photo", "name": "Ramasser", "glyph": "*", "x": 3, "y": 8, "pickup": "it_torn_photo", "fragment": "z5_pickup_torn_photo_taken", "once": true}
       ],
       "exits": [
         {

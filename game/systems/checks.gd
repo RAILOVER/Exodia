@@ -12,7 +12,7 @@ static func available(option: Dictionary, hero: Dictionary, flags: Dictionary, i
 	if option.has("excludes_flag") and flags.has(option.excludes_flag): return false
 	if option.has("requires_item") and int(hero.items.get(option.requires_item, 0)) <= 0: return false
 	if option.has("lacks_implant") and implants.has(option.lacks_implant) \
-			and Characters.has_working_implant(hero, implants[option.lacks_implant], option.lacks_implant): return false
+			and not Characters.can_fit_story_implant(hero, implants[option.lacks_implant], option.lacks_implant): return false
 	for item: String in option.get("cost", {}):
 		if int(hero.items.get(item, 0)) < int(option.cost[item]): return false
 	return true

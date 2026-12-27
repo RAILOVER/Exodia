@@ -1,0 +1,166 @@
+{
+  "z8_digger": {
+    "name": "Le Fossoyeur",
+    "npc": "z8_gravedigger",
+    "status": "[PROPOSITION]",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z8_digger_greet",
+    "nodes": {
+      "z8_digger_greet": {
+        "text": "« Encore des vidés ? Non… vous marchez. Posez-vous. Je n’enterre que ce qui ne rêve plus. »",
+        "options": [
+          {
+            "id": "z8_ask_vats",
+            "label": "D’où viennent les corps ?",
+            "next": "z8_digger_vats"
+          },
+          {
+            "id": "z8_demand_ledger",
+            "label": "Exiger son registre",
+            "skill": "intimidation",
+            "dc": 15,
+            "next": "z8_digger_vats",
+            "effects": {
+              "items": {
+                "scrap": 1
+              },
+              "flag": "z8_ledger_taken"
+            },
+            "on_fail_fight": {
+              "enemy": "z8_gravedigger",
+              "terrain": "z8_vigil",
+              "starts": "enemy"
+            }
+          },
+          {
+            "id": "z8_digger_bye",
+            "label": "Se taire"
+          }
+        ]
+      },
+      "z8_digger_vats": {
+        "text": "« D’en haut. Les cuves les boivent, la voix dit “évacuer”. Cinquante ans qu’elle boit. Pour qui, à votre avis ? »",
+        "options": [
+          {
+            "id": "z8_answer_heart",
+            "label": "Pour le Coeur",
+            "effects": {
+              "flag": "z8_reserve_known",
+              "humanism": -2,
+              "text": "« Pour ce qui porte un visage de jeune femme. » Il n’en dit pas plus."
+            }
+          },
+          {
+            "id": "z8_see_wrist",
+            "label": "Regarder son poignet",
+            "skill": "perception",
+            "dc": 12,
+            "next": "z8_digger_wrist"
+          },
+          {
+            "id": "z8_digger_leave",
+            "label": "S’éloigner"
+          }
+        ]
+      },
+      "z8_digger_wrist": {
+        "text": "Un bracelet de cuve. Sorti, jamais réveillé. Son sourire s’élargit : « Il reste de la place pour trois. »",
+        "options": [
+          {
+            "id": "z8_strike_first",
+            "label": "Frapper le premier",
+            "fight": {
+              "enemy": "z8_gravedigger",
+              "terrain": "z8_vigil",
+              "starts": "party"
+            }
+          },
+          {
+            "id": "z8_promise",
+            "label": "Promettre de ne pas le dire",
+            "effects": {
+              "flag": "z8_digger_secret",
+              "humanism": -1,
+              "items": {
+                "bandage": 1
+              }
+            }
+          },
+          {
+            "id": "z8_tell_truth",
+            "label": "Lui dire qu’il rêve encore",
+            "skill": "insight",
+            "dc": 13,
+            "effects": {
+              "flag": "z8_digger_woken",
+              "humanism": 5,
+              "items": {
+                "potion": 1
+              },
+              "text": "Il regarde ses mains, longtemps. Puis il s’allonge parmi les siens."
+            },
+            "on_fail_fight": {
+              "enemy": "z8_gravedigger",
+              "terrain": "z8_vigil",
+              "starts": "enemy"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z8_sump_dlg": {
+    "name": "Puisard lumineux",
+    "npc": "z8_sump",
+    "status": "[PROPOSITION]",
+    "target": [
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z8_sump_prompt",
+    "nodes": {
+      "z8_sump_prompt": {
+        "text": "Le reste des cuves s’écoule ici, tiède et vert. Au fond brille une fiole scellée.",
+        "options": [
+          {
+            "id": "z8_sump_drink",
+            "label": "Boire à pleines mains",
+            "effects": {
+              "cutscene": "z8_sump_death",
+              "defeat": "z8_sump_death"
+            }
+          },
+          {
+            "id": "z8_sump_fish",
+            "label": "Repêcher la fiole au crochet",
+            "skill": "sleight",
+            "dc": 14,
+            "effects": {
+              "flag": "z8_sump_looted",
+              "items": {
+                "potion": 2
+              },
+              "text": "La fiole remonte. Le liquide la lâche à regret."
+            },
+            "failure": {
+              "cutscene": "z8_sump_death",
+              "defeat": "z8_sump_death"
+            }
+          },
+          {
+            "id": "z8_sump_leave",
+            "label": "Laisser le puisard",
+            "effects": {
+              "flag": "z8_sump_refused",
+              "text": "Vous détournez les yeux."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

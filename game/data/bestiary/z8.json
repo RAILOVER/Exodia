@@ -1,0 +1,40 @@
+{
+  "z8_tag_gleaner": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z8_tag_gleaner_checked"
+    ],
+    "lore": "Il détache les bracelets des dormeurs pour que Medusa puisse les compter sans les nommer."
+  },
+  "z8_drain_sac": {
+    "weak": "head",
+    "weak_flags": [
+      "z8_drain_sac_killed",
+      "z8_drain_sac_spared"
+    ],
+    "lore": "Les conduits des cuves ont déversé leur lie dans cette outre qui respire encore."
+  },
+  "z8_gravedigger": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z8_gravedigger_checked"
+    ],
+    "lore": "Il enterre les dormeurs que les cuves ont vidés et récite leurs noms à la place des numéros."
+  },
+  "z8_unwoken_husk": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z8_unwoken_husk_killed",
+      "z8_unwoken_husk_spared"
+    ],
+    "lore": "Arrachée à sa cuve, elle serre encore le câble qui lui tenait lieu de berceau."
+  },
+  "z8_ash_porter": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z8_ash_porter_killed",
+      "z8_ash_porter_spared"
+    ],
+    "lore": "Le four de Medusa attend sa dernière charge ; le Porteur n’a jamais reçu l’ordre de s’arrêter."
+  }
+}

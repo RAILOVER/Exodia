@@ -10,6 +10,8 @@ const Stories = preload("res://systems/stories.gd")
 const Checks = preload("res://systems/checks.gd")
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
+const Items = preload("res://systems/items.gd")
+const Shop = preload("res://systems/shop.gd")
 const START_ZONE := "z0_gates"
 const LEGACY_ROOMS := {"outside": "z0_outside", "guardroom": "z0_guardroom", "upper_city": "z1_upper_city"}
 const LEGACY_Z0_FLAGS := ["headless_seen", "bridge_seen", "refugee_wound", "password_hint",
@@ -32,6 +34,7 @@ var _events: Array[Dictionary] = []
 var _dispatching := false
 var _combat: Combat
 var _stories: Stories
+var _shop: Shop
 var _whispers: Array
 
 func _init(authority: bool = true, seed_value: int = -1) -> void:
@@ -39,10 +42,16 @@ func _init(authority: bool = true, seed_value: int = -1) -> void:
 	_dice = Dice.new(seed_value)
 	_data = ZoneCatalog.load_gameplay()
 	_data.characters = ZoneCatalog.read_dictionary("res://data/characters.json")
+	_data.characters.weapons.merge(Items.weapons())
+	_data.merge(Shop.load_catalog())
+	_data.characters.implants.merge(_data.implants)
+	for id: String in _data.merchants:
+		_data.enemies[Shop.enemy_id(id)] = _data.merchants[id].enemy
 	_whispers = ZoneCatalog.read_dictionary("res://data/mist_whispers.json").get("lines", [])
 	_state = {"revision": 0, "mode": "creation", "party": [{}, {}, {}], "leader": 0}
 	_combat = Combat.new(self)
 	_stories = Stories.new(self)
+	_shop = Shop.new(self)
 
 func snapshot() -> Dictionary:
 	return _state.duplicate(true)
@@ -175,7 +184,11 @@ func _execute(command: Dictionary, actor: int) -> bool:
 				_to_map()
 				return true
 		"combat":
+			if command.type == "use_implant":
+				return _shop.use_implant(actor, str(command.get("target", "")))
 			return _combat.command(command, actor)
+		"shop":
+			return _shop.command(command, actor)
 		"dialogue", "special", "vat":
 			return _stories.command(command, actor)
 	return false
@@ -237,6 +250,8 @@ func _map_command(command: Dictionary, actor: int) -> bool:
 	var option: Variant = command.get("option")
 	var hero: Dictionary = _state.party[actor]
 	match command.type:
+		"use_implant":
+			return _shop.use_implant(actor, str(command.get("target", "")))
 		"move":
 			if actor != _state.leader or option not in DELTAS:
 				return false
@@ -262,7 +277,7 @@ func _map_command(command: Dictionary, actor: int) -> bool:
 				"potion":
 					if not _pay(actor, {"potion": 1}): return false
 					hero.hp = mini(int(hero.hp_max), int(hero.hp) + int(_dice.damage(4, 2, 2).total))
-				_: return false
+				_: return Items.use(self, actor, option)
 			return true
 		"interact":
 			if not option is String:
@@ -346,6 +361,10 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 	var method: Variant = command.get("method")
 	if event.has("to_room"):
 		return _use_exit(event, actor)
+	if event.has("pickup"):
+		return Items.pickup(self, actor, event)
+	if event.has("merchant"):
+		return _shop.open(event.merchant, actor)
 	match event.get("action", ""):
 		"camp":
 			if method == "anchor" and hero.get("anchor_used", false): return false
@@ -416,7 +435,7 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 		"table":
 			if method not in ["medicine", "technology"]: return false
 			var implant: Dictionary = _data.characters.implants.armed_arm
-			if _state.flags.has("z0_implant_used"): return false
+			if _state.flags.has("z0_implant_used") or not Characters.can_fit_story_implant(hero, implant, "armed_arm"): return false
 			if _check(actor, method, implant.dc, "implant").success:
 				_install_implant(actor, implant, "armed_arm")
 				_state.flags.z0_implant_used = true
@@ -537,6 +556,8 @@ func _roll(actor: int, dc: int, bonuses: Dictionary, label: String, edge: int = 
 func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, extras: Dictionary = {}) -> Dictionary:
 	var hero: Dictionary = _state.party[actor]
 	var bonuses: Dictionary = extras.duplicate()
+	var gear: int = Items.bonus(hero, "skills", skill)
+	if gear != 0: bonuses["objets"] = gear
 	bonuses[skill] = Characters.skill_bonus(hero, skill, _data.characters)
 	if hero.lineage == "marcher" and skill == "persuasion" and _state.context.get("id") == "z0_refugee":
 		edge -= 1
@@ -555,6 +576,8 @@ func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 		var dist: int = absi(int(a[0]) - int(b[0])) + absi(int(a[1]) - int(b[1]))
 		bonuses["lien"] = int(hero.rank == bonded.rank if _state.mode == "combat" else dist <= 2)
 		bonuses["humanisme"] = int(hero.tier == "whole")
+	var gear: int = Items.bonus(hero, "saves", stat)
+	if gear != 0: bonuses["objets"] = gear
 	var edge: int = 0
 	if label in ["charm", "terror"]:
 		edge -= int(hero.humanism < 50)
@@ -565,14 +588,13 @@ func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 func _install_implant(actor: int, implant: Dictionary, id: String) -> void:
 	var hero: Dictionary = _state.party[actor]
 	hero.implants[implant.slot] = id
-	var discount: int = 2 if hero.feat == "chrome_tolerance" else 0
 	var weapons: Dictionary = _data.characters.weapons
 	var previous_bonus: int = Characters.dual_wield_armor(hero, weapons)
 	hero.injuries.erase(implant.slot)
 	if implant.has("weapon"):
 		hero.weapon = implant.weapon
 	hero.ac += Characters.dual_wield_armor(hero, weapons) - previous_bonus
-	hero.chrome += maxi(1, int(implant.cost) - discount)
+	hero.chrome += Shop.chrome_cost(hero, implant)
 	_humanism(actor, 0)
 
 func _humanism(actor: int, delta: int, trauma: bool = false) -> void:
@@ -695,6 +717,7 @@ func _refresh_mist() -> void:
 
 func _tick_mist() -> void:
 	_state.clock += 1
+	_shop.tick_implants()
 	for hero: Dictionary in _state.party:
 		if hero.get("torch_lit", false):
 			hero.torch_steps = maxi(0, int(hero.torch_steps) - 1)
@@ -813,9 +836,10 @@ func _restore_checkpoint(saved: Variant) -> bool:
 	var legacy_lanterns: bool = not saved.has("ground_lanterns")
 	var legacy_fixed_lights: bool = not saved.has("room_lights")
 	saved.merge({"clock": saved.steps, "dark_ticks": 0, "room_lights": {}, "ground_lanterns": {}, "next_lantern": 0})
+	var torch_limit := Items.max_torch_steps()
 	for hero: Dictionary in saved.party:
 		hero.merge({"torch_lit": hero.get("torch_steps", 0) > 0, "lantern_ticks": 0})
-		hero.torch_steps = clampi(int(hero.get("torch_steps", 0)), 0, Mist.TORCH_TICKS)
+		hero.torch_steps = clampi(int(hero.get("torch_steps", 0)), 0, torch_limit)
 	for flag: String in LEGACY_Z0_FLAGS + LEGACY_Z1_FLAGS:
 		if saved.flags.has(flag):
 			var prefix := "z0_" if flag in LEGACY_Z0_FLAGS else "z1_"

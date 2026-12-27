@@ -67,6 +67,8 @@
         "########################"
       ],
       "events": [
+        {"id": "z0_grave_porter_evt", "name": "Le Porteur des expéditions", "x": 22, "y": 38, "glyph": "!", "range": 1, "enemy": "z0_grave_porter", "terrain": "z0_outside"},
+        {"id": "z0_mist_crows_evt", "name": "La Nuée de brume", "x": 22, "y": 15, "glyph": "!", "range": 1, "enemy": "z0_mist_crows", "terrain": "z0_outside", "trigger": "contact"},
         {
           "id": "z0_camp",
           "x": 3,
@@ -201,6 +203,17 @@
             "set_flag": "z0_sentinel_spotted"
           },
           "text": " ! Des pas de métal, de l’autre côté du pont."
+        },
+        {"id": "z0_pickup_padded_coat", "name": "Ramasser", "glyph": "*", "x": 18, "y": 38, "pickup": "it_padded_coat", "fragment": "z0_pickup_padded_coat_taken", "once": true},
+        {
+          "id": "jester_z0_screen",
+          "name": "Écran du Bouffon",
+          "x": 14,
+          "y": 34,
+          "range": 1,
+          "glyph": "?",
+          "dialogue": "z11_jester_z0_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
@@ -265,6 +278,7 @@
     },
     "z0_guardroom": {
       "name": "Le corps de garde",
+      "map_art": "res://assets/baked/zones/z2_vat_gardens/z2_room.png",
       "size": [
         12,
         14
@@ -300,6 +314,7 @@
         "############"
       ],
       "events": [
+        {"id": "z0_gate_winch_evt", "name": "Le Treuil de herse", "x": 10, "y": 11, "glyph": "!", "range": 1, "enemy": "z0_gate_winch", "terrain": "z0_guardroom"},
         {
           "id": "z0_vat",
           "x": 5,
@@ -362,7 +377,9 @@
           "range": 1,
           "action": "journal",
           "text": "Journal : « Nous étions trois. La porte s’est refermée derrière nous. »"
-        }
+        },
+        {"id": "z0_pickup_gauze_roll", "name": "Ramasser", "glyph": "*", "x": 10, "y": 11, "pickup": "it_gauze_roll", "fragment": "z0_pickup_gauze_roll_taken", "once": true},
+        {"id": "z0_pickup_watch_helm", "name": "Ramasser", "glyph": "*", "x": 1, "y": 10, "pickup": "it_watch_helm", "fragment": "z0_pickup_watch_helm_taken", "once": true}
       ],
       "exits": [
         {
@@ -401,7 +418,13 @@
         }
       ],
       "lights": [
-        {"id": "z0_vat_glow", "x": 5, "y": 3, "radius": 2, "lit": true}
+        {
+          "id": "z0_vat_glow",
+          "x": 5,
+          "y": 3,
+          "radius": 2,
+          "lit": true
+        }
       ],
       "fog_density": 0.0,
       "on_first_entry": {

@@ -78,6 +78,14 @@
             1,
             1
           ]
+        },
+        {
+          "id": "z6_merchant_renegade",
+          "name": "L’Assistant défroqué",
+          "x": 3,
+          "y": 2,
+          "glyph": "$",
+          "merchant": "merchant_z6_renegade"
         }
       ],
       "exits": [
@@ -279,6 +287,8 @@
         "###########"
       ],
       "events": [
+        {"id": "z6_failed_prototype_evt", "name": "Le Prototype inachevé", "x": 8, "y": 2, "glyph": "!", "range": 1, "enemy": "z6_failed_prototype", "terrain": "z6_engines"},
+        {"id": "z6_vat_hound_evt", "name": "Le Molosse des cuves", "x": 3, "y": 2, "glyph": "!", "range": 1, "enemy": "z6_vat_hound", "terrain": "z6_engines", "trigger": "contact"},
         {
           "id": "z6_trapped_man",
           "name": "Parler à l’homme pris dans la pompe",
@@ -296,7 +306,9 @@
           "fragment": "z6_cutoff_found",
           "once": true,
           "text": "Une tringle peinte en rouge rejoint la courroie. À chaque secousse, l’homme serre les dents."
-        }
+        },
+        {"id": "z6_pickup_piston_maul", "name": "Ramasser", "glyph": "*", "x": 5, "y": 5, "pickup": "it_piston_maul", "fragment": "z6_pickup_piston_maul_taken", "once": true},
+        {"id": "z6_pickup_medusa_lens", "name": "Ramasser", "glyph": "*", "x": 8, "y": 2, "pickup": "it_medusa_lens", "fragment": "z6_pickup_medusa_lens_taken", "once": true}
       ],
       "exits": [
         {
@@ -374,6 +386,7 @@
         "#########"
       ],
       "events": [
+        {"id": "z6_surgeon_arm_evt", "name": "Le Chirurgien automate", "x": 3, "y": 2, "glyph": "!", "range": 1, "enemy": "z6_surgeon_arm", "terrain": "z6_supply"},
         {
           "id": "z6_cache",
           "name": "Ouvrir la boîte de secours",
@@ -381,7 +394,8 @@
           "y": 3,
           "glyph": "+",
           "dialogue": "z6_supplies"
-        }
+        },
+        {"id": "z6_pickup_surgeon_kit", "name": "Ramasser", "glyph": "*", "x": 2, "y": 2, "pickup": "it_surgeon_kit", "fragment": "z6_pickup_surgeon_kit_taken", "once": true}
       ],
       "exits": [
         {
@@ -456,7 +470,8 @@
           "glyph": "!",
           "enemy": "z6_returned",
           "terrain": "z6_gallery"
-        }
+        },
+        {"id": "z6_pickup_coolant_vial", "name": "Ramasser", "glyph": "*", "x": 9, "y": 5, "pickup": "it_coolant_vial", "fragment": "z6_pickup_coolant_vial_taken", "once": true}
       ],
       "exits": [
         {

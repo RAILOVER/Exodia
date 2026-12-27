@@ -1,0 +1,484 @@
+{
+  "id": "z11_circus",
+  "short_id": "z11",
+  "name": "Le Cirque du Bouffon",
+  "entry_room": "z11_fairground_gate",
+  "narrative_status": "[PROPOSITION]",
+  "rooms": {
+    "z11_fairground_gate": {
+      "name": "L’entrée de la fête foraine",
+      "size": [11, 8],
+      "spawn": [2, 4],
+      "formation": [[-1, 0], [0, 1]],
+      "tiles": [
+        "###########",
+        "#.........#",
+        "#..#...#..#",
+        "#.........#",
+        "#.........#",
+        "#....#....#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z11_gate_camp",
+          "name": "Brasero de la billetterie",
+          "x": 2,
+          "y": 5,
+          "range": 1,
+          "glyph": "*",
+          "action": "camp"
+        },
+        {
+          "id": "z11_ticket_booth",
+          "name": "Examiner la billetterie",
+          "x": 5,
+          "y": 2,
+          "range": 1,
+          "glyph": "?",
+          "fragment": "z11_ticket_seen",
+          "once": true,
+          "text": "Une pile de billets d’anniversaire moisis. La date correspond au soir où le Scientifique est resté au laboratoire. Un seul billet a été poinçonné."
+        },
+        {
+          "id": "z11_gate_screen",
+          "name": "Écran fissuré de Medusa",
+          "x": 8,
+          "y": 2,
+          "range": 1,
+          "glyph": "?",
+          "fragment": "z11_mascot_screen_seen",
+          "once": true,
+          "text": "Sur le verre fendu, l’ombre d’un bouffon sourit en boucle. Le même sourire que sur toutes les bornes du royaume, figé depuis cinquante ans."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z11_gate_to_z5",
+          "name": "Retourner vers la Maison du Scientifique",
+          "x": 1,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_zone": "z5_scientist_home",
+          "to_room": "z5_room",
+          "to_spawn": [5, 6]
+        },
+        {
+          "id": "z11_gate_to_midway",
+          "name": "L’allée des baraques",
+          "x": 9,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_midway",
+          "to_spawn": [2, 4]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z11_gate_torch",
+          "x": 3,
+          "y": 4,
+          "radius": 4,
+          "lit": true,
+          "toggleable": true,
+          "name": "la torche de l’arche"
+        }
+      ],
+      "fog_density": 0.4
+    },
+    "z11_midway": {
+      "name": "L’allée des baraques",
+      "size": [12, 8],
+      "spawn": [2, 4],
+      "formation": [[-1, 0], [0, 1]],
+      "tiles": [
+        "############",
+        "#..........#",
+        "#..##..##..#",
+        "#..........#",
+        "#..........#",
+        "#..##..##..#",
+        "#..........#",
+        "############"
+      ],
+      "events": [
+        {
+          "id": "z11_tin_barker_evt",
+          "name": "Affronter le Bonimenteur de fer-blanc",
+          "x": 6,
+          "y": 4,
+          "range": 1,
+          "glyph": "!",
+          "enemy": "z11_tin_barker",
+          "terrain": "z11_jester_ring"
+        },
+        {
+          "id": "z11_midway_banner",
+          "name": "Lire la banderole déchirée",
+          "x": 5,
+          "y": 1,
+          "range": 1,
+          "glyph": "?",
+          "fragment": "z11_banner_seen",
+          "once": true,
+          "text": "« BON ANNIVERSAIRE ». Les lettres sont peintes à la main. Dessous, quelqu’un a ajouté au charbon : « Il n’est pas venu. Je l’ai raccompagnée jusqu’au bord. »"
+        },
+        {
+          "id": "z11_merchant_jester_fence",
+          "name": "Le Receleur du Chapiteau",
+          "x": 2,
+          "y": 3,
+          "glyph": "$",
+          "merchant": "merchant_z11_jester_fence"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z11_midway_to_gate",
+          "name": "L’entrée de la fête foraine",
+          "x": 1,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_fairground_gate",
+          "to_spawn": [8, 4]
+        },
+        {
+          "id": "z11_midway_to_mirrors",
+          "name": "Le labyrinthe des miroirs",
+          "x": 6,
+          "y": 1,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_mirror_maze",
+          "to_spawn": [2, 6]
+        },
+        {
+          "id": "z11_midway_to_puppets",
+          "name": "Le théâtre de pantins",
+          "x": 6,
+          "y": 6,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_puppet_stage",
+          "to_spawn": [2, 2]
+        },
+        {
+          "id": "z11_midway_to_cake",
+          "name": "Le chapiteau du gâteau",
+          "x": 10,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_cake_tent",
+          "to_spawn": [2, 4]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z11_midway_lantern",
+          "x": 3,
+          "y": 4,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "la lanterne rouillée"
+        }
+      ],
+      "fog_density": 0.45
+    },
+    "z11_mirror_maze": {
+      "name": "Le labyrinthe des miroirs",
+      "size": [11, 8],
+      "spawn": [2, 6],
+      "formation": [[-1, 0], [1, 0]],
+      "tiles": [
+        "###########",
+        "#.........#",
+        "#.##.##.#.#",
+        "#.........#",
+        "#.#.##.##.#",
+        "#.........#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z11_mirror_mimic_evt",
+          "name": "Affronter le Reflet fendu",
+          "x": 6,
+          "y": 3,
+          "range": 1,
+          "glyph": "!",
+          "enemy": "z11_mirror_mimic",
+          "terrain": "z11_jester_ring"
+        },
+        {
+          "id": "z11_mirror_trace",
+          "name": "Examiner le miroir de sortie",
+          "x": 8,
+          "y": 1,
+          "range": 1,
+          "glyph": "?",
+          "fragment": "z11_mirror_truth",
+          "once": true,
+          "text": "Un miroir déformant garde la trace d’une empreinte de paume. Elle s’est arrêtée ici avant de quitter la fête pour aller chercher son père."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z11_mirrors_to_midway",
+          "name": "L’allée des baraques",
+          "x": 1,
+          "y": 6,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_midway",
+          "to_spawn": [6, 2]
+        },
+        {
+          "id": "z11_mirrors_to_cake",
+          "name": "Le chapiteau du gâteau",
+          "x": 9,
+          "y": 3,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_cake_tent",
+          "to_spawn": [5, 2]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z11_mirror_lamp",
+          "x": 2,
+          "y": 5,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "la lampe du couloir"
+        }
+      ],
+      "fog_density": 0.55
+    },
+    "z11_puppet_stage": {
+      "name": "Le théâtre de pantins",
+      "size": [11, 8],
+      "spawn": [2, 2],
+      "formation": [[-1, 0], [0, 1]],
+      "tiles": [
+        "###########",
+        "#.........#",
+        "#.........#",
+        "#..#...#..#",
+        "#.........#",
+        "#..#...#..#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z11_wire_marionette_evt",
+          "name": "Affronter le Pantin de fil",
+          "x": 6,
+          "y": 4,
+          "range": 1,
+          "glyph": "!",
+          "enemy": "z11_wire_marionette",
+          "terrain": "z11_jester_ring"
+        },
+        {
+          "id": "z11_puppet_script",
+          "name": "Lire le script cloué à la scène",
+          "x": 8,
+          "y": 2,
+          "range": 1,
+          "glyph": "?",
+          "fragment": "z11_puppet_truth",
+          "once": true,
+          "text": "Trois pantins pendent au-dessus des planches : un père tourné vers une console, une fille qui attend, un clown qui salue. Le fil du père est coupé net."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z11_puppets_to_midway",
+          "name": "L’allée des baraques",
+          "x": 1,
+          "y": 2,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_midway",
+          "to_spawn": [6, 5]
+        },
+        {
+          "id": "z11_puppets_to_cake",
+          "name": "Le chapiteau du gâteau",
+          "x": 9,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_cake_tent",
+          "to_spawn": [5, 6]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z11_stage_footlight",
+          "x": 5,
+          "y": 4,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "la rampe du théâtre"
+        }
+      ],
+      "fog_density": 0.45
+    },
+    "z11_cake_tent": {
+      "name": "Le chapiteau du gâteau",
+      "size": [12, 8],
+      "spawn": [2, 4],
+      "formation": [[-1, 0], [0, 1]],
+      "tiles": [
+        "############",
+        "#..........#",
+        "#..........#",
+        "#....##....#",
+        "#..........#",
+        "#....##....#",
+        "#..........#",
+        "############"
+      ],
+      "events": [
+        {
+          "id": "z11_candle_hound_evt",
+          "name": "Affronter le Molosse de cire",
+          "x": 7,
+          "y": 4,
+          "range": 1,
+          "glyph": "!",
+          "enemy": "z11_candle_hound",
+          "terrain": "z11_jester_ring"
+        },
+        {
+          "id": "z11_candle_clue",
+          "name": "Gant de clown calciné",
+          "x": 5,
+          "y": 2,
+          "range": 1,
+          "glyph": "?",
+          "fragment": "z11_candle_clue_seen",
+          "once": true,
+          "text": "Un gant de bouffon brûlé jusqu’aux coutures repose près du gâteau pétrifié. La bougie centrale est reliée à un câble de Medusa qui grésille d’ozone."
+        },
+        {
+          "id": "z11_punitive_candle_evt",
+          "name": "La bougie câblée du gâteau",
+          "x": 6,
+          "y": 2,
+          "range": 1,
+          "glyph": "!",
+          "dialogue": "z11_punitive_candle_dlg"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z11_cake_to_midway",
+          "name": "L’allée des baraques",
+          "x": 1,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_midway",
+          "to_spawn": [9, 4]
+        },
+        {
+          "id": "z11_cake_to_ring",
+          "name": "La piste du Bouffon",
+          "x": 10,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_jester_ring",
+          "to_spawn": [2, 4]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z11_cake_torch",
+          "x": 3,
+          "y": 4,
+          "radius": 4,
+          "lit": true,
+          "toggleable": true,
+          "name": "le chandelier du chapiteau"
+        }
+      ],
+      "fog_density": 0.4
+    },
+    "z11_jester_ring": {
+      "name": "La piste du Bouffon",
+      "size": [12, 8],
+      "spawn": [2, 4],
+      "formation": [[-1, 0], [0, 1]],
+      "tiles": [
+        "############",
+        "#..........#",
+        "#..#....#..#",
+        "#..........#",
+        "#..........#",
+        "#..#....#..#",
+        "#..........#",
+        "############"
+      ],
+      "events": [
+        {
+          "id": "z11_jester_duel_evt",
+          "name": "Parler au Bouffon au centre de la piste",
+          "x": 7,
+          "y": 4,
+          "range": 2,
+          "glyph": "!",
+          "encounter": "z11_jester_duel"
+        },
+        {
+          "id": "z11_jester_verdict_evt",
+          "name": "Décider du sort du Bouffon",
+          "x": 8,
+          "y": 4,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_verdict",
+          "requires_flag": "z11_jester_duel_done",
+          "excludes_flag": "z11_jester_killed"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z11_ring_to_cake",
+          "name": "Le chapiteau du gâteau",
+          "x": 1,
+          "y": 4,
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z11_cake_tent",
+          "to_spawn": [9, 4]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z11_ring_spotlight",
+          "x": 7,
+          "y": 4,
+          "radius": 5,
+          "lit": true,
+          "toggleable": false,
+          "name": "le projecteur central"
+        }
+      ],
+      "fog_density": 0.3
+    }
+  }
+}

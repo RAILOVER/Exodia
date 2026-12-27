@@ -3,8 +3,10 @@ extends PanelContainer
 signal command_requested(kind: String, actor: int, fields: Dictionary)
 
 const Checks = preload("res://systems/checks.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 const Combat = preload("res://systems/combat.gd")
 const Settings = preload("res://ui/menus/settings_store.gd")
+const FocusNavigation = preload("res://ui/focus_navigation.gd")
 const BONE := Color(0.886, 0.831, 0.706)
 const RED := Color(0.784, 0.157, 0.141)
 const MUTED := Color(0.69, 0.65, 0.60)
@@ -60,6 +62,7 @@ func show_story(state: Dictionary, catalog: Dictionary, can_control: Callable, s
 	var options: Array = def.verbs if special else node.options
 	_label(_copy, def.name, BONE, true)
 	_build_story(state, catalog, can_control, def, node, actor, hero, options)
+	FocusNavigation.restore(_choices)
 
 func begin_vat(hero: String, scale_factor: float) -> void:
 	_reset_columns(scale_factor)
@@ -97,7 +100,8 @@ func _build_story(state: Dictionary, catalog: Dictionary, can_control: Callable,
 	var glimpse: Dictionary = node.get("glimpse", {})
 	if can_control.call(actor) and not glimpse.is_empty() and hero.humanism <= glimpse.max_humanism:
 		_label(_copy, glimpse.text, MUTED)
-	if c.has("story_roll"): _label(_copy, Checks.roll_text(c.story_roll), RED)
+	if not c.get("story_roll", {}).is_empty():
+		_copy.add_child(Hud.roll(c.story_roll, catalog.characters.skills, 28))
 	if state.get("last_event", {}).get("type") == "line" and state.last_event.text != node.get("text"):
 		_label(_copy, state.last_event.text, MUTED)
 	if special:

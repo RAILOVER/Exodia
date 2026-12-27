@@ -1,6 +1,6 @@
 # Exodia (nom provisoire)
 
-RPG d'horreur 2D co-op à 3 (jouable en solo avec une équipe de 3), habillé en ASCII coloré avec un faux relief, pour PC (Windows, Linux) sur itch.io et Steam. Moteur : Godot 4.8, GDScript.
+RPG d'horreur 2D co-op à 3 (jouable en solo avec une équipe de 3), habillé en ASCII coloré avec un faux relief. Développé avec Godot 4.8 et GDScript pour Windows et Linux ; itch.io et Steam sont les plateformes de distribution visées.
 
 - Brief du créateur : [docs/BRIEF.md](docs/BRIEF.md) (source de vérité)
 - Références visuelles : [docs/references/REFERENCES.md](docs/references/REFERENCES.md)
@@ -11,54 +11,22 @@ RPG d'horreur 2D co-op à 3 (jouable en solo avec une équipe de 3), habillé en
 |---|---|
 | ![Exploration](docs/art/mockups/exploration.png) | ![Combat](docs/art/mockups/combat.png) |
 
-Maquettes fixes, pas encore dans le jeu. Scripts et sources pour les reproduire : [tools/ascii_mock/](tools/ascii_mock/README.md).
+Ces maquettes sont les références d’origine. Voir la [planche des écrans de l’alpha](docs/art/review/wave3_final_board.png) pour le rendu intégré et [les outils des maquettes](tools/ascii_mock/README.md) pour les reproduire.
 
 - Illustrations peintes originales converties en glyphes (cellule de 5 x 8 px), lisibles comme ASCII au zoom.
 - Chaque élément est délimité par un contour de cellules vides.
 - Combat : décor désaturé, héros vus de dos au premier plan, plus saturés ; monstre avec contour fin. Pas de fiche ennemie, pas de pourcentages.
 
-## État du jeu
+## État actuel : alpha complète, vague 3
 
-| Domaine | État de l’alpha | Docs / code |
-|---|---|---|
-| Lore et storyboard | Bible du lore, révélations progressives, zones Z0 à Z7, scènes S1 à S10, pistes de fins | `docs/lore/` |
-| Game design | Fiche D&D (27 points, lignées, historiques, 8 classes, 18 dons), Humanisme, combat à deux rangs, membres ciblables, 6 rencontres spéciales, co-op | `docs/design/` |
-| Gameplay | Campagne Z0–Z7 et cinq fins. Même interface pour les dialogues à jets, les rencontres, les cuves et le combat. En combat, on peut attaquer, parler, effectuer des jets, utiliser des objets ou épargner. Les choix modifient les blessures, l’Humanisme et les possibilités à venir. | `game/systems/`, `game/data/` |
-| Réseau | Solo sans socket, co-op ENet avec code de salon et UPnP, lobby Steam prévu (GodotSteam), reprise de place après déconnexion, chargement de sauvegarde en co-op, timeout hôte, refus de version incompatible | `game/net/`, `docs/dev/NETWORK.md` |
-| Builds | Exports ZIP pour Windows et Linux, CI d’export | `tools/`, `.github/` |
-| Rendu | Exploration et combats en ASCII coloré, menus au thème commun, cinématiques de cuve et de pièges | `game/ui/`, `docs/art/` |
-| Audio | Bible sonore, 170 sons CC0, son branché dans le jeu (`AudioDirector`, `sound_map.json`, bus) | `game/audio/`, `docs/audio/` |
+- Campagne des Portes (Z0) au cœur de Medusa (Z7), avec huit fins et quatre zones optionnelles du même royaume : les Catacombes des dormeurs (Z8), la Chapelle de Medusa (Z9), les Docks noyés (Z10) et le Cirque du Bouffon (Z11).
+- Bestiaire complet de Z0 à Z11, 45 objets illustrés, cinq marchands et 16 implants transhumanistes. Les greffes donnent des pouvoirs au prix de l’Humanisme. L’intrigue du Bouffon relie l’anniversaire, la mascotte de Medusa et certaines fins. Les textes `[PROPOSITION]` restent à valider.
+- Affichage minimal : icônes et jauges, logo à la silhouette du Bouffon et ouroboros animé pendant le chargement. Combats à zones ciblables, dialogues à jets et rencontres qu’on peut résoudre sans tuer.
+- Correctifs QA solo, co-op et interface intégrés. Exports Linux et Windows démarrés jusqu’au titre (Windows via Wine).
 
-**Jouable aujourd’hui** : la campagne complète, des Portes (Z0) au cœur de Medusa (Z7), en solo ou à trois. La démo « Les Portes » reste au menu. La mort d’un seul envoyé met fin à la tentative ; on peut reprendre au dernier feu de camp si un point de reprise existe.
+La mort d’un seul envoyé met fin à la tentative. Si un point de reprise existe, on peut revenir au dernier feu. Voir les [repères de difficulté](docs/design/DIFFICULTY.md).
 
-Difficulté : [docs/design/DIFFICULTY.md](docs/design/DIFFICULTY.md).
-
-### Bestiaire et rencontres
-
-Ennemis des zones Z0 à Z7 dans `game/data/zones/*/enemies.json`, rencontres spéciales dans `encounters.json`.
-
-## Reste à faire
-
-1. Validation des captures et de l'équilibrage par le créateur.
-2. Animations, cinématiques des scènes S8 à S10, musique composée et voix.
-3. Décisions en attente : peuples, relais réseau pour itch.io, nombre de jets pour la Belle égarée.
-4. Publication : AppID Steamworks, page itch.io, `butler`.
-
-## Agents déployés
-
-Chaque agent a travaillé sur sa propre branche et ouvert des PR vers `main`. Tous sont **en pause** depuis la phase de maquettes visuelles.
-
-| Rôle | Session | PR |
-|---|---|---|
-| Lore & storyboard | [e7a8cbc2](https://app.devin.ai/sessions/e7a8cbc26b2249358c550a6c92ff5659) | [#1](https://github.com/RAILOVER/Exodia/pull/1) |
-| Game design | [f72617e7](https://app.devin.ai/sessions/f72617e7c0b64a8e8e645e7f352f3bcc) | [#3](https://github.com/RAILOVER/Exodia/pull/3) |
-| Rendu ASCII & animation | [551aa1af](https://app.devin.ai/sessions/551aa1afaad54cb086dcd01253bcd68d) | [#2](https://github.com/RAILOVER/Exodia/pull/2) |
-| Audio | [af07a66f](https://app.devin.ai/sessions/af07a66fb1704a9980132397cb4e6d54) | [#6](https://github.com/RAILOVER/Exodia/pull/6), [#10](https://github.com/RAILOVER/Exodia/pull/10) |
-| Dev gameplay | [9387b681](https://app.devin.ai/sessions/9387b681edaa43e8935e3829cf1e0d82) | [#4](https://github.com/RAILOVER/Exodia/pull/4), [#7](https://github.com/RAILOVER/Exodia/pull/7), [#9](https://github.com/RAILOVER/Exodia/pull/9) |
-| Dev réseau | [0e4754ab](https://app.devin.ai/sessions/0e4754abf61945dc872a73f6cbbe5a12) | [#5](https://github.com/RAILOVER/Exodia/pull/5), [#8](https://github.com/RAILOVER/Exodia/pull/8), [#11](https://github.com/RAILOVER/Exodia/pull/11), [#12](https://github.com/RAILOVER/Exodia/pull/12) |
-| QA | pas encore lancé | - |
-
-## Lancer
+## Comment jouer
 
 Depuis la racine du dépôt, avec Godot 4.8 :
 
@@ -67,15 +35,31 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Choisissez **Nouvelle partie** et validez les trois fiches pour commencer. **Charger** affiche les trois emplacements manuels et la sauvegarde automatique du dernier feu. En solo, la sauvegarde manuelle est disponible au feu de camp depuis la pause. Pour jouer à trois, ouvrez **Co-op**, créez un salon ENet et partagez l’adresse d’invitation avec les deux autres joueurs. En co-op, interagissez avec un feu de camp pour sauvegarder chez l’hôte ; l’hôte peut ensuite choisir **Charger le dernier feu** dans le salon.
+**Solo.** Au titre, choisissez **Jouer** et validez les trois fiches. Vous contrôlez les trois envoyés. **Charger** affiche les trois emplacements manuels et la sauvegarde automatique du dernier feu. Au feu, le menu de pause permet de sauvegarder manuellement.
+
+**Co-op LAN.** Au titre, ouvrez **Co-op → Co-op ENet / itch.io**. L’hôte renseigne son adresse IP locale et le port UDP (7777 par défaut), puis choisit **Créer**. Partagez l’invitation LAN `CODE@host:port` avec **Copier**. Si UPnP affiche l’IP publique du routeur, remplacez-la par l’IP locale dans l’invitation LAN. Les invités collent le code complet, choisissent **Rejoindre**, puis tout le monde se met **Prêt**. L’hôte lance avec **Jouer**. En co-op, le feu sauvegarde sur la machine de l’hôte, qui peut reprendre avec **Charger** dans le salon.
+
+**Co-op en ligne.** Même procédure ENet, avec l’adresse publique joignable de l’hôte. Autorisez le port UDP dans son pare-feu. L’hôte tente de mapper le port via UPnP ; si nécessaire, redirigez manuellement ce port UDP vers sa machine. Un mappage réussi ne garantit pas la connexion (notamment si le fournisseur utilise un CGNAT).
+
+**Ce qui est vérifié.** Trois processus ENet sur une même machine ont joué de Z0 à une fin de Z7, avec défaite, reprise au feu, reconnexions et rechargement depuis le disque. Le parcours a aussi réussi sous latence et pertes simulées (`netem`), avec un délai de déconnexion dépassé au premier essai à 250 ms et reprise au second essai. Ni une session ENet sur Internet entre deux machines ni une session Steam Spacewar (App ID 480) n’ont été testées en conditions réelles sur cette VM. Les procédures figurent dans [Réseau et distribution PC](docs/dev/NETWORK.md).
+
+## Contrôles
 
 | Action | Clavier / souris | Manette |
 |---|---|---|
 | Se déplacer | Flèches ou ZQSD (WASD en QWERTY) | Stick gauche ou croix directionnelle |
-| Interagir en exploration | E, Entrée ou clic sur l’action | — |
+| Interagir en exploration | E, Entrée ou clic sur l’action | A ; LB/RB pour changer d’action |
 | Naviguer et valider dans les menus | Flèches, Entrée ou clic | Croix directionnelle, A |
 | Pause / retour | Échap | B |
 | Inventaire en exploration | I | Menu de pause |
+
+## Ce qui reste
+
+- Validation des captures, de la difficulté et des textes `[PROPOSITION]` par le créateur.
+- Onze portraits de PNJ utilisent un carré de substitution de 8 × 8 px. Le corps de garde de Z0 réutilise un décor de Z2. Dans certains dialogues, le déclenchement du combat masque la réplique d’échec. Certaines décisions liées aux greffes ou au Bouffon n’affectent pas encore les fins.
+- Tests ENet sur Internet entre deux machines et Steam en session réelle ; publication itch.io et Steam à préparer. Aucun relais ENet intégré.
+
+## Développement
 
 Exports Windows et Linux (modèles d'export 4.8 requis) :
 

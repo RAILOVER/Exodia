@@ -22,7 +22,8 @@ static func holds_light(hero: Dictionary) -> bool:
 static func calculate(state: Dictionary, room: Dictionary, whispers: Array) -> Dictionary:
 	var average := 0.0
 	for hero: Dictionary in state.party:
-		average += 100.0 * float(hero.humanism) / maxf(1, float(hero.humanism_max))
+		var maximum: float = 100.0 if hero.get("shop_implanted", false) else maxf(1, float(hero.humanism_max))
+		average += 100.0 * float(hero.humanism) / maximum
 	average /= state.party.size()
 	var penalty := 2 if average < 25.0 else 1 if average < 50.0 else 0
 	var leader: Array = state.positions[state.leader]
@@ -49,6 +50,7 @@ static func calculate(state: Dictionary, room: Dictionary, whispers: Array) -> D
 		if lantern.ticks > 0:
 			sources.append(_source(lantern.id, "lantern", lantern.position, 5, penalty, lantern.ticks))
 	var rows: Array[String] = []
+	var optical_sight: bool = int(state.party[state.leader].get("implant_sight_until", 0)) > int(state.clock)
 	for y in int(room.size[1]):
 		var row := ""
 		for x in int(room.size[0]):
@@ -60,6 +62,8 @@ static func calculate(state: Dictionary, room: Dictionary, whispers: Array) -> D
 					break
 				if distance <= source.radius + PENUMBRA:
 					level = DIM
+			if optical_sight and _distance(x, y, leader) <= 5:
+				level = maxi(level, DIM)
 			row += str(level)
 		rows.append(row)
 	var cadence := 3 if penalty == 2 else 6

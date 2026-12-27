@@ -3,6 +3,7 @@ extends Control
 const Art = preload("res://ui/zone_art.gd")
 const Mist = preload("res://systems/mist.gd")
 const Catalog = preload("res://systems/zone_catalog.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 const FONT = preload("res://assets/fonts/JetBrainsMono-Bold.ttf")
 const GLYPHS := "~≈·:;,"
 const HERO_ART := "res://assets/baked/explore/hero_%d.png"
@@ -17,7 +18,6 @@ var _background: Texture2D
 var _foreground: Texture2D
 var _heroes: Array[Texture2D] = []
 var _actors: Array[Dictionary] = []
-var _primary_tile: Array = []
 var _camera := Vector2.ZERO
 var _cell := 1.0
 var _fade := 0.0
@@ -48,7 +48,9 @@ func show_room(state: Dictionary, room: Dictionary) -> void:
 			texture = Art.enemy(event.enemy)
 			if texture.resource_path.is_empty():
 				texture = null
-		_actors.append({"tile": tile, "icon": _event_icon(event), "texture": texture})
+		elif event.has("pickup"):
+			texture = Hud.texture(Hud.item(event.pickup))
+		_actors.append({"tile": tile, "icon": _event_icon(event), "texture": texture, "pickup": event.has("pickup")})
 	for light: Dictionary in _room.lights:
 		if not light.get("toggleable", false):
 			continue
@@ -62,7 +64,7 @@ func show_room(state: Dictionary, room: Dictionary) -> void:
 			_actors.append({"tile": lantern.position, "icon": ["┌┐", "▣", GOLD], "texture": null})
 	_update_cell_size()
 	if _room_id != state.map:
-		_background = Art.room(room.zone, state.map)
+		_background = Art.room(room.zone, state.map, room.get("map_art", ""))
 		_foreground = Art.foreground(room.zone, state.map)
 		_camera = _target_camera()
 		_fade = 1.0 if not _room_id.is_empty() else 0.0
@@ -71,10 +73,6 @@ func show_room(state: Dictionary, room: Dictionary) -> void:
 
 func _update_cell_size() -> void:
 	_cell = maxf(64.0, size.y / 9.5)
-
-func set_primary_tile(tile: Array) -> void:
-	_primary_tile = tile
-	queue_redraw()
 
 func _process(delta: float) -> void:
 	if _room.is_empty() or not is_visible_in_tree():
@@ -108,8 +106,9 @@ func _draw() -> void:
 	if not _background.resource_path.is_empty():
 		var view := Rect2(world.position.max(Vector2.ZERO), size.min(world.size))
 		var source_scale := _background.get_size() / painting.size
+		var tint := Color(1.48, 1.40, 1.36) if _ambient_floor() else Color.WHITE
 		draw_texture_rect_region(_background, view,
-			Rect2((view.position - painting.position) * source_scale, view.size * source_scale))
+			Rect2((view.position - painting.position) * source_scale, view.size * source_scale), tint)
 	else:
 		for y in range(maxi(0, floori(first.y)), mini(int(bounds.y), ceili(last.y))):
 			for x in range(maxi(0, floori(first.x)), mini(int(bounds.x), ceili(last.x))):
@@ -123,7 +122,9 @@ func _draw() -> void:
 		var center := origin + (Vector2(marker.tile[0], marker.tile[1]) + Vector2(0.5, 0.31)) * _cell
 		if marker.texture != null:
 			var texture: Texture2D = marker.texture
-			_sprite(texture, center + Vector2(0, _cell * 0.53), _cell * 0.85, HERO_LIGHT)
+			var pickup: bool = marker.get("pickup", false)
+			_sprite(texture, center + Vector2(0, _cell * (0.25 if pickup else 0.53)),
+				_cell * (0.44 if pickup else 0.85), HERO_LIGHT)
 		else:
 			_draw_icon(center, marker.icon)
 	for offset in range(3):
@@ -144,12 +145,6 @@ func _draw() -> void:
 			_mark(center, str(slot + 1), Color("#e2d4b4"), 0.48)
 	if _foreground != null:
 		draw_texture_rect(_foreground, painting, false)
-	if not _primary_tile.is_empty():
-		var badge := origin + (Vector2(_primary_tile[0], _primary_tile[1]) + Vector2(0.5, -0.05)) * _cell
-		badge = badge.clamp(Vector2(23, 14), size - Vector2(23, 14))
-		draw_rect(Rect2(badge - Vector2(23, 14), Vector2(46, 28)), Color.BLACK)
-		draw_rect(Rect2(badge - Vector2(22, 13), Vector2(44, 26)), GOLD, false)
-		_mark(badge, "[E]", GOLD, 16.0 / _cell)
 	if _fade > 0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.015, 0.025, _fade))
 
@@ -271,4 +266,9 @@ func _corner_opacity(mist: Dictionary, x: int, y: int, bounds: Vector2) -> float
 	return lerpf(opacity * 0.25, darkest, 0.38)
 
 func _mist_opacity(level: int) -> float:
+	if _ambient_floor():
+		return [0.44, 0.32, 0.19, 0.0][level]
 	return [0.95, 0.64, 0.36, 0.0][level]
+
+func _ambient_floor() -> bool:
+	return _room.get("zone", "") in ["z3_passage", "z4_undercity", "z0_gates"] and _room_id != "z0_outside"

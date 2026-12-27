@@ -10,6 +10,7 @@ const SaveSlots = preload("res://ui/menus/save_slots.gd")
 const SettingsStore = preload("res://ui/menus/settings_store.gd")
 const SaveLoadOverlay = preload("res://ui/menus/save_load_menu.gd")
 const PauseOverlay = preload("res://ui/menus/pause_menu.gd")
+const InventoryOverlay = preload("res://ui/menus/inventory_menu.gd")
 const GameOverOverlay = preload("res://ui/menus/game_over_menu.gd")
 
 var _failures := 0
@@ -46,6 +47,7 @@ func _run() -> void:
 	_legacy_lantern_checkpoint()
 	_legacy_brazier_checkpoint()
 	_offline_lobby_load()
+	await _online_lobby_invitation()
 	_dialogue_vat()
 	_special()
 	_combat()
@@ -107,7 +109,8 @@ func _title_demo_and_pause() -> void:
 	demo_gates._session._state.party[1].humanism = 48
 	demo_gates._pause_overlay.saved_to_slot.emit(1)
 	demo_gates._pause_overlay.open_inventory()
-	var french_torch_action: bool = _menu_button(demo_gates._pause_overlay._child, "Torche ×1") != null
+	var french_torch_action: bool = demo_gates._pause_overlay._child.find_children("*", "Button", true, false).any(
+		func(button: Button) -> bool: return button.text.is_empty() and button.tooltip_text == "Torche" and button.icon != null)
 	demo_gates._pause_overlay._close_child()
 	demo_gates._close_pause()
 	_expect(french_torch_action, "exploration item actions use French display names")
@@ -130,8 +133,10 @@ func _title_demo_and_pause() -> void:
 	var title := TitleScreen.new()
 	root.add_child(title)
 	var title_entries: Array[String] = title._menu.get_entries()
-	_expect(title_entries == ["Continuer", "Nouvelle partie", "Charger", "Co-op", "Options", "Crédits", "Quitter"],
+	_expect(title_entries == ["Continuer", "Jouer", "Charger", "Co-op", "Options", "Crédits", "Quitter"],
 		"the title menu has seven entries in campaign order")
+	_expect(title._menu._buttons.all(func(button: Button) -> bool: return button.icon != null),
+		"every title menu entry has a baked icon")
 	var down := InputEventAction.new()
 	down.action = "ui_down"
 	down.pressed = true
@@ -153,7 +158,7 @@ func _title_demo_and_pause() -> void:
 	var cancel := InputEventAction.new()
 	cancel.action = "ui_cancel"
 	cancel.pressed = true
-	pause_gates._input(cancel)
+	root.push_input(cancel)
 	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
 	_expect(root.gui_get_focus_owner() == pause_gates._pause_menu, "opening pause moves focus to the pause menu")
 	var menu_down := InputEventAction.new()
@@ -299,6 +304,16 @@ func _out_of_game_menus() -> void:
 	_expect(not defeat.menu.is_entry_enabled(0) and root.gui_get_focus_owner() == defeat.menu,
 		"game over without checkpoint focuses the menu and disables retry")
 	defeat.free()
+	for cause: String in ["z8_sump_death", "z9_confession_death", "z10_sluice_death",
+		"z11_jester_box_death", "z11_candle_death"]:
+		_expect(GameOverOverlay._cause_label(cause) == "Victime d’un piège", "optional-zone trap label: " + cause)
+	var items := InventoryOverlay._normalize({"z9_key_mold": 1, "insignia": 1, "prayer_book": 1,
+		"lockpicks": 1, "notebook": 1, "signet": 1, "snare": 1, "hood": 1, "flute": 1, "unknown": 1})
+	_expect(items.z9_key_mold.name == Gates.ITEM_NAMES.z9_key_mold and items.z9_key_mold.category == "Objet de quête",
+		"the key mold is named and listed with quest items")
+	for id: String in ["insignia", "prayer_book", "lockpicks", "notebook", "signet", "snare", "hood", "flute"]:
+		_expect(items[id].name != "Objet non identifié", "background item is named: " + id)
+	_expect(items.unknown.name == "Objet non identifié", "unknown item keeps the fallback label")
 
 	title._menu.activated.emit(2)
 	var load_overlay := title._overlay as Control
@@ -593,7 +608,7 @@ func _offline_lobby_load() -> void:
 	root.add_child(menu)
 	var load_button: Button
 	for child: Node in menu._actions.get_children():
-		if child is Button and child.text == "Charger le dernier feu":
+		if child is Button and child.text == "Charger" and child.tooltip_text == "Charger le dernier feu":
 			load_button = child
 			break
 	_expect(load_button != null, "the offline lobby's creation menu offers to load its camp save")
@@ -604,6 +619,39 @@ func _offline_lobby_load() -> void:
 	menu.free()
 	coop.free()
 	DirAccess.remove_absolute(path)
+
+func _online_lobby_invitation() -> void:
+	var guest = preload("res://ui/lobby/lobby_screen.tscn").instantiate()
+	root.add_child(guest)
+	guest._mode.select(1)
+	guest._on_mode_changed(1)
+	_expect(guest._join_row.visible and guest._address.placeholder_text == "CODE@hôte:port"
+		and not guest._share_row.visible and not guest._party.visible, "the guest sees one empty invitation field")
+	guest._join.pressed.emit()
+	_expect(guest._status.visible and guest._session.transport == null, "an empty invitation is rejected")
+	guest._address.text = "ABCDEF"
+	guest._join.pressed.emit()
+	_expect(guest._status.visible and guest._session.transport == null, "an invitation without an address is rejected")
+
+	var socket := PacketPeerUDP.new()
+	var bound := socket.bind(0, "127.0.0.1") == OK
+	var port := socket.get_local_port()
+	socket.close()
+	var host := CoopSession.new()
+	root.add_child(host)
+	var hosted := bound and host.create_lobby(NetTransport.MODE_ENET, "Hôte",
+		{"public_host": "127.0.0.1", "port": port}) == OK
+	_expect(hosted, "a local host serves the online lobby")
+	if hosted:
+		guest._address.text = host.transport.get_join_address()
+		guest._join.pressed.emit()
+		var deadline := Time.get_ticks_msec() + 3000
+		while guest._session.local_slot < 0 and Time.get_ticks_msec() < deadline:
+			await process_frame
+		_expect(guest._session.local_slot == 1 and guest._party.visible and not guest._join_row.visible
+			and not guest._invite.visible, "the full invitation joins the ENet lobby without a duplicate Invite button")
+	guest.free()
+	host.free()
 
 func _walk(session: Session, direction: String, count: int) -> void:
 	for step in range(count):

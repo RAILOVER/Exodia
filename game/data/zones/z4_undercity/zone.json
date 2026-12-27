@@ -35,6 +35,7 @@
         "###########"
       ],
       "events": [
+        {"id": "z4_scrap_drone_evt", "name": "Le Bras de greffe errant", "x": 2, "y": 1, "glyph": "!", "range": 1, "enemy": "z4_scrap_drone", "terrain": "z4_room"},
         {
           "id": "z4_tract",
           "name": "Tract des bas-fonds",
@@ -44,6 +45,16 @@
           "fragment": "z4_tract_seen",
           "once": true,
           "text": "« Elle a retenu le père. » Plus bas, à l’encre pâlie : « Ordre de Medusa : rester au laboratoire. »"
+        },
+        {
+          "id": "jester_z4_betrayal",
+          "name": "La boîte-surprise du Bouffon",
+          "x": 5,
+          "y": 4,
+          "range": 2,
+          "glyph": "!",
+          "dialogue": "z11_jester_z4_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
@@ -57,6 +68,15 @@
           "to_zone": "z3_passage",
           "to_room": "z3_room",
           "set_flag": "z4_returned_from_below"
+        },
+        {
+          "id": "z4_to_z10",
+          "name": "Les Docks noyés",
+          "glyph": ">",
+          "x": 2,
+          "y": 6,
+          "to_zone": "z10_docks",
+          "to_room": "z10_stair"
         },
         {
           "id": "z4_to_market",
@@ -116,6 +136,7 @@
         "#############"
       ],
       "events": [
+        {"id": "z4_hate_preacher_evt", "name": "Le Prêcheur de rancune", "x": 9, "y": 7, "glyph": "!", "range": 1, "enemy": "z4_hate_preacher", "terrain": "z4_market"},
         {
           "id": "z4_camp_fire",
           "name": "Feu du marché",
@@ -139,6 +160,14 @@
           "x": 4,
           "y": 2,
           "dialogue": "z4_witness"
+        },
+        {
+          "id": "z4_merchant_broker",
+          "name": "La Ferrailleuse du Marché",
+          "x": 6,
+          "y": 3,
+          "glyph": "$",
+          "merchant": "merchant_z4_broker"
         }
       ],
       "exits": [
@@ -273,7 +302,8 @@
           "y": 2,
           "name": "Fauteuil de greffe intégrale",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z4_pickup_nerve_spool", "name": "Ramasser", "glyph": "*", "x": 9, "y": 6, "pickup": "it_nerve_spool", "fragment": "z4_pickup_nerve_spool_taken", "once": true}
       ],
       "exits": [
         {
@@ -333,6 +363,7 @@
         "#############"
       ],
       "events": [
+        {"id": "z4_cult_beast_evt", "name": "La Bête aux cierges", "x": 10, "y": 1, "glyph": "!", "range": 1, "enemy": "z4_cult_beast", "terrain": "z4_alley", "trigger": "contact"},
         {
           "id": "z4_pack_bones",
           "name": "Restes dans la brume",
@@ -352,7 +383,8 @@
           "trigger": "contact",
           "encounter": "z4_the_pack",
           "reset_pass_on_leave": true
-        }
+        },
+        {"id": "z4_pickup_bone_dice", "name": "Ramasser", "glyph": "*", "x": 3, "y": 1, "pickup": "it_bone_dice", "fragment": "z4_pickup_bone_dice_taken", "once": true}
       ],
       "exits": [
         {
@@ -466,7 +498,9 @@
           "fragment": "z4_den_mark_seen",
           "once": true,
           "text": "La dalle est creuse. Au fond, trois entailles et plus rien à prendre."
-        }
+        },
+        {"id": "z4_pickup_nail_bow", "name": "Ramasser", "glyph": "*", "x": 6, "y": 1, "pickup": "it_nail_bow", "fragment": "z4_pickup_nail_bow_taken", "once": true},
+        {"id": "z4_pickup_bitter_tonic", "name": "Ramasser", "glyph": "*", "x": 3, "y": 6, "pickup": "it_bitter_tonic", "fragment": "z4_pickup_bitter_tonic_taken", "once": true}
       ],
       "exits": [
         {

@@ -150,12 +150,23 @@ func _combat_light_and_two_handed_weapon() -> void:
 		var screen := BattleScreen.new()
 		root.add_child(screen)
 		screen.show_snapshot(state(), session.catalog())
+		expect(screen._cmd_rows.all(func(row: Dictionary) -> bool:
+			return row.button.text.is_empty() and row.button.icon != null and not row.button.tooltip_text.is_empty()),
+			"combat commands use baked icons with tooltips instead of visible labels")
 		screen._open_submenu("attack")
 		expect(screen._target_rows.is_empty() and not screen._target_panel.visible,
 			"The targeting panel does not offer an illegal attack")
 		screen._open_submenu("items")
 		expect(screen._submenu.any(func(row: Dictionary) -> bool: return row.fields.get("option") == lamp[1]),
 			"The items panel shows how to free the occupied hand")
+		var supplied := state()
+		supplied.party[0].items["it_gauze_roll"] = 1
+		screen.show_snapshot(supplied, session.catalog())
+		screen._open_submenu("items")
+		expect(screen._target_rows.any(func(row: Dictionary) -> bool:
+			return (row.entry.fields.get("target") == "it_gauze_roll" and row.button.icon != null
+				and row.button.icon.resource_path.ends_with("it_gauze_roll.png"))),
+			"a usable catalog item has its own baked art and item target")
 		if command("combat", {"option": lamp[1]}, 0):
 			expect(not Mist.holds_light(state().party[0]) and state().context.darkness == (lamp[0] == "light_torch"),
 				"Freeing the hand updates the combat lighting")

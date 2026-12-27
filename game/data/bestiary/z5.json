@@ -1,0 +1,30 @@
+{
+  "z5_candle_mask": {
+    "weak": "head",
+    "weak_flags": [
+      "z5_candle_mask_weak"
+    ],
+    "lore": "Un éclat mineur du Démon, né de la chaise restée vide."
+  },
+  "z5_house_automaton": {
+    "weak": "right_leg",
+    "weak_flags": [
+      "z5_house_automaton_weak"
+    ],
+    "lore": "Elle dresse depuis cinquante ans la table d’un anniversaire."
+  },
+  "z5_party_guest": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z5_party_guest_weak"
+    ],
+    "lore": "La brume rejoue la fête : on attendait le père, puis on a attendu la fille."
+  },
+  "z5_reflection": {
+    "weak": "torso",
+    "weak_flags": [
+      "z5_reflection_checked"
+    ],
+    "lore": "La maison renvoie une image qui a le visage de la fille."
+  }
+}

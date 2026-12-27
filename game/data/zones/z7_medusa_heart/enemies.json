@@ -118,6 +118,7 @@
   },
   "z7_demon": {
     "name": "Le Démon",
+    "feeds_on_mist": true,
     "actions": 2,
     "hp": 100,
     "ac": 14,
@@ -200,5 +201,8 @@
         }
       }
     ]
-  }
+  },
+  "z7_key_keeper": {"name": "La Gardienne de la clé", "actions": 2, "hp": 98, "ac": 13, "dex": 1, "rank": "front", "zones": {"head": {"name": "Tête", "hp": 5, "aim": -1}, "left_arm": {"name": "Bras gauche", "hp": 8, "aim": -2}, "right_arm": {"name": "Bras droit", "hp": 8, "aim": -2}, "left_leg": {"name": "Jambe gauche", "hp": 8, "aim": -2}, "right_leg": {"name": "Jambe droite", "hp": 8, "aim": -2}}, "attacks": [{"id": "z7_key_keeper_strike", "name": "Gantelet", "zone": "left_arm", "hit": 8, "die": 6, "bonus": 10}, {"id": "z7_key_keeper_heavy", "name": "Lame-clé", "zone": "right_arm", "hit": 8, "die": 8, "bonus": 12, "telegraph": "Elle tourne la lame comme dans une serrure.", "cooldown": 2, "injury_dc": 12}, {"id": "z7_key_keeper_shove", "name": "Poussée d’armure", "zone": "torso", "hit": 7, "die": 4, "bonus": 9}], "trauma_die": 4, "trauma_dc": 12, "talk": [{"id": "z7_key_keeper_observe", "label": "Lire la marche de la serrure", "skill": "arcana", "dc": 13, "effects": {"flag": "z7_key_keeper_weak", "text": "Vous voyez où il faiblit : tête."}}], "loot": {"bandage": 1}},
+  "z7_obedience_mask": {"name": "Le Masque d’obéissance", "actions": 2, "hp": 58, "ac": 12, "dex": 1, "rank": "front", "zones": {"head": {"name": "Tête", "hp": 6, "aim": -4}, "left_arm": {"name": "Bras gauche", "hp": 8, "aim": -2}, "right_arm": {"name": "Bras droit", "hp": 5, "aim": -1}, "left_leg": {"name": "Jambe gauche", "hp": 8, "aim": -2}, "right_leg": {"name": "Jambe droite", "hp": 8, "aim": -2}}, "attacks": [{"id": "z7_obedience_mask_strike", "name": "Fils tirés", "zone": "left_arm", "hit": 8, "die": 6, "bonus": 8}, {"id": "z7_obedience_mask_heavy", "name": "Ordre muet", "zone": "head", "hit": 8, "die": 8, "bonus": 10, "telegraph": "Les écrans s’allument tous à la fois.", "cooldown": 2, "injury_dc": 12, "sight": true}, {"id": "z7_obedience_mask_shove", "name": "Fouet de câbles", "zone": "torso", "hit": 7, "die": 4, "bonus": 7}], "trauma_die": 4, "trauma_dc": 12, "talk": [{"id": "z7_obedience_mask_observe", "label": "Suivre les fils jusqu’à sa main", "skill": "investigation", "dc": 11, "effects": {"flag": "z7_obedience_mask_weak", "text": "Vous voyez où il faiblit : bras droit."}}], "loot": {"torch": 1}},
+  "z7_old_sleeper": {"name": "Le Dormeur de cinquante ans", "actions": 2, "hp": 58, "ac": 12, "dex": 1, "rank": "front", "zones": {"head": {"name": "Tête", "hp": 6, "aim": -4}, "left_arm": {"name": "Bras gauche", "hp": 8, "aim": -2}, "right_arm": {"name": "Bras droit", "hp": 8, "aim": -2}, "left_leg": {"name": "Jambe gauche", "hp": 5, "aim": -1}, "right_leg": {"name": "Jambe droite", "hp": 8, "aim": -2}}, "attacks": [{"id": "z7_old_sleeper_strike", "name": "Main lente", "zone": "right_arm", "hit": 8, "die": 6, "bonus": 8}, {"id": "z7_old_sleeper_heavy", "name": "Rêve qui déborde", "zone": "head", "hit": 8, "die": 8, "bonus": 10, "telegraph": "Ses paupières tremblent violemment.", "cooldown": 2, "injury_dc": 12, "sight": true}, {"id": "z7_old_sleeper_shove", "name": "Affaissement", "zone": "torso", "hit": 7, "die": 4, "bonus": 7}], "trauma_die": 4, "trauma_dc": 12, "talk": [{"id": "z7_old_sleeper_observe", "label": "Déchiffrer ce qu’il murmure", "skill": "insight", "dc": 11, "effects": {"flag": "z7_old_sleeper_weak", "text": "Vous voyez où il faiblit : jambe gauche."}}], "loot": {}}
 }

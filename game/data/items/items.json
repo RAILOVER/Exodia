@@ -1,0 +1,570 @@
+{
+ "it_gauze_roll": {
+  "name": "Charpie bouillie",
+  "category": "Soins",
+  "rarity": "common",
+  "description": "Du linge bouilli. Ça retient le sang.",
+  "icon": "res://assets/baked/items/it_gauze_roll.png",
+  "effect": {
+   "heal": [
+    1,
+    4,
+    1
+   ]
+  }
+ },
+ "it_surgeon_kit": {
+  "name": "Trousse de chirurgien",
+  "category": "Soins",
+  "rarity": "rare",
+  "description": "Aiguilles et fil. Referme une blessure.",
+  "icon": "res://assets/baked/items/it_surgeon_kit.png",
+  "effect": {
+   "mend": 1,
+   "heal": [
+    1,
+    4,
+    0
+   ]
+  }
+ },
+ "it_bitter_tonic": {
+  "name": "Tonique amer",
+  "category": "Soins",
+  "rarity": "rare",
+  "description": "Soigne. L'arrière-goût reste.",
+  "icon": "res://assets/baked/items/it_bitter_tonic.png",
+  "effect": {
+   "heal": [
+    2,
+    4,
+    2
+   ],
+   "humanism": -2
+  }
+ },
+ "it_honey_bread": {
+  "name": "Pain au miel",
+  "category": "Provisions",
+  "rarity": "rare",
+  "description": "Un pain de fête, dur mais doux.",
+  "icon": "res://assets/baked/items/it_honey_bread.png",
+  "effect": {
+   "satiety": 60,
+   "humanism": 2
+  }
+ },
+ "it_vat_nectar": {
+  "name": "Nectar de cuve",
+  "category": "Soins",
+  "rarity": "rare",
+  "description": "Chaud. Trop doux. On en redemande.",
+  "icon": "res://assets/baked/items/it_vat_nectar.png",
+  "effect": {
+   "heal": [
+    3,
+    4,
+    4
+   ],
+   "humanism": -8
+  }
+ },
+ "it_sleeper_salts": {
+  "name": "Sels des dormeurs",
+  "category": "Soins",
+  "rarity": "rare",
+  "description": "Réveille l'esprit.",
+  "icon": "res://assets/baked/items/it_sleeper_salts.png",
+  "effect": {
+   "humanism": 6
+  }
+ },
+ "it_lamp_oil_flask": {
+  "name": "Outre d'huile",
+  "category": "Éclairage",
+  "rarity": "rare",
+  "description": "Deux fioles d'huile.",
+  "icon": "res://assets/baked/items/it_lamp_oil_flask.png",
+  "effect": {
+   "items": {
+    "oil": 2
+   }
+  }
+ },
+ "it_tallow_stub": {
+  "name": "Chandelle de suif",
+  "category": "Éclairage",
+  "rarity": "common",
+  "description": "Une petite flamme, peu de temps.",
+  "icon": "res://assets/baked/items/it_tallow_stub.png",
+  "effect": {
+   "torch_steps": 15
+  }
+ },
+ "it_phosphor_tube": {
+  "name": "Tube au phosphore",
+  "category": "Éclairage",
+  "rarity": "rare",
+  "description": "Lumière froide, longue.",
+  "icon": "res://assets/baked/items/it_phosphor_tube.png",
+  "effect": {
+   "torch_steps": 60,
+   "humanism": -1
+  }
+ },
+ "it_rust_cleaver": {
+  "name": "Couperet rouillé",
+  "category": "Arme",
+  "rarity": "common",
+  "description": "Lourd et ébréché.",
+  "icon": "res://assets/baked/items/it_rust_cleaver.png",
+  "slot": "weapon",
+  "effect": {
+   "weapon": {
+    "die": 8
+   }
+  }
+ },
+ "it_toll_pike": {
+  "name": "Pique du péage",
+  "category": "Arme",
+  "rarity": "rare",
+  "description": "Longue, à deux mains.",
+  "icon": "res://assets/baked/items/it_toll_pike.png",
+  "slot": "weapon",
+  "effect": {
+   "weapon": {
+    "die": 10,
+    "two_handed": true
+   }
+  }
+ },
+ "it_piston_maul": {
+  "name": "Masse à piston",
+  "category": "Arme",
+  "rarity": "unique",
+  "description": "Frappe deux fois plus fort qu'elle ne pèse.",
+  "icon": "res://assets/baked/items/it_piston_maul.png",
+  "slot": "weapon",
+  "effect": {
+   "weapon": {
+    "die": 12,
+    "two_handed": true
+   }
+  }
+ },
+ "it_glass_dirk": {
+  "name": "Dague de verre de cuve",
+  "category": "Arme",
+  "rarity": "rare",
+  "description": "Vive et cruelle.",
+  "icon": "res://assets/baked/items/it_glass_dirk.png",
+  "slot": "weapon",
+  "effect": {
+   "weapon": {
+    "die": 6,
+    "finesse": true
+   }
+  }
+ },
+ "it_fair_knife": {
+  "name": "Couteau à gâteau",
+  "category": "Arme",
+  "rarity": "common",
+  "description": "Il n'a jamais servi.",
+  "icon": "res://assets/baked/items/it_fair_knife.png",
+  "slot": "weapon",
+  "effect": {
+   "weapon": {
+    "die": 4,
+    "finesse": true
+   }
+  }
+ },
+ "it_nail_bow": {
+  "name": "Arbalète à clous",
+  "category": "Arme",
+  "rarity": "rare",
+  "description": "Tire les carreaux ramassés.",
+  "icon": "res://assets/baked/items/it_nail_bow.png",
+  "slot": "weapon",
+  "effect": {
+   "weapon": {
+    "die": 8,
+    "ranged": true
+   }
+  }
+ },
+ "it_watch_helm": {
+  "name": "Casque du guet",
+  "category": "Armure",
+  "rarity": "rare",
+  "description": "Cabossé mais solide.",
+  "icon": "res://assets/baked/items/it_watch_helm.png",
+  "slot": "head",
+  "effect": {
+   "ac": 1
+  }
+ },
+ "it_vat_mask": {
+  "name": "Masque de cuve",
+  "category": "Armure",
+  "rarity": "rare",
+  "description": "Filtre les vapeurs.",
+  "icon": "res://assets/baked/items/it_vat_mask.png",
+  "slot": "head",
+  "effect": {
+   "ac": 0,
+   "saves": {
+    "wis": 1
+   }
+  }
+ },
+ "it_padded_coat": {
+  "name": "Gambison rapiécé",
+  "category": "Armure",
+  "rarity": "common",
+  "description": "Épais. Sent la fumée.",
+  "icon": "res://assets/baked/items/it_padded_coat.png",
+  "slot": "torso",
+  "effect": {
+   "ac": 1
+  }
+ },
+ "it_relay_plate": {
+  "name": "Plastron de relais",
+  "category": "Armure",
+  "rarity": "unique",
+  "description": "La tôle d'un écran. Elle bourdonne.",
+  "icon": "res://assets/baked/items/it_relay_plate.png",
+  "slot": "torso",
+  "effect": {
+   "ac": 2,
+   "skills": {
+    "stealth": -2
+   }
+  }
+ },
+ "it_chain_sleeve": {
+  "name": "Manche de mailles",
+  "category": "Armure",
+  "rarity": "rare",
+  "description": "Protège le bras qui porte.",
+  "icon": "res://assets/baked/items/it_chain_sleeve.png",
+  "slot": "arms",
+  "effect": {
+   "ac": 1
+  }
+ },
+ "it_surgeon_gloves": {
+  "name": "Gants de suture",
+  "category": "Armure",
+  "rarity": "rare",
+  "description": "Des mains sûres.",
+  "icon": "res://assets/baked/items/it_surgeon_gloves.png",
+  "slot": "arms",
+  "effect": {
+   "skills": {
+    "medicine": 2
+   }
+  }
+ },
+ "it_drain_boots": {
+  "name": "Bottes d'égoutier",
+  "category": "Armure",
+  "rarity": "common",
+  "description": "Silencieuses dans l'eau.",
+  "icon": "res://assets/baked/items/it_drain_boots.png",
+  "slot": "legs",
+  "effect": {
+   "skills": {
+    "stealth": 1
+   }
+  }
+ },
+ "it_brace_greaves": {
+  "name": "Jambières à attelles",
+  "category": "Armure",
+  "rarity": "rare",
+  "description": "Tiennent les jambes droites.",
+  "icon": "res://assets/baked/items/it_brace_greaves.png",
+  "slot": "legs",
+  "effect": {
+   "ac": 1
+  }
+ },
+ "it_tin_eye": {
+  "name": "Œil de fer-blanc",
+  "category": "Babiole",
+  "rarity": "rare",
+  "description": "On dirait qu'il cligne.",
+  "icon": "res://assets/baked/items/it_tin_eye.png",
+  "slot": "trinket",
+  "effect": {
+   "skills": {
+    "perception": 2
+   }
+  }
+ },
+ "it_toll_seal": {
+  "name": "Sceau du péage",
+  "category": "Babiole",
+  "rarity": "rare",
+  "description": "Ouvre des bouches.",
+  "icon": "res://assets/baked/items/it_toll_seal.png",
+  "slot": "trinket",
+  "effect": {
+   "skills": {
+    "persuasion": 2
+   }
+  }
+ },
+ "it_bone_dice": {
+  "name": "Dés d'os",
+  "category": "Babiole",
+  "rarity": "common",
+  "description": "Ils tombent souvent juste.",
+  "icon": "res://assets/baked/items/it_bone_dice.png",
+  "slot": "trinket",
+  "effect": {
+   "skills": {
+    "deception": 2
+   }
+  }
+ },
+ "it_iron_rosary": {
+  "name": "Chapelet d'obéissance",
+  "category": "Babiole",
+  "rarity": "rare",
+  "description": "Les Fidèles le serrent fort.",
+  "icon": "res://assets/baked/items/it_iron_rosary.png",
+  "slot": "trinket",
+  "effect": {
+   "saves": {
+    "wis": 2
+   },
+   "skills": {
+    "insight": -1
+   }
+  }
+ },
+ "it_rat_charm": {
+  "name": "Patte de rat",
+  "category": "Babiole",
+  "rarity": "common",
+  "description": "Porte-bonheur des bas-fonds.",
+  "icon": "res://assets/baked/items/it_rat_charm.png",
+  "slot": "trinket",
+  "effect": {
+   "saves": {
+    "dex": 1
+   }
+  }
+ },
+ "it_cable_ring": {
+  "name": "Bague de câble",
+  "category": "Babiole",
+  "rarity": "rare",
+  "description": "Les machines vous répondent.",
+  "icon": "res://assets/baked/items/it_cable_ring.png",
+  "slot": "trinket",
+  "effect": {
+   "skills": {
+    "technology": 2
+   }
+  }
+ },
+ "it_jester_bell": {
+  "name": "Grelot fêlé",
+  "category": "Babiole",
+  "rarity": "unique",
+  "description": "Il sonne quand personne ne le touche.",
+  "icon": "res://assets/baked/items/it_jester_bell.png",
+  "slot": "trinket",
+  "effect": {
+   "skills": {
+    "performance": 2,
+    "insight": 2
+   },
+   "saves": {
+    "wis": -1
+   }
+  }
+ },
+ "it_birthday_candle": {
+  "name": "Bougie jamais allumée",
+  "category": "Souvenir",
+  "rarity": "unique",
+  "description": "La mèche est blanche.",
+  "icon": "res://assets/baked/items/it_birthday_candle.png",
+  "effect": {
+   "keep": true,
+   "humanism": 4
+  }
+ },
+ "it_gift_ribbon": {
+  "name": "Ruban du paquet",
+  "category": "Souvenir",
+  "rarity": "unique",
+  "description": "Encore noué.",
+  "icon": "res://assets/baked/items/it_gift_ribbon.png",
+  "effect": {
+   "keep": true,
+   "humanism": 3
+  }
+ },
+ "it_paper_crown": {
+  "name": "Couronne de fête",
+  "category": "Souvenir",
+  "rarity": "unique",
+  "description": "Du papier peint. Il s'effrite.",
+  "icon": "res://assets/baked/items/it_paper_crown.png",
+  "effect": {
+   "keep": true,
+   "humanism": 4
+  }
+ },
+ "it_fair_ticket": {
+  "name": "Billet de la foire",
+  "category": "Souvenir",
+  "rarity": "unique",
+  "description": "« Une entrée. Une fête. »",
+  "icon": "res://assets/baked/items/it_fair_ticket.png",
+  "effect": {
+   "keep": true,
+   "humanism": 2
+  }
+ },
+ "it_wooden_horse": {
+  "name": "Petit cheval de bois",
+  "category": "Souvenir",
+  "rarity": "unique",
+  "description": "Peint à la main, il y a longtemps.",
+  "icon": "res://assets/baked/items/it_wooden_horse.png",
+  "effect": {
+   "keep": true,
+   "humanism": 4
+  }
+ },
+ "it_party_card": {
+  "name": "Carte d'anniversaire",
+  "category": "Souvenir",
+  "rarity": "rare",
+  "description": "Signée d'une autre main que la sienne.",
+  "icon": "res://assets/baked/items/it_party_card.png",
+  "effect": {
+   "keep": true,
+   "humanism": 3
+  }
+ },
+ "it_greasepaint": {
+  "name": "Fard du Bouffon",
+  "category": "Souvenir",
+  "rarity": "rare",
+  "description": "Un sourire qu'on peut enlever.",
+  "icon": "res://assets/baked/items/it_greasepaint.png",
+  "effect": {
+   "keep": true,
+   "humanism": 2
+  }
+ },
+ "it_sleeper_tag": {
+  "name": "Plaque d'un dormeur",
+  "category": "Souvenir",
+  "rarity": "rare",
+  "description": "Un numéro à la place d'un nom.",
+  "icon": "res://assets/baked/items/it_sleeper_tag.png",
+  "effect": {
+   "keep": true,
+   "humanism": 2
+  }
+ },
+ "it_torn_photo": {
+  "name": "Portrait déchiré",
+  "category": "Souvenir",
+  "rarity": "unique",
+  "description": "La moitié manque.",
+  "icon": "res://assets/baked/items/it_torn_photo.png",
+  "effect": {
+   "keep": true,
+   "humanism": 3
+  }
+ },
+ "it_relay_shard": {
+  "name": "Éclat d'écran",
+  "category": "Techno Medusa",
+  "rarity": "common",
+  "description": "Se brise en ferraille.",
+  "icon": "res://assets/baked/items/it_relay_shard.png",
+  "effect": {
+   "items": {
+    "scrap": 1
+   }
+  }
+ },
+ "it_nerve_spool": {
+  "name": "Bobine de nerfs",
+  "category": "Techno Medusa",
+  "rarity": "rare",
+  "description": "Se plante dans la nuque. Plus vif, moins soi.",
+  "icon": "res://assets/baked/items/it_nerve_spool.png",
+  "slot": "trinket",
+  "effect": {
+   "chrome": 6,
+   "init": 2
+  }
+ },
+ "it_medusa_lens": {
+  "name": "Lentille de Medusa",
+  "category": "Techno Medusa",
+  "rarity": "unique",
+  "description": "Voir comme elle voit.",
+  "icon": "res://assets/baked/items/it_medusa_lens.png",
+  "slot": "trinket",
+  "effect": {
+   "chrome": 8,
+   "skills": {
+    "perception": 4,
+    "investigation": 3
+   }
+  }
+ },
+ "it_coolant_vial": {
+  "name": "Fiole réfrigérante",
+  "category": "Techno Medusa",
+  "rarity": "rare",
+  "description": "Ferme tout, fige un peu le cœur.",
+  "icon": "res://assets/baked/items/it_coolant_vial.png",
+  "effect": {
+   "mend": 2,
+   "humanism": -6
+  }
+ },
+ "it_control_chip": {
+  "name": "Puce de consigne",
+  "category": "Techno Medusa",
+  "rarity": "legendary",
+  "description": "Obéir rend fort.",
+  "icon": "res://assets/baked/items/it_control_chip.png",
+  "slot": "trinket",
+  "effect": {
+   "chrome": 15,
+   "skills": {
+    "athletics": 5
+   },
+   "saves": {
+    "con": 3
+   }
+  }
+ },
+ "it_fuse_cell": {
+  "name": "Cellule de batterie",
+  "category": "Techno Medusa",
+  "rarity": "rare",
+  "description": "Recharge la lanterne.",
+  "icon": "res://assets/baked/items/it_fuse_cell.png",
+  "effect": {
+   "lantern_ticks": 30
+  }
+ }
+}

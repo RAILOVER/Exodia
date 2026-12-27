@@ -62,7 +62,11 @@ func run_zone() -> void:
 		return
 	if not walk("north", 2) or not walk("east", 2) or not interact("z7_three_truths_evt"):
 		return
-	if not choose("z7_read_testimony") or not choose("z7_compare_vision") or not choose("z7_gather_versions"):
+	if not choose("z7_read_testimony") or not choose("z7_compare_vision"):
+		return
+	expect(not dispatch("choose", {"option": "z7_hear_docks_version"}, state().context.actor),
+		"the option is hidden without the ferrywoman’s testimony")
+	if not choose("z7_gather_versions"):
 		return
 	if not expect(state().flags.has("z7_three_versions_gathered"), "the three sources were compared"):
 		return

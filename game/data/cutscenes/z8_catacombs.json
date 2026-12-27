@@ -1,0 +1,33 @@
+{
+  "cutscenes": [
+    {
+      "id": "z8_sump_death",
+      "title": "LE PUISARD",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "drink",
+          "frame": "res://assets/baked/cutscenes/vat_02_bliss.png",
+          "speaker": "MEDUSA",
+          "text": "« Reposez-vous, {hero}. »",
+          "duration": 2.6,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap"
+        },
+        {
+          "id": "sleep",
+          "frame": "res://assets/baked/cutscenes/vat_04_consumed.png",
+          "speaker": "",
+          "text": "{hero} sourit, et ne se relève pas.",
+          "duration": 3.0,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    }
+  ]
+}

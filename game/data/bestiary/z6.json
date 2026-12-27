@@ -1,0 +1,44 @@
+{
+  "z6_failed_prototype": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z6_failed_prototype_weak"
+    ],
+    "lore": "Le Scientifique voulait recréer la vie. Il a laissé l’étiquette vide."
+  },
+  "z6_failed_trial": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z6_failed_trial_checked"
+    ],
+    "lore": "Une tentative de vie que le laboratoire n’a pas reprise."
+  },
+  "z6_pump_patrol": {
+    "weak": "head",
+    "weak_flags": [
+      "z6_pump_patrol_checked"
+    ],
+    "lore": "Elle garde les pompes qui relient les cuves au cœur."
+  },
+  "z6_returned": {
+    "weak": "head",
+    "weak_flags": [
+      "z6_returned_checked"
+    ],
+    "lore": "Un envoyé précédent, revenu sans pouvoir repartir."
+  },
+  "z6_surgeon_arm": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z6_surgeon_arm_weak"
+    ],
+    "lore": "Il a greffé la clé dans Medusa et attend le patient suivant."
+  },
+  "z6_vat_hound": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z6_vat_hound_weak"
+    ],
+    "lore": "Cultivé dans le liquide que les dormeurs ont rendu vert."
+  }
+}

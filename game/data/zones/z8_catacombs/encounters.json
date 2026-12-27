@@ -1,0 +1,201 @@
+{
+  "z8_unwoken": {
+    "name": "La Dormeuse",
+    "npc": "z8_unwoken",
+    "status": "[PROPOSITION]",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 13,
+    "prompt": "« Chut. Il ne manque plus que toi pour commencer. »",
+    "spared_text": "Elle referme les yeux, cette fois pour de bon. Son sourire retombe à sa taille.",
+    "spared_effects": {
+      "humanism": 6,
+      "witness_humanism": 3,
+      "items": {
+        "potion": 1
+      },
+      "flag": "z8_unwoken_released"
+    },
+    "fight_enemy": "z8_unwoken_husk",
+    "terrain": "z8_niches",
+    "tracks": {
+      "z8_rest": {
+        "name": "Repos",
+        "length": 3,
+        "outcome": "spared"
+      },
+      "z8_panic": {
+        "name": "Panique",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "verbs": [
+      {
+        "id": "z8_hum",
+        "label": "Fredonner tout bas",
+        "skill": "persuasion",
+        "dc": 13,
+        "on_success": {
+          "z8_rest": 1
+        },
+        "on_failure": {
+          "z8_panic": 1
+        }
+      },
+      {
+        "id": "z8_say_name",
+        "label": "Lire son nom à la craie",
+        "requires_flag": "z8_names_read",
+        "cost": {},
+        "on_success": {
+          "z8_rest": 2
+        },
+        "effects": {
+          "text": "Elle répète son nom, comme un mot étranger."
+        }
+      },
+      {
+        "id": "z8_close_cables",
+        "label": "Débrancher un câble",
+        "skill": "medicine",
+        "dc": 14,
+        "on_success": {
+          "z8_rest": 1
+        },
+        "on_failure": {
+          "z8_panic": 1
+        }
+      },
+      {
+        "id": "z8_shake",
+        "label": "La secouer pour la réveiller",
+        "on_success": {
+          "z8_panic": 2
+        }
+      },
+      {
+        "id": "z8_leave_bed",
+        "label": "Reculer sans bruit",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z8_smile",
+        "initial": true,
+        "text": "Son sourire est trop large pour son visage."
+      },
+      {
+        "id": "z8_still_dreaming",
+        "skill": "insight",
+        "dc": 12,
+        "text": "Elle rêve encore. La réveiller d’un coup la déchirerait.",
+        "names_track": "z8_panic"
+      },
+      {
+        "id": "z8_cables",
+        "skill": "medicine",
+        "dc": 12,
+        "text": "Les câbles tirent encore quelque chose d’elle vers le haut, vers le Coeur.",
+        "names_track": "z8_rest"
+      }
+    ]
+  },
+  "z8_tag_gleaner_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il compte ton poignet comme un de plus."
+      },
+      "acts": [
+        {
+          "id": "z8_show_wrist",
+          "label": "Montrer un poignet sans bracelet",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il s’arrête. Tu n’es pas sur sa liste."
+          }
+        },
+        {
+          "id": "z8_return_tags",
+          "label": "Lui rendre un bracelet",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "sleight",
+          "dc": 12,
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Il l’enfile avec les autres, apaisé."
+          }
+        },
+        {
+          "id": "z8_snatch",
+          "label": "Lui arracher son sac",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 2
+        },
+        "flag": "z8_gleaner_spared"
+      }
+    }
+  },
+  "z8_gravedigger_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "La pelle répond à ta place."
+      },
+      "acts": [
+        {
+          "id": "z8_lower_weapon",
+          "label": "Baisser les armes",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il hésite, la pelle haute."
+          }
+        },
+        {
+          "id": "z8_count_names",
+          "label": "Réciter les noms à la craie",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "history",
+          "dc": 12,
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Il pleure sans cesser de sourire."
+          }
+        },
+        {
+          "id": "z8_mock_smile",
+          "label": "Rire de son sourire",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 3,
+        "items": {
+          "oil": 1
+        },
+        "flag": "z8_digger_spared"
+      }
+    }
+  }
+}

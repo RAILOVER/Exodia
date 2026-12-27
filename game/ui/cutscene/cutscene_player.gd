@@ -2,6 +2,8 @@ extends Control
 
 const Cutscene = preload("res://systems/cutscene.gd")
 const Style = preload("res://ui/theme/exodia_theme.gd")
+const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
+const Settings = preload("res://ui/menus/settings_store.gd")
 
 signal finished(cutscene_id: String)
 signal beat_changed(beat_index: int, beat: Dictionary)
@@ -42,6 +44,7 @@ var _hint_label: Label
 var _frame_base_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
+	Settings.ensure_menu_gamepad_bindings()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Style.load_theme()
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -136,7 +139,7 @@ func _build_ui() -> void:
 
 	_hint_label = _make_label(11, GREY)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint_label.text = "[Entrée / Clic] Suivant   ·   [Échap] Passer"
+	_hint_label.text = "Suivant · Entrée / A / Clic    Passer · Échap / B"
 	cap_box.add_child(_hint_label)
 	for child: Control in find_children("*", "Control", true, false):
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -150,7 +153,8 @@ func current_cutscene_id() -> String:
 func current_beat_index() -> int:
 	return _beat_index
 
-func play_cutscene(cutscene_id: String, hero: Dictionary = {}, anchor_name: String = "", auto_advance: bool = true) -> bool:
+func play_cutscene(cutscene_id: String, hero: Dictionary = {}, anchor_name: String = "", auto_advance: bool = true,
+		elapsed_seconds: float = 0.0) -> bool:
 	var def := Cutscene.get_cutscene(cutscene_id)
 	if def.is_empty():
 		return false
@@ -162,7 +166,18 @@ func play_cutscene(cutscene_id: String, hero: Dictionary = {}, anchor_name: Stri
 	_playing = true
 	visible = true
 	_title_label.text = str(_def.get("title", cutscene_id)).to_upper()
-	step_next()
+	if elapsed_seconds <= 0.0:
+		step_next()
+	else:
+		var beats: Array = _def.beats
+		for index in range(beats.size()):
+			var duration: float = beats[index].duration
+			if elapsed_seconds < duration:
+				seek_beat(index, minf(1.0, elapsed_seconds / 0.65))
+				_elapsed = elapsed_seconds
+				return true
+			elapsed_seconds -= duration
+		finish_now()
 	return true
 
 func step_next() -> void:
@@ -257,16 +272,15 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		step_next()
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not _playing:
+func _input(event: InputEvent) -> void:
+	if not _playing or event.is_echo() or LoadingScreen.is_covering(get_tree()):
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-			get_viewport().set_input_as_handled()
-			step_next()
-		elif event.keycode == KEY_ESCAPE:
-			get_viewport().set_input_as_handled()
-			finish_now()
+	if event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		step_next()
+	elif event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		finish_now()
 
 func _render_dissolve(mode: String, strength: float, tint_color: Color) -> void:
 	_eyes_label.visible = false

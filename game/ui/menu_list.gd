@@ -5,6 +5,7 @@ signal selection_changed(index: int)
 
 const ThemeStyle = preload("res://ui/theme/exodia_theme.gd")
 const SettingsStore = preload("res://ui/menus/settings_store.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 
 var font_size := 22
 var selected_index := 0:
@@ -17,6 +18,7 @@ var selected_index := 0:
 		selection_changed.emit(index)
 
 var _entries: Array[String] = []
+var _icons: Array[String] = []
 var _enabled: Array[bool] = []
 var _buttons: Array[Button] = []
 var _stick_directions: Dictionary = {}
@@ -34,8 +36,9 @@ func _ready() -> void:
 	_rebuild_rows()
 
 
-func set_entries(labels: Array[String]) -> void:
+func set_entries(labels: Array[String], icons: Array[String] = []) -> void:
 	_entries = labels.duplicate()
+	_icons = icons.duplicate()
 	_enabled.resize(_entries.size())
 	_enabled.fill(true)
 	if is_node_ready():
@@ -160,6 +163,8 @@ func _rebuild_rows() -> void:
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = font_size * 1.8
+		if index < _icons.size():
+			Hud.button(button, _icons[index], _entries[index], font_size + 5)
 		button.add_theme_font_size_override("font_size", font_size)
 		button.add_theme_color_override("font_disabled_color", ThemeStyle.DIM)
 		button.pressed.connect(_on_row_pressed.bind(index))

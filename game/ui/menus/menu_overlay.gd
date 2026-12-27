@@ -4,6 +4,7 @@ signal closed
 
 const Style = preload("res://ui/theme/exodia_theme.gd")
 const MenuList = preload("res://ui/menu_list.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 const Settings = preload("res://ui/menus/settings_store.gd")
 
 var frame: PanelContainer
@@ -22,6 +23,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	Settings.ensure_menu_gamepad_bindings()
 	_build_frame()
 	_build()
@@ -97,7 +99,9 @@ func make_sections(title: String, subtitle := "", scroll_content := true) -> voi
 
 
 func make_back_button() -> Button:
-	return make_button(footer, "Retour", _back, false)
+	var button := make_button(footer, "Retour", _back, false)
+	Hud.button(button, "flee", "Retour", 22)
+	return button
 
 
 func add_reading_back_button() -> void:

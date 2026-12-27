@@ -38,6 +38,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z2_cable_gardener_evt", "name": "Le Jardinier de câbles", "x": 13, "y": 2, "glyph": "!", "range": 1, "enemy": "z2_cable_gardener", "terrain": "z2_room"},
         {
           "id": "z2_camp",
           "action": "camp",
@@ -65,6 +66,24 @@
           "fragment": "LORE_Z2_TRM_01",
           "once": true,
           "text": "Durée de séjour : deux heures. Entrée suivante : six mois. Dernière entrée : trente-deux ans, séjour en cours. Humanisme : relevé indisponible."
+        },
+        {
+          "id": "z2_merchant_harvester",
+          "name": "Le Vidangeur des Cuves",
+          "x": 5,
+          "y": 4,
+          "glyph": "$",
+          "merchant": "merchant_z2_harvester"
+        },
+        {
+          "id": "jester_z2_bargain",
+          "name": "Le Bouffon près des cuves",
+          "x": 8,
+          "y": 5,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z2_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
@@ -326,6 +345,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z2_smiling_mask_evt", "name": "Le Masque qui sourit", "x": 13, "y": 3, "glyph": "!", "range": 1, "enemy": "z2_smiling_mask", "terrain": "z2_basins", "trigger": "contact"},
         {
           "id": "z2_basin_stalker",
           "enemy": "z2_mire_leech",
@@ -358,7 +378,8 @@
           "y": 8,
           "requires_flag": "z2_drain_cache_found",
           "name": "Coffret d’entretien"
-        }
+        },
+        {"id": "z2_pickup_drain_boots", "name": "Ramasser", "glyph": "*", "x": 13, "y": 3, "pickup": "it_drain_boots", "fragment": "z2_pickup_drain_boots_taken", "once": true}
       ],
       "exits": [
         {
@@ -437,6 +458,7 @@
         "#############"
       ],
       "events": [
+        {"id": "z2_failed_sleeper_evt", "name": "Le Dormeur raté", "x": 11, "y": 1, "glyph": "!", "range": 1, "enemy": "z2_failed_sleeper", "terrain": "z2_nursery"},
         {
           "id": "z2_caretaker_event",
           "encounter": "z2_vat_caretaker",
@@ -454,7 +476,8 @@
           "fragment": "z2_conduit_log",
           "once": true,
           "text": "La ligne de retour est sèche. Celle qui monte hors des jardins n’a pas cessé de pulser."
-        }
+        },
+        {"id": "z2_pickup_surgeon_gloves", "name": "Ramasser", "glyph": "*", "x": 11, "y": 1, "pickup": "it_surgeon_gloves", "fragment": "z2_pickup_surgeon_gloves_taken", "once": true}
       ],
       "exits": [
         {
@@ -540,7 +563,9 @@
           "y": 8,
           "terrain": "z2_vat_conservatory",
           "name": "Garde-cuve"
-        }
+        },
+        {"id": "z2_pickup_vat_mask", "name": "Ramasser", "glyph": "*", "x": 1, "y": 1, "pickup": "it_vat_mask", "fragment": "z2_pickup_vat_mask_taken", "once": true},
+        {"id": "z2_pickup_vat_nectar", "name": "Ramasser", "glyph": "*", "x": 8, "y": 1, "pickup": "it_vat_nectar", "fragment": "z2_pickup_vat_nectar_taken", "once": true}
       ],
       "exits": [
         {

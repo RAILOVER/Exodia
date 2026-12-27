@@ -1,0 +1,44 @@
+{
+  "z2_cable_gardener": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z2_cable_gardener_weak"
+    ],
+    "lore": "Il soigne les racines par lesquelles les cuves nourrissent Medusa."
+  },
+  "z2_failed_sleeper": {
+    "weak": "right_leg",
+    "weak_flags": [
+      "z2_failed_sleeper_weak"
+    ],
+    "lore": "La cuve l’a rejeté avant d’avoir fini de boire son rêve."
+  },
+  "z2_mire_leech": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z2_mire_leech_checked"
+    ],
+    "lore": "Elle boit ce que les cuves laissent couler."
+  },
+  "z2_smiling_mask": {
+    "weak": "head",
+    "weak_flags": [
+      "z2_smiling_mask_weak"
+    ],
+    "lore": "Un éclat mineur du Démon, qui offre le repos à ceux qui passent près des cuves."
+  },
+  "z2_vat_emergent": {
+    "weak": "head",
+    "weak_flags": [
+      "z2_vat_emergent_checked"
+    ],
+    "lore": "Sorti d’une cuve avant d’être entièrement vidé."
+  },
+  "z2_vat_warden": {
+    "weak": "head",
+    "weak_flags": [
+      "z2_vat_warden_checked"
+    ],
+    "lore": "Gardien des jardins où l’on dort contre son humanité."
+  }
+}

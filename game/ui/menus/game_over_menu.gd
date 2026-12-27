@@ -72,7 +72,7 @@ func _build() -> void:
 	var cause: String = cause_of_death if not cause_of_death.is_empty() else _cause_label(str(context.get("cause", "")))
 	words.add_child(make_label(cause, Style.GREY, 19))
 	menu = MenuList.new()
-	menu.set_entries(["Recommencer depuis le dernier camp", "Retour au menu"])
+	menu.set_entries(["Camp", "Titre"], ["save", "map"])
 	menu.set_entry_enabled(0, has_checkpoint)
 	menu.activated.connect(_activate)
 	content.add_child(menu)
@@ -98,7 +98,9 @@ static func _cause_label(cause: String) -> String:
 		"vat", "vat_dream", "z2_deep_vat_death":
 			return "Englouti par la cuve"
 		"trap", "beheading", "z0_lost_beauty_death", "z1_chute_death", "z3_well_death", \
-				"z4_chair_death", "z5_cake_death", "z6_vial_death", "z7_socket_death":
+				"z4_chair_death", "z5_cake_death", "z6_vial_death", "z7_socket_death", \
+				"z8_sump_death", "z9_confession_death", "z10_sluice_death", \
+				"z11_jester_box_death", "z11_candle_death":
 			return "Victime d’un piège"
 		"starvation", "hunger":
 			return "Succombé à la faim"

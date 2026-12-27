@@ -36,6 +36,7 @@
         "###########"
       ],
       "events": [
+        {"id": "z7_obedience_mask_evt", "name": "Le Masque d’obéissance", "x": 8, "y": 1, "glyph": "!", "range": 1, "enemy": "z7_obedience_mask", "terrain": "z7_room"},
         {
           "id": "z7_entry_camp",
           "name": "Feu de camp",
@@ -126,6 +127,7 @@
         "############"
       ],
       "events": [
+        {"id": "z7_key_keeper_evt", "name": "La Gardienne de la clé", "x": 10, "y": 2, "glyph": "!", "range": 1, "enemy": "z7_key_keeper", "terrain": "z7_conduit"},
         {
           "id": "z7_wire_vessel_evt",
           "name": "Affronter le Vaisseau de câbles",
@@ -162,7 +164,8 @@
           "y": 6,
           "name": "Port d’interface nu",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z7_pickup_relay_plate", "name": "Ramasser", "glyph": "*", "x": 10, "y": 1, "pickup": "it_relay_plate", "fragment": "z7_pickup_relay_plate_taken", "once": true}
       ],
       "exits": [
         {
@@ -238,6 +241,7 @@
         "##########"
       ],
       "events": [
+        {"id": "z7_old_sleeper_evt", "name": "Le Dormeur de cinquante ans", "x": 1, "y": 1, "glyph": "!", "range": 1, "enemy": "z7_old_sleeper", "terrain": "z7_archive"},
         {
           "id": "z7_vision_key_evt",
           "name": "Rejouer la nuit de la clé",
@@ -257,7 +261,8 @@
           "glyph": "?",
           "dialogue": "z7_medusa_fragment",
           "requires_flag": "z7_scene_s9_embrace_done"
-        }
+        },
+        {"id": "z7_pickup_party_card", "name": "Ramasser", "glyph": "*", "x": 1, "y": 1, "pickup": "it_party_card", "fragment": "z7_pickup_party_card_taken", "once": true}
       ],
       "exits": [
         {
@@ -501,6 +506,24 @@
         "flag": "z7_ending_relay",
         "title": "Devenir le relais",
         "text": "Un seul envoyé franchit les portes. Il sourit en prenant la route de l’autre royaume.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_jester_relay",
+        "title": "Le relais du Bouffon",
+        "text": "Le Bouffon prend la place du relais à la sortie du Cœur. Les trois envoyés franchissent les portes libres, pendant qu’un dernier sourire peint s’éloigne seul dans la brume.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_jester_pull_key",
+        "title": "La clé retirée avec le Bouffon",
+        "text": "Guidés par le Bouffon, vous coupez les bons câbles avant de retirer la clé. Medusa se rallume sans mascotte, et le vieux clown pose enfin son masque au pied de la colonne.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_jester_silent_heart",
+        "title": "Le Cœur sans mascotte",
+        "text": "Sans le sourire du Bouffon sur les écrans, la colonne de Medusa ne trouve plus de visage joyeux pour masquer l’horreur. Le royaume se tait pour de bon.",
         "status": "[PROPOSITION]"
       }
     ],

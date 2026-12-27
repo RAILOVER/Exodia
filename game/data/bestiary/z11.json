@@ -1,0 +1,44 @@
+{
+  "z11_tin_barker": {
+    "weak": "head",
+    "weak_flags": [
+      "z11_tin_barker_killed",
+      "z11_tin_barker_spared"
+    ],
+    "lore": "Le Bonimenteur appelle encore les visiteurs à la fête où le père n’est jamais venu."
+  },
+  "z11_mirror_mimic": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z11_mirror_mimic_killed",
+      "z11_mirror_mimic_spared"
+    ],
+    "lore": "Les miroirs de la fête renvoient maintenant le sourire des écrans de Medusa."
+  },
+  "z11_wire_marionette": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z11_wire_marionette_killed",
+      "z11_wire_marionette_spared"
+    ],
+    "lore": "Les fils de scène n’obéissent plus qu’aux consignes de Medusa."
+  },
+  "z11_candle_hound": {
+    "weak": "head",
+    "weak_flags": [
+      "z11_candle_hound_killed",
+      "z11_candle_hound_spared"
+    ],
+    "lore": "La cire des cierges de fête s’est amassée en une bête qui veille sur le gâteau."
+  },
+  "z11_jester_boss": {
+    "weak": "head",
+    "weak_flags": [
+      "z11_jester_moved",
+      "z11_jester_applauded",
+      "z11_jester_boss_killed",
+      "z11_jester_boss_spared"
+    ],
+    "lore": "Dernier visage ami au bord de la fête, le Bouffon prête depuis cinquante ans son sourire forcé aux écrans de Medusa."
+  }
+}

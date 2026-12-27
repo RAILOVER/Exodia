@@ -1,0 +1,52 @@
+{
+  "merchant_z1_grafter": {
+    "name": "Le Chirurgien des Cendres",
+    "zone": "z1_upper_city",
+    "portrait": "res://assets/baked/npcs/merchant_z1_grafter.png",
+    "stock": ["medusa_optic","piston_arm","brass_larynx","chrome_ribs"],
+    "greeting": "« Même fermé, cet œil vous voit. »",
+    "plot_link": "Il détourne les pièces des postes de surveillance du Regard.",
+    "checks": {"haggle":{"skill":"persuasion","dc":12},"threaten":{"skill":"intimidation","dc":13},"steal":{"skill":"sleight","dc":14}},
+    "enemy": {"name":"Le Chirurgien des Cendres","hp":26,"ac":13,"dex":2,"rank":"front","zones":{"head":{"name":"Tête","hp":8,"aim":-4},"right_arm":{"name":"Bras droit","hp":10,"aim":-2},"left_arm":{"name":"Bras gauche","hp":10,"aim":-2}},"attacks":[{"id":"cut","name":"Coup d’outil","zone":"right_arm","hit":5,"die":8,"bonus":3},{"id":"kick","name":"Coup de botte","zone":"torso","hit":4,"die":4,"bonus":2}],"talk":[],"loot":{"coins":2,"scrap":1}}
+  },
+  "merchant_z2_harvester": {
+    "name": "Le Vidangeur des Cuves",
+    "zone": "z2_vat_gardens",
+    "portrait": "res://assets/baked/npcs/merchant_z2_harvester.png",
+    "stock": ["vat_siphon","toxic_gland","blood_capacitor","clockwork_heart"],
+    "greeting": "« Les cuves ne rendent que les pièces. »",
+    "plot_link": "Il revend les pompes que Medusa retire des cuves vidées.",
+    "checks": {"haggle":{"skill":"persuasion","dc":13},"threaten":{"skill":"intimidation","dc":14},"steal":{"skill":"sleight","dc":15}},
+    "enemy": {"name":"Le Vidangeur des Cuves","hp":31,"ac":13,"dex":2,"rank":"front","zones":{"head":{"name":"Tête","hp":8,"aim":-4},"right_arm":{"name":"Bras droit","hp":10,"aim":-2},"left_arm":{"name":"Bras gauche","hp":10,"aim":-2}},"attacks":[{"id":"cut","name":"Coup d’outil","zone":"right_arm","hit":6,"die":8,"bonus":3},{"id":"kick","name":"Coup de botte","zone":"torso","hit":5,"die":4,"bonus":2}],"talk":[],"loot":{"coins":3,"scrap":1}}
+  },
+  "merchant_z4_broker": {
+    "name": "La Ferrailleuse du Marché",
+    "zone": "z4_undercity",
+    "portrait": "res://assets/baked/npcs/merchant_z4_broker.png",
+    "stock": ["rust_tendons","nerve_overclock","silver_tongue","jester_lens"],
+    "greeting": "« Ce métal a encore de la mémoire. »",
+    "plot_link": "Elle récupère des optiques où le sourire des écrans de Medusa reste imprimé.",
+    "checks": {"haggle":{"skill":"persuasion","dc":14},"threaten":{"skill":"intimidation","dc":15},"steal":{"skill":"sleight","dc":16}},
+    "enemy": {"name":"La Ferrailleuse du Marché","hp":36,"ac":14,"dex":2,"rank":"front","zones":{"head":{"name":"Tête","hp":8,"aim":-4},"right_arm":{"name":"Bras droit","hp":10,"aim":-2},"left_arm":{"name":"Bras gauche","hp":10,"aim":-2}},"attacks":[{"id":"cut","name":"Coup d’outil","zone":"right_arm","hit":7,"die":8,"bonus":3},{"id":"kick","name":"Coup de botte","zone":"torso","hit":6,"die":4,"bonus":2}],"talk":[],"loot":{"coins":4,"scrap":1}}
+  },
+  "merchant_z6_renegade": {
+    "name": "L’Assistant défroqué",
+    "zone": "z6_laboratory",
+    "portrait": "res://assets/baked/npcs/merchant_z6_renegade.png",
+    "stock": ["exodia_relay","memory_spike","hollow_spine","key_splinter"],
+    "greeting": "« Le père aussi croyait pouvoir tout remplacer. »",
+    "plot_link": "Il a conservé des pièces d’essai du laboratoire, dont une relique qui réagit à la clé d’Exodia.",
+    "checks": {"haggle":{"skill":"persuasion","dc":12},"threaten":{"skill":"intimidation","dc":13},"steal":{"skill":"sleight","dc":14}},
+    "enemy": {"name":"L’Assistant défroqué","hp":41,"ac":14,"dex":2,"rank":"front","zones":{"head":{"name":"Tête","hp":8,"aim":-4},"right_arm":{"name":"Bras droit","hp":10,"aim":-2},"left_arm":{"name":"Bras gauche","hp":10,"aim":-2}},"attacks":[{"id":"cut","name":"Coup d’outil","zone":"right_arm","hit":8,"die":8,"bonus":3},{"id":"kick","name":"Coup de botte","zone":"torso","hit":7,"die":4,"bonus":2}],"talk":[],"loot":{"coins":5,"scrap":1}}
+  },
+  "merchant_z11_jester_fence": {
+    "name": "Le Receleur du Chapiteau",
+    "zone": "z11_circus",
+    "portrait": "res://assets/baked/npcs/merchant_z4_broker.png",
+    "stock": ["jester_lens","memory_spike","silver_tongue","key_splinter"],
+    "greeting": "« Le spectacle est fini. Le sourire, non. »",
+    "plot_link": "Il a gardé des lentilles du Cirque où le Bouffon se produisait avant que Medusa ne l’utilise comme mascotte.",
+    "checks": {"haggle":{"skill":"persuasion","dc":13},"threaten":{"skill":"intimidation","dc":14},"steal":{"skill":"sleight","dc":15}},
+    "enemy": {"name":"Le Receleur du Chapiteau","hp":46,"ac":15,"dex":2,"rank":"front","zones":{"head":{"name":"Tête","hp":8,"aim":-4},"right_arm":{"name":"Bras droit","hp":10,"aim":-2},"left_arm":{"name":"Bras gauche","hp":10,"aim":-2}},"attacks":[{"id":"cut","name":"Coup d’outil","zone":"right_arm","hit":9,"die":8,"bonus":3},{"id":"kick","name":"Coup de botte","zone":"torso","hit":8,"die":4,"bonus":2}],"talk":[],"loot":{"coins":6,"scrap":1}}
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "z11_jester_boss_talk": {
+    "combat": {
+      "killed_effects": {"flag": "z11_jester_killed"}
+    }
+  },
+  "z11_jester_duel": {
+    "name": "Le Bouffon",
+    "npc": "jester",
+    "target": ["highest:cha", "random"],
+    "prompt": "Sous le projecteur, le Bouffon s’incline. Son sourire peint brille du même vert que les écrans de Medusa. « Bienvenue à la fête qui n’a jamais fini ! On joue, on parle, ou on saigne ? »",
+    "interpose_dc": 13,
+    "spared_text": "Le Bouffon retire lentement son masque fissuré. « Assez ri. Demandez-moi ce que vous voulez, avant que je ne redevienne une image sur ses écrans. »",
+    "spared_effects": {"flag": "z11_jester_talk_won", "humanism": 3},
+    "fight_enemy": "z11_jester_boss",
+    "terrain": "z11_jester_ring",
+    "tracks": {
+      "z11_memory": {"name": "Mémoire de la nuit", "length": 2, "outcome": "spared"},
+      "z11_provocation": {"name": "Colère de la mascotte", "length": 2, "outcome": "fight"}
+    },
+    "verbs": [
+      {
+        "id": "z11_act_joke",
+        "label": "Répondre à son énigme d’anniversaire",
+        "skill": "insight",
+        "dc": 12,
+        "on_success": {"z11_memory": 1},
+        "on_failure": {"z11_provocation": 1}
+      },
+      {
+        "id": "z11_act_remember",
+        "label": "Rappeler qu’il a raccompagné la Fille jusqu’au bord",
+        "skill": "persuasion",
+        "dc": 12,
+        "on_success": {"z11_memory": 1},
+        "on_failure": {"z11_provocation": 1}
+      },
+      {
+        "id": "z11_act_projector",
+        "label": "Couper le câble du projecteur (Technologie DD 13)",
+        "skill": "technology",
+        "dc": 13,
+        "on_success": {"z11_memory": 2},
+        "on_failure": {"z11_provocation": 1}
+      },
+      {
+        "id": "z11_act_attack",
+        "label": "Attaquer la mascotte de Medusa",
+        "outcome": "fight"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z11_clue_cables",
+        "text": "Des câbles de Medusa courent sous sa collerette : couper le projecteur ou évoquer la Fille brise son numéro.",
+        "skill": "perception",
+        "dc": 11
+      }
+    ]
+  }
+}

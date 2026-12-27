@@ -40,6 +40,10 @@ aucun registre partagé n’est à modifier.
 | Z5 | `z5_scientist_home` | `z5` |
 | Z6 | `z6_laboratory` | `z6` |
 | Z7 | `z7_medusa_heart` | `z7` |
+| Z8 | `z8_catacombs` | `z8` |
+| Z9 | `z9_chapel` | `z9` |
+| Z10 | `z10_docks` | `z10` |
+| Z11 | `z11_circus` | `z11` |
 
 Préfixez les nouveaux identifiants de contenu par le `short_id` suivi de
 `_` : salles, événements, sorties, lumières, ennemis, rencontres, dialogues,

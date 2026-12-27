@@ -178,6 +178,22 @@
             "effects": {
               "flag": "z7_three_versions_gathered"
             }
+          },
+          {
+            "id": "z7_hear_docks_version",
+            "label": "Se rappeler la version du quai",
+            "requires_flag": "z10_fourth_version",
+            "next": "z7_docks_version"
+          }
+        ]
+      },
+      "z7_docks_version": {
+        "text": "La passeuse n’a rien vu du clic. Elle se souvient du couvre-feu de Medusa et du passage qu’elle lui a montré quand elle a refusé de la faire traverser.",
+        "options": [
+          {
+            "id": "z7_return_from_docks_version",
+            "label": "Revenir aux trois récits",
+            "next": "z7_demon_vision"
           }
         ]
       },
@@ -337,6 +353,7 @@
           {
             "id": "z7_remain_human",
             "label": "Rester humain",
+            "excludes_flag": "lock_pure_ending",
             "requires_flag": "z7_three_versions_gathered",
             "min_humanism": 50,
             "effects": {
@@ -356,7 +373,49 @@
             "label": "Refuser et affronter la chose",
             "effects": {
               "flag": "z7_demon_challenged"
+              }
+          },
+          {
+            "id": "z7_chrome_relay",
+            "label": "Brancher le relais à la colonne",
+            "requires_flag": "ending_exodia_vessel",
+            "effects": {
+              "humanism": -7,
+              "flag": "z7_ending_relay"
             }
+          },
+          {
+            "id": "z7_chrome_key",
+            "label": "Réunir l’éclat et la clé",
+            "requires_flag": "ending_key_bearer",
+            "effects": {
+              "humanism": -8,
+              "flag": "z7_ending_pull_key"
+             }
+          },
+          {
+            "id": "z7_jester_take_relay",
+            "label": "Laisser le Bouffon prendre la place du relais",
+            "requires_flag": "z11_jester_ally",
+            "effects": {
+              "flag": "z7_ending_jester_relay"
+            }
+          },
+          {
+            "id": "z7_jester_guide_key",
+            "label": "Suivre le Bouffon pour retirer la clé proprement",
+            "requires_flag": "z11_jester_key_guide",
+            "effects": {
+              "flag": "z7_ending_jester_pull_key"
+            }
+          },
+          {
+            "id": "z7_jester_silent_heart",
+            "label": "Briser l’écran muet (la mascotte est morte)",
+            "requires_flag": "z11_jester_killed",
+            "effects": {
+              "flag": "z7_ending_jester_silent_heart"
+             }
           }
         ]
       },
@@ -411,6 +470,7 @@
           {
             "id": "z7_scene_s10_fifty_years_choice_accept",
             "label": "Refuser qu’elle réponde pour vous",
+            "excludes_flag": "lock_pure_ending",
             "effects": {
               "flag": "z7_ending_remain_human"
             }

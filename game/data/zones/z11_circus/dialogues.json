@@ -1,0 +1,284 @@
+{
+  "z11_jester_z0_dlg": {
+    "name": "L’ombre sur l’écran — Le Bouffon",
+    "npc": "jester",
+    "proposition": "[PROPOSITION]",
+    "target": ["highest:int", "random"],
+    "interpose_dc": 12,
+    "start": "z11_z0_intro",
+    "nodes": {
+      "z11_z0_intro": {
+        "text": "Un écran fissuré grésille. Une silhouette de bouffon au sourire trop large salue depuis le vert toxique : « Première énigme pour les invités ! Qui attendait devant un gâteau qui n’a jamais eu de flamme ? »",
+        "options": [
+          {
+            "id": "z11_z0_answer_daughter",
+            "label": "« Une fille dont le père a obéi à Medusa. »",
+            "effects": {
+              "flag": "z11_jester_riddle_1",
+              "items": {"bandage": 1},
+              "text": "Le Bouffon applaudit en silence. Un bandage tombe d’une trappe sous l’écran. « Bonne réponse. On se revoit plus haut. »"
+            }
+          },
+          {
+            "id": "z11_z0_answer_wrong",
+            "label": "« Une mascotte de château. »",
+            "effects": {
+              "flag": "z11_jester_riddle_1_missed",
+              "humanism": -1,
+              "text": "Il rit trop fort, le son sature. « Raté ! Mais tu finiras par connaître la fête. »"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z11_jester_z1_dlg": {
+    "name": "Le Bouffon de la Ville haute",
+    "npc": "jester",
+    "proposition": "[PROPOSITION]",
+    "target": ["highest:cha", "random"],
+    "interpose_dc": 13,
+    "start": "z11_z1_intro",
+    "nodes": {
+      "z11_z1_intro": {
+        "text": "Le Bouffon est perché sur une borne d’annonce, câbles au cou. « Tu reconnais mon sourire ? Medusa m’a recyclé : cinquante ans de service sur ses écrans ! Mais j’ai une question : qui l’a vue sourire une dernière fois ? »",
+        "options": [
+          {
+            "id": "z11_z1_check_insight",
+            "label": "Percer son masque peint (Intuition DD 13)",
+            "skill": "insight",
+            "dc": 13,
+            "effects": {
+              "flag": "z11_jester_riddle_2",
+              "humanism": 2,
+              "text": "Son rire se casse. « C’était moi. Le clown de son anniversaire. Je l’ai raccompagnée au bord du champ de foire, et je l’ai laissée partir seule vers son père. »"
+            },
+            "failure": {
+              "flag": "z11_jester_z1_fooled",
+              "humanism": -2,
+              "text": "Il fait la roue et disparaît dans un nuage de suie en riant."
+            }
+          },
+          {
+            "id": "z11_z1_class_confessor",
+            "label": "Lui offrir l’absolution de ce soir-là",
+            "class_id": "confessor",
+            "effects": {
+              "flag": "z11_jester_riddle_2",
+              "humanism": 3,
+              "text": "Il baisse les yeux. « Je n’ai pas osé sortir de la foire. Medusa m’a gardé vivant pour ça. »"
+            }
+          },
+          {
+            "id": "z11_z1_leave",
+            "label": "Ignorer la mascotte",
+            "effects": {
+              "flag": "z11_jester_z1_ignored"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z11_jester_z2_dlg": {
+    "name": "Le marché cruel du Bouffon",
+    "npc": "jester",
+    "proposition": "[PROPOSITION]",
+    "target": ["lowest_humanism", "random"],
+    "interpose_dc": 13,
+    "start": "z11_z2_intro",
+    "nodes": {
+      "z11_z2_intro": {
+        "text": "Près des cuves, le Bouffon tend un flacon de tonique et une ration. « Un marché ! Ris avec moi devant le visage d’un dormeur, juste une seconde, et je te donne ça plus le chemin de mon Cirque. »",
+        "options": [
+          {
+            "id": "z11_z2_accept",
+            "label": "Accepter le marché cruel (-4 Humanisme, +1 tonique, +1 ration)",
+            "effects": {
+              "flag": "z11_jester_bargain_taken",
+              "humanism": -4,
+              "items": {"it_bitter_tonic": 1, "ration": 1},
+              "text": "Ton rire sonne faux contre la vitre verte. Le Bouffon applaudit : « Tu feras un parfait spectateur au Cirque ! »"
+            }
+          },
+          {
+            "id": "z11_z2_refuse",
+            "label": "Refuser de rire d’un dormeur (+2 Humanisme)",
+            "effects": {
+              "flag": "z11_jester_bargain_refused",
+              "humanism": 2,
+              "text": "Le Bouffon cesse de sourire. « Dommage. Mon Cirque t’attend quand même, près de la maison du père. »"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z11_jester_z3_dlg": {
+    "name": "Le Bouffon à la lisière",
+    "npc": "jester",
+    "proposition": "[PROPOSITION]",
+    "target": ["least_addressed", "random"],
+    "interpose_dc": 12,
+    "start": "z11_z3_intro",
+    "nodes": {
+      "z11_z3_intro": {
+        "text": "Assis sur une borne du Passage, le Bouffon balance ses grelots rouillés. « Deuxième énigme : qu’est-ce qui sépare une fête d’un abattoir ? Un seul pas qu’on n’ose pas faire avec quelqu’un. »",
+        "options": [
+          {
+            "id": "z11_z3_ask",
+            "label": "« Tu aurais dû la suivre jusqu’au laboratoire. »",
+            "effects": {
+              "flag": "z11_jester_riddle_3",
+              "humanism": 1,
+              "text": "« Oui. Et au lieu de ça, je suis devenu le sourire de la machine. Viens voir ce qu’il reste de la fête, derrière le quartier du Scientifique. »"
+            }
+          },
+          {
+            "id": "z11_z3_silent",
+            "label": "Passer sans répondre",
+            "effects": {
+              "flag": "z11_jester_riddle_3"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z11_jester_z4_dlg": {
+    "name": "La boîte-surprise du Bouffon",
+    "npc": "jester",
+    "proposition": "[PROPOSITION]",
+    "target": ["highest:wis", "random"],
+    "interpose_dc": 14,
+    "start": "z11_z4_intro",
+    "nodes": {
+      "z11_z4_intro": {
+        "text": "Le Bouffon pose un coffret d’anniversaire cabossé à tes pieds. Une odeur d’ozone et de sang séché s’échappe du loquet ; un ressort tendu cliquette dedans. « Un cadeau des bas-fonds ! Ouvre-le sans regarder ! »",
+        "options": [
+          {
+            "id": "z11_z4_open_trap",
+            "label": "Ouvrir la boîte-surprise sans précaution",
+            "effects": {
+              "cutscene": "z11_jester_box_death",
+              "defeat": "z11_jester_box_death"
+            }
+          },
+          {
+            "id": "z11_z4_inspect",
+            "label": "Désamorcer le ressort piégé (Perception DD 13)",
+            "skill": "perception",
+            "dc": 13,
+            "effects": {
+              "flag": "z11_jester_betrayal_survived",
+              "items": {"scrap": 1},
+              "humanism": 2,
+              "text": "Tu bloques la lame à ressort avant l’ouverture. Le Bouffon siffle d’admiration : « Tu apprends vite ! Retrouve-moi au Cirque. »"
+            },
+            "failure": {
+              "flag": "z11_jester_betrayal_survived",
+              "humanism": -2,
+              "text": "Le ressort claque à vide à un doigt de ta main. Le Bouffon file dans l’ombre en riant."
+            }
+          },
+          {
+            "id": "z11_z4_refuse",
+            "label": "Reculer et laisser le coffret fermé",
+            "effects": {
+              "flag": "z11_jester_betrayal_survived",
+              "text": "Tu laisses la boîte au sol. Le sourire peint du Bouffon s’efface dans la brume."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z11_punitive_candle_dlg": {
+    "name": "La bougie câblée du gâteau",
+    "npc": "",
+    "proposition": "[PROPOSITION]",
+    "target": ["lowest_humanism", "random"],
+    "interpose_dc": 14,
+    "start": "z11_candle_prompt",
+    "nodes": {
+      "z11_candle_prompt": {
+        "text": "Au centre du gâteau pétrifié, une bougie d’anniversaire reliée à un câble nu grésille. Un gant calciné gît juste à côté. La voix du Bouffon chuchote : « Souffle-la et fais un vœu… »",
+        "options": [
+          {
+            "id": "z11_candle_blow",
+            "label": "Se pencher et souffler la bougie câblée",
+            "effects": {
+              "cutscene": "z11_candle_death",
+              "defeat": "z11_candle_death"
+            }
+          },
+          {
+            "id": "z11_candle_cut",
+            "label": "Couper le câble d’alimentation à distance (Technologie DD 13)",
+            "skill": "technology",
+            "dc": 13,
+            "effects": {
+              "flag": "z11_candle_disarmed",
+              "humanism": 2,
+              "text": "L’arc électrique meurt. La vraie flamme vacille une seconde, puis s’éteint dans le silence."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "Une étincelle te repousse avant que tu ne coupes le fil."
+            }
+          },
+          {
+            "id": "z11_candle_leave",
+            "label": "Ne pas toucher au gâteau",
+            "effects": {
+              "flag": "z11_candle_refused"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z11_jester_verdict": {
+    "name": "Le sort du Bouffon",
+    "npc": "jester",
+    "proposition": "[PROPOSITION]",
+    "target": ["highest:cha", "random"],
+    "interpose_dc": 13,
+    "start": "z11_verdict_intro",
+    "nodes": {
+      "z11_verdict_intro": {
+        "text": "À genoux au centre de la piste, le Bouffon tient son masque fissuré entre ses mains câblées. « Cinquante ans à sourire pour Medusa. Je connais le chemin de la clé et je connais la place du relais. Que faites-vous de moi ? »",
+        "options": [
+          {
+            "id": "z11_verdict_ally",
+            "label": "L’épargner et lui demander de nous rejoindre au Cœur de Medusa",
+            "effects": {
+              "flag": "z11_jester_ally",
+              "flags": ["z11_jester_spared", "z11_jester_key_guide"],
+              "humanism": 3,
+              "text": "Il se relève sans remettre son masque. « Alors je ferai enfin le pas que je n’ai pas fait cette nuit-là. Au Cœur, je peux guider le retrait de la clé… ou prendre la place du relais. »"
+            }
+          },
+          {
+            "id": "z11_verdict_spare",
+            "label": "L’épargner et le laisser fermer le Cirque",
+            "effects": {
+              "flag": "z11_jester_spared",
+              "humanism": 2,
+              "text": "Il pose son masque dans la sciure. « Merci. Plus de spectacle. »"
+            }
+          },
+          {
+            "id": "z11_verdict_kill",
+            "label": "L’achever pour effacer la mascotte de Medusa",
+            "effects": {
+              "flag": "z11_jester_killed",
+              "humanism": -3,
+              "text": "Le dernier grelot cesse de tinter. Sur tous les écrans du royaume, la silhouette souriante s’éteint d’un coup."
+            }
+          }
+        ]
+      }
+    }
+  }
+}
