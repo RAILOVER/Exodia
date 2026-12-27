@@ -435,7 +435,7 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 		"table":
 			if method not in ["medicine", "technology"]: return false
 			var implant: Dictionary = _data.characters.implants.armed_arm
-			if _state.flags.has("z0_implant_used"): return false
+			if _state.flags.has("z0_implant_used") or not Characters.can_fit_story_implant(hero, implant, "armed_arm"): return false
 			if _check(actor, method, implant.dc, "implant").success:
 				_install_implant(actor, implant, "armed_arm")
 				_state.flags.z0_implant_used = true

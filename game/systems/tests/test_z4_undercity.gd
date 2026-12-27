@@ -5,6 +5,7 @@ const ZONE := "z4_undercity"
 
 func run_zone() -> void:
 	_graft_needs_a_missing_arm()
+	_story_grafts_preserve_purchased_piston()
 	if not _reach_undercity() or not _explore_market() or not _visit_workshop():
 		return
 	if not _meet_pack() or not _explore_den():
@@ -34,6 +35,37 @@ func _graft_needs_a_missing_arm() -> void:
 	session._state.party[actor].injuries.right_arm = "severed"
 	expect(command("choose", {"option": "z4_accept_graft"}, actor) and not state().party[actor].injuries.has("right_arm"),
 		"a lost armed arm can be grafted again")
+
+func _story_grafts_preserve_purchased_piston() -> void:
+	if not spawn_solo():
+		return
+	var actor := 0
+	session._state.party[actor].items.merge({"coins": 7, "scrap": 1}, true)
+	session._place(session.catalog().zones.z1_upper_city.entry_room)
+	if not expect(session._shop.open("merchant_z1_grafter", actor), "open the grafter's shop"):
+		return
+	if not command("shop", {"option": "buy", "target": "piston_arm"}, actor) \
+			or not command("shop", {"option": "close"}, actor):
+		return
+	var before: Dictionary = state().party[actor]
+	if not expect(before.implants.get("right_arm") == "piston_arm", "the bought piston occupies the right arm"):
+		return
+	session._place("z4_workshop", [4, 3])
+	if not interact("z4_grafter_event"):
+		return
+	var before_choice: Dictionary = state().party[actor]
+	expect(not dispatch("choose", {"option": "z4_accept_graft"}, actor), "Z4 cannot replace a bought piston")
+	expect(state().party[actor] == before_choice, "the blocked replacement changes no hero stats")
+	session._state.party[actor].injuries.right_arm = "severed"
+	expect(not dispatch("choose", {"option": "z4_accept_graft"}, actor), "a severed piston is not an armed arm")
+	if not command("choose", {"option": "z4_refuse_graft"}, actor):
+		return
+	session._place("z0_guardroom", [2, 5])
+	_seed_next_roll(20)
+	expect(not dispatch("interact", {"option": "z0_table", "method": "medicine"}, actor),
+		"the return path to the Z0 table cannot overwrite a piston either")
+	expect(state().party[actor].implants.get("right_arm") == "piston_arm" and not state().flags.has("z0_implant_used"),
+		"the piston and the unused operation table are preserved")
 
 func _reach_undercity() -> bool:
 	if not reach_upper_city() or not walk("north", 11) or not interact("z1_inner_checkpoint"):

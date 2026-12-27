@@ -612,6 +612,7 @@ func _render_map() -> void:
 			"table":
 				if _state.flags.has("z0_implant_used"): continue
 				for hero: Dictionary in _state.party:
+					if not Characters.can_fit_story_implant(hero, _data.characters.implants.armed_arm, "armed_arm"): continue
 					for skill: String in ["medicine", "technology"]:
 						_context_action("%s : %s [%s]" % [hero.name, "Bras armé", _data.characters.skills[skill].name],
 							"interact", hero.slot, {"option": id, "method": skill}, tile)
