@@ -46,6 +46,24 @@ func _init(authority: bool = true, seed_value: int = -1) -> void:
 func snapshot() -> Dictionary:
 	return _state.duplicate(true)
 
+func has_checkpoint() -> bool:
+	return not _checkpoint.is_empty()
+
+static func is_at_camp(state: Dictionary, rooms: Dictionary) -> bool:
+	if state.get("mode") != "map":
+		return false
+	var room: Dictionary = rooms.get(state.map, {})
+	var position: Array = state.positions[int(state.leader)]
+	for event: Dictionary in room.get("interactions", []):
+		if event.get("action") == "camp" and ZoneCatalog.available(event, state.flags) and (
+				ZoneCatalog.distance(position, event) <= int(event.get("range", 1))):
+			return true
+	return false
+
+func remember_camp_checkpoint() -> void:
+	if _authority and is_at_camp(_state, _data.rooms):
+		_checkpoint = snapshot()
+
 func view_for(slot: int) -> Dictionary:
 	var view: Dictionary = snapshot()
 	var context: Dictionary = view.get("context", {})
@@ -122,6 +140,8 @@ func _execute(command: Dictionary, actor: int) -> bool:
 	match _state.mode:
 		"creation":
 			if command.type == "load" and actor == 0:
+				if command.has("checkpoint"):
+					return _restore_checkpoint(command.checkpoint)
 				return _load_checkpoint()
 			if command.type == "create" and command.get("sheet") is Dictionary:
 				var sheet: Dictionary = Characters.build(command.sheet, actor, _data.characters)
@@ -757,7 +777,9 @@ func _load_checkpoint() -> bool:
 	if _save_path.is_empty() or not FileAccess.file_exists(_save_path): return false
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
 	if not parsed is Dictionary or parsed.get("version") != SAVE_VERSION: return false
-	var saved: Variant = parsed.get("checkpoint")
+	return _restore_checkpoint(parsed.get("checkpoint"))
+
+func _restore_checkpoint(saved: Variant) -> bool:
 	if not saved is Dictionary or saved.get("mode") != "map" \
 			or not Characters.is_integer(saved.get("leader")) or saved.leader < 0 or saved.leader >= 3 \
 			or not saved.get("party") is Array or saved.party.size() != 3 \
@@ -777,7 +799,7 @@ func _load_checkpoint() -> bool:
 				or not _data.characters.classes.has(hero.get("class_id")) or not hero.get("items") is Dictionary \
 				or not hero.get("abilities") is Dictionary or not hero.get("appearance") is Dictionary:
 			return false
-	saved = _restore_integers(saved)
+	saved = _restore_integers(saved.duplicate(true))
 	saved.map = room_id
 	saved.zone = _data.rooms[room_id].zone
 	var legacy_lanterns: bool = not saved.has("ground_lanterns")

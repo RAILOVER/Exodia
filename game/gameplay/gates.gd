@@ -4,6 +4,9 @@ const Session = preload("res://systems/session.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
 const ExploreScreen = preload("res://ui/explore_screen.gd")
 const MenuList = preload("res://ui/menu_list.gd")
+const PauseMenu = preload("res://ui/menus/pause_menu.gd")
+const GameOverMenu = preload("res://ui/menus/game_over_menu.gd")
+const ThemeStyle = preload("res://ui/theme/exodia_theme.gd")
 const Characters = preload("res://systems/characters.gd")
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const ZoneArt = preload("res://ui/zone_art.gd")
@@ -20,6 +23,10 @@ const SIGILS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%&*"
 
 var demo := false
 var seed_value := -1
+var initial_checkpoint: Dictionary = {}
+var initial_checkpoint_loaded := false
+var save_slot_index := -1
+var saved_play_time_sec := 0
 var _session: Session
 var _coop: CoopSession
 var _data: Dictionary
@@ -39,8 +46,11 @@ var _lines: Array[String] = []
 var _combat_card := false
 var _trap_playing := false
 var _trap_revision := -1
-var _pause_overlay: Control
+var _pause_overlay: PauseMenu
 var _pause_menu: MenuList
+var _pause_previous_focus: WeakRef
+var _game_over: GameOverMenu
+var _play_started_at_ms := Time.get_ticks_msec()
 var _end_card_overlay: Control
 var _end_menu: MenuList
 var _end_card_visible := false
@@ -111,6 +121,11 @@ func _ready() -> void:
 			_preset(0)
 		_session.state_changed.connect(_render)
 		_session.event_emitted.connect(_event)
+		if not initial_checkpoint.is_empty():
+			initial_checkpoint_loaded = _session.dispatch({"type": "load", "actor": 0,
+				"revision": _session.snapshot().revision, "checkpoint": initial_checkpoint})
+			if initial_checkpoint_loaded:
+				return
 	else:
 		_coop.state_updated.connect(_render)
 		_coop.event_received.connect(_event)
@@ -197,6 +212,15 @@ func _render(snapshot: Dictionary) -> void:
 	_story_sprite.hide()
 	if _end_card_visible:
 		return
+	if _state.mode != "defeat" and _game_over != null:
+		_game_over.hide()
+		_game_over.queue_free()
+		_game_over = null
+	if _state.mode == "defeat":
+		_discard_pause()
+		if not _trap_playing:
+			_show_game_over()
+			return
 	if demo and _state.get("map", "") == "z0_guardroom":
 		_end_card_visible = true
 		_show_demo_end_card()
@@ -247,25 +271,11 @@ func _render(snapshot: Dictionary) -> void:
 		"dialogue", "special": _render_story()
 		"vat": _render_vat()
 		"defeat":
-			var hero: Dictionary = _state.party[_state.context.actor]
-			if _trap_playing:
-				_title.text = "La Belle égarée"
-				_view.text = "          @   @\n           @ @\n            &\n\nLes silhouettes se rejoignent. Puis le silence."
-				if _trap_revision != int(_state.revision):
-					_trap_revision = int(_state.revision)
-					_play_trap()
-			else:
-				_title.text = "Défaite des trois"
-				_view.text = "%s est mort.\nLes autres ne peuvent pas continuer." % hero.name
-				if _state.context.cause == "z0_lost_beauty_death":
-					_view.text = "            o\n          / † \\\n\nLa lame surgit. La tête roule aux pieds des témoins.\n\n" + _view.text
-				if _coop == null:
-					var action_row := HBoxContainer.new()
-					_actions.add_child(action_row)
-					_button("Reprendre au dernier feu", _send.bind("restore", _state.leader), action_row)
-					_button("Retour au menu", _return_to_title, action_row)
-				else:
-					_action("Reprendre au dernier feu", "restore", _state.leader)
+			_title.text = "La Belle égarée"
+			_view.text = "          @   @\n           @ @\n            &\n\nLes silhouettes se rejoignent. Puis le silence."
+			if _trap_revision != int(_state.revision):
+				_trap_revision = int(_state.revision)
+				_play_trap()
 		"summary":
 			_title.text = "Les Portes — Bilan"
 			_view.text = _party_text() + "\n\nPas : %d\nPoterne : %s\nSentinelle : %s\nCuve : traversée" % [
@@ -279,6 +289,21 @@ func _play_trap() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_trap_playing = false
 	if _state.mode == "defeat": _render(_current_state())
+
+func _show_game_over() -> void:
+	if _game_over != null:
+		return
+	_margin.hide()
+	_battle.hide()
+	_explore.hide()
+	_game_over = GameOverMenu.new()
+	_game_over.z_index = 110
+	_game_over.state = _state
+	var leader: int = _state.leader
+	_game_over.has_checkpoint = _session.has_checkpoint() if _coop == null else _coop.can_control_slot(leader)
+	_game_over.retry_camp.connect(func() -> void: _send("restore", leader))
+	_game_over.return_to_title.connect(_return_to_title)
+	add_child(_game_over)
 
 func _event(event: Dictionary) -> void:
 	match event.type:
@@ -543,80 +568,78 @@ func _render_map() -> void:
 	if _state.flags.has("z0_vat_done"): _action("Bilan", "summary", leader)
 
 func _input(event: InputEvent) -> void:
+	if _end_card_visible or _state.get("mode") == "defeat" \
+			or (_pause_overlay != null and _pause_overlay.visible):
+		return
 	if event.is_action_pressed("ui_cancel"):
-		if not _end_card_visible:
-			_toggle_pause()
 		get_viewport().set_input_as_handled()
+		_toggle_pause()
 		return
-	if _end_card_visible or (_pause_overlay != null and _pause_overlay.visible):
+	if _state.get("mode") != "map" or event.is_echo():
 		return
-	if _state.get("mode") != "map" or not event is InputEventKey or not event.pressed or event.echo: return
-	var directions: Dictionary = {KEY_UP: "north", KEY_DOWN: "south", KEY_LEFT: "west", KEY_RIGHT: "east"}
-	if event.keycode in directions:
-		if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
-		_send("move", _state.leader, {"option": directions[event.keycode]})
-		get_viewport().set_input_as_handled()
+	for entry: Array in [["move_up", "ui_up", "north"], ["move_down", "ui_down", "south"],
+			["move_left", "ui_left", "west"], ["move_right", "ui_right", "east"]]:
+		var action: String = entry[0] if InputMap.has_action(entry[0]) else entry[1]
+		if event.is_action_pressed(action):
+			if _coop == null or _coop.can_control_slot(int(_state.leader)):
+				get_viewport().set_input_as_handled()
+				_send("move", _state.leader, {"option": entry[2]})
+			return
 
 func _toggle_pause() -> void:
-	if _end_card_visible:
+	if _end_card_visible or _state.get("mode") == "defeat":
 		return
+	if _pause_overlay != null and _pause_overlay.visible:
+		_close_pause()
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	_pause_previous_focus = weakref(focused) if focused != null else null
 	if _pause_overlay == null:
 		_build_pause_overlay()
-	_pause_overlay.visible = not _pause_overlay.visible
-	if _pause_overlay.visible:
-		get_viewport().gui_release_focus()
+	else:
+		_update_pause()
+		_pause_overlay.show()
+		_pause_overlay.restore_focus()
+		ThemeStyle.fade_in(_pause_overlay)
 
 func _build_pause_overlay() -> void:
-	_pause_overlay = Control.new()
-	_pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_overlay = PauseMenu.new()
 	_pause_overlay.z_index = 100
+	_update_pause()
+	_pause_overlay.resumed.connect(_close_pause)
+	_pause_overlay.return_to_title_requested.connect(_return_to_title)
+	_pause_overlay.quit_requested.connect(get_tree().quit)
+	_pause_overlay.saved_to_slot.connect(_on_pause_saved)
 	add_child(_pause_overlay)
+	_pause_menu = _pause_overlay.menu
 
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.82)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_overlay.add_child(shade)
+func _update_pause() -> void:
+	var state := _current_state()
+	_pause_overlay.state = state
+	_pause_overlay.at_camp = Session.is_at_camp(state, _data.rooms)
+	@warning_ignore("integer_division")
+	_pause_overlay.play_time_sec = saved_play_time_sec + (Time.get_ticks_msec() - _play_started_at_ms) / 1000
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	_pause_overlay.add_child(center)
+func _on_pause_saved(slot_index: int) -> void:
+	save_slot_index = slot_index
+	if _session != null:
+		_session.remember_camp_checkpoint()
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 0)
-	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
-	center.add_child(panel)
+func _discard_pause() -> void:
+	if _pause_overlay != null:
+		_pause_overlay.hide()
+		_pause_overlay.queue_free()
+		_pause_overlay = null
+		_pause_menu = null
+		_pause_previous_focus = null
 
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	panel.add_child(content)
-
-	var tag := Label.new()
-	tag.text = " PAUSE "
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_override("font", load(FONT_PATH))
-	tag.add_theme_font_size_override("font_size", 24)
-	tag.add_theme_color_override("font_color", BONE)
-	content.add_child(tag)
-
-	_pause_menu = MenuList.new()
-	_pause_menu.font_size = 24
-	var entries: Array[String] = ["Reprendre", "Retour au menu", "Quitter"]
-	_pause_menu.set_entries(entries)
-	_pause_menu.activated.connect(_on_pause_menu_activated)
-	content.add_child(_pause_menu)
-	_pause_overlay.visible = false
-
-func _on_pause_menu_activated(index: int) -> void:
-	match index:
-		0:
-			_pause_overlay.visible = false
-		1:
-			_return_to_title()
-		2:
-			get_tree().quit()
+func _close_pause() -> void:
+	_pause_overlay.hide()
+	if _pause_previous_focus != null:
+		var focused := _pause_previous_focus.get_ref() as Control
+		if focused != null and focused.is_visible_in_tree():
+			focused.grab_focus()
+	_pause_previous_focus = null
 
 func _show_demo_end_card() -> void:
 	_margin.visible = false
