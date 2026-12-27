@@ -1,5 +1,7 @@
 extends RefCounted
 
+enum Status { IDLE, CHECKING, MAPPED, MAPPED_NO_PUBLIC_IP, UNAVAILABLE }
+
 const DISCOVERY_MS: int = 1200
 
 static var _router_lock := Mutex.new()
@@ -47,7 +49,8 @@ func _map(discover: Callable) -> void:
 		_router_lock.unlock()
 		return
 	_upnp = UPNP.new()
-	var result := {"address": "", "message": "UPnP : aucun routeur compatible trouvé."}
+	var result := {"address": "", "message": "UPnP : aucun routeur compatible trouvé.",
+		"status": Status.UNAVAILABLE}
 	var mapped: bool = false
 	if discover.call(_upnp) == UPNP.UPNP_RESULT_SUCCESS and _upnp.get_gateway() != null and _upnp.get_gateway().is_valid_gateway():
 		var error: int = _upnp.add_port_mapping(_port, _port, "Exodia", "UDP")
@@ -56,9 +59,11 @@ func _map(discover: Callable) -> void:
 			_owners[_port] = get_instance_id()
 			var address: String = _upnp.query_external_address()
 			if _is_public_ipv4(address):
-				result = {"address": address, "message": "UPnP : port UDP %d ouvert ; adresse publique détectée." % _port}
+				result = {"address": address, "message": "UPnP : port UDP %d ouvert ; adresse publique détectée." % _port,
+					"status": Status.MAPPED}
 			else:
 				result.message = "UPnP : port UDP ouvert, mais le routeur n’a pas fourni d’adresse IPv4 publique."
+				result.status = Status.MAPPED_NO_PUBLIC_IP
 		else:
 			result.message = "UPnP : le routeur a refusé l’ouverture du port UDP (code %d)." % error
 	_lock.lock()

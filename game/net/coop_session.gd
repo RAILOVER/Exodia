@@ -15,6 +15,7 @@ const HEARTBEAT_INTERVAL_MS: int = 1000
 const HOST_TIMEOUT_MS: int = 9000
 const GameplaySession = preload("res://systems/session.gd")
 const GameplayGateway = preload("res://systems/gameplay_gateway.gd")
+const Cutscene = preload("res://systems/cutscene.gd")
 
 var transport: NetTransport
 var local_slot: int = -1
@@ -27,6 +28,9 @@ var connection_error_message: String = ""
 var _gameplay: GameplaySession
 var _gateway: GameplayGateway
 var _gameplay_events: Array[Dictionary] = []
+var _active_cutscene: Dictionary = {}
+var _cutscene_started_ms: int = 0
+var _cutscene_duration_ms: int = 0
 var _seats: Array[Dictionary] = []
 var _pending_handshakes: Dictionary = {}
 var _welcome_deadline: int = 0
@@ -244,6 +248,7 @@ func _close() -> void:
 	_seats.clear()
 	_pending_handshakes.clear()
 	_gameplay_events.clear()
+	_active_cutscene = {}
 	_gameplay = null
 	_gateway = null
 	_welcome_deadline = 0
@@ -375,7 +380,7 @@ func _accept_hello(peer_id: int, message: Dictionary) -> void:
 	transport.send_to_peer(peer_id, {"type": NetProtocol.WELCOME, "slot": slot, "pending": pending, "started": started})
 	_publish_lobby()
 	if started:
-		_send_gameplay(peer_id, -1 if pending else slot, [])
+		_send_gameplay(peer_id, -1 if pending else slot, [], true)
 		if not pending:
 			_notify_seat(NetProtocol.PLAYER_RECONNECTED, slot)
 			_publish_local_gameplay([])
@@ -440,6 +445,7 @@ func _apply_gameplay(slot: int, command: Dictionary) -> bool:
 	_gameplay_events.clear()
 	if not _gateway.apply_command(slot, command)["accepted"]:
 		return false
+	_active_cutscene = {}
 	_finish_gameplay_command()
 	return true
 
@@ -455,6 +461,11 @@ func _dispatch_trusted(command: Dictionary) -> bool:
 func _finish_gameplay_command() -> void:
 	var events: Array[Dictionary] = _gameplay_events
 	_gameplay_events = []
+	for event: Dictionary in events:
+		if event.type == "cutscene":
+			_active_cutscene = event
+			_cutscene_started_ms = Time.get_ticks_msec()
+			_cutscene_duration_ms = int(Cutscene.total_duration(Cutscene.get_cutscene(str(event.id))) * 1000.0)
 	var snapshot: Dictionary = _gameplay.snapshot()
 	var resumed: Array[int] = []
 	for seat: Dictionary in _seats:
@@ -476,9 +487,17 @@ func _publish_gameplay(events: Array[Dictionary] = []) -> void:
 	_publish_local_gameplay(events)
 
 
-func _send_gameplay(peer_id: int, viewer: int, events: Array[Dictionary]) -> void:
+func _send_gameplay(peer_id: int, viewer: int, events: Array[Dictionary], resume: bool = false) -> void:
+	var snapshot: Dictionary = _gateway.snapshot(viewer)
+	if resume and not _active_cutscene.is_empty():
+		var elapsed_ms: int = Time.get_ticks_msec() - _cutscene_started_ms
+		if elapsed_ms < _cutscene_duration_ms:
+			var cutscene: Dictionary = _gateway.event_view(_active_cutscene, viewer)
+			if not cutscene.is_empty():
+				cutscene.elapsed_seconds = elapsed_ms / 1000.0
+				snapshot.resumed_cutscene = cutscene
 	var error: Error = transport.send_to_peer(peer_id, {
-		"type": NetProtocol.STATE_SNAPSHOT, "state": _gateway.snapshot(viewer),
+		"type": NetProtocol.STATE_SNAPSHOT, "state": snapshot,
 		"events": _filtered_events(events, viewer, false),
 	})
 	if error != OK and error != ERR_UNAVAILABLE:

@@ -25,7 +25,7 @@ Pour reprendre une sauvegarde sur disque, l'hôte ENet crée son salon, attend q
 
 ## Protocole et messages
 
-[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **3** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
+[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **4** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
 
 ### Invité → hôte
 
@@ -54,11 +54,18 @@ Sélectionner **Co-op Steam** dans un build muni de [GodotSteam](https://godotst
 
 Le transport actuel utilise l'API P2P historique de GodotSteam avec `allowP2PPacketRelay(true)` : Steam peut relayer quand la liaison directe ne suffit pas. Le [Steam Datagram Relay (SDR)](https://partner.steamgames.com/doc/features/multiplayer/steamdatagramrelay) est la référence Valve pour le relais moderne ; le prototype n'utilise pas directement `ISteamNetworkingSockets` et ne garantit pas qu'une connexion passe par un relais. Vérifier la version de GodotSteam retenue et tester avec deux comptes invités et l'AppID du projet avant de publier. Sans extension, le salon indique que Steam est indisponible.
 
+#### Recette locale avec Spacewar (App ID 480)
+
+1. Sur deux machines, utiliser la même révision d'Exodia et Godot 4.8. Installer dans le projet la [GDExtension cliente GodotSteam 4.4+](https://godotengine.org/asset-library/asset/2445), compatible avec Godot 4.8 : importer `addons/godotsteam/` dans `game/`, avec le fichier `.gdextension` et les bibliothèques de la plateforme. Relancer l'éditeur après l'installation.
+2. Sur chaque machine, créer un fichier local `steam_appid.txt` contenant uniquement `480` : dans `game/` pour lancer le projet depuis ce répertoire, ou à côté de l'exécutable pour un build lancé depuis son répertoire. Ce fichier est ignoré par Git : ne jamais le versionner ni l'inclure dans un build distribué. Ne pas mettre l'App ID d'essai dans le code ni dans les réglages du projet.
+3. Lancer Steam sur les deux machines, avec deux comptes distincts qui sont amis, puis lancer Exodia. Dans **Co-op Steam**, l'hôte crée un salon réservé aux amis et choisit **Inviter** pour ouvrir l'interface Steam. L'invité accepte l'invitation puis choisit **Rejoindre** ; si l'interface Steam n'est pas disponible, il peut saisir l'identifiant numérique du salon copié par l'hôte.
+4. Vérifier que les deux joueurs apparaissent dans le salon, indiquer que l'invité est prêt, puis lancer la partie. Faire jouer une action à l'invité et vérifier que les deux jeux affichent le même résultat. Le chargement de l'extension seul ne valide ni le salon ni l'échange P2P.
+
 ### itch.io / hors Steam
 
-Sélectionner **Co-op ENet**, renseigner l'adresse de repli et le port UDP (par défaut **7777**), puis créer le salon. L'hôte essaie automatiquement d'ouvrir ce port sur le routeur avec UPnP, sans bloquer le salon. Si le routeur fournit une IPv4 publique après le mappage, l'invitation devient `CODE@IP-publique:port`. Sinon, le salon explique le repli et conserve l'adresse saisie. À la fermeture du salon, le jeu demande au routeur de supprimer le mappage qu'il a créé.
+Sélectionner **Co-op ENet**, renseigner l'adresse de repli et le port UDP (par défaut **7777**), puis créer le salon. L'hôte essaie de mapper ce port avec UPnP sans bloquer le salon ; le pictogramme près de **Copier** indique le résultat. Si le routeur fournit une IPv4 publique après le mappage, l'invitation devient `CODE@IP-publique:port`. Sinon, l'adresse saisie est conservée. Le mappage ne prouve pas la joignabilité depuis Internet. À la fermeture du salon, le jeu demande au routeur de supprimer le mappage qu'il a créé.
 
-Partager l'invitation `CODE@hôte:port` ou saisir séparément `hôte:port` et le code à six caractères. Le code valide l'entrée dans ce salon ; seul, il ne donne pas l'adresse. `127.0.0.1` ne convient que sur la même machine. Sur le même réseau local, utiliser l'adresse LAN de l'hôte si le routeur ne permet pas de rejoindre sa propre IP publique depuis le LAN.
+L'hôte partage l'invitation avec **Copier** ; l'invité colle `CODE@hôte:port` dans le champ unique et choisit **Rejoindre**. Le code seul ne donne pas l'adresse. `127.0.0.1` ne convient que sur la même machine. Sur le même réseau local, utiliser l'adresse LAN de l'hôte si le routeur ne permet pas de rejoindre sa propre IP publique depuis le LAN.
 
 | Situation | Option sans service payant obligatoire |
 | --- | --- |

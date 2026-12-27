@@ -2,9 +2,11 @@ extends Control
 
 const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
 const Hud = preload("res://ui/hud_icons.gd")
+const UpnpStatus = ENetTransport.PortMapping.Status
 const MODES: Array[String] = [NetTransport.MODE_SOLO, NetTransport.MODE_ENET, NetTransport.MODE_STEAM]
-const ACCENT: Color = Color("#e7ae79")
-const MUTED: Color = Color("#b7a8a1")
+const ACCENT: Color = Hud.BONE
+const MUTED: Color = Hud.GREY
+const ACTIVE: Color = Color("#a8cf66")
 const BACKGROUND: Color = Color("#141113")
 const GATES = preload("res://gameplay/gates.tscn")
 
@@ -15,10 +17,12 @@ var _name_input: LineEdit
 var _public_host: LineEdit
 var _port: SpinBox
 var _address: LineEdit
-var _code_input: LineEdit
 var _share: LineEdit
+var _copy: Button
+var _copy_feedback: Timer
+var _upnp_badge: Label
 var _status: Label
-var _log: RichTextLabel
+var _party: VBoxContainer
 var _host_row: HBoxContainer
 var _join_row: HBoxContainer
 var _share_row: HBoxContainer
@@ -81,9 +85,8 @@ func _build_screen() -> void:
 	layout.add_theme_constant_override("separation", 10)
 	center.add_child(layout)
 
-	var heading: Label = _label(layout, "EXODIA // SALON DE LA CORDÉE", ACCENT)
+	var heading: Label = _label(layout, "SALON DE LA CORDÉE", ACCENT)
 	heading.add_theme_font_size_override("font_size", 30)
-	_label(layout, "Réunissez jusqu’à trois joueurs. Gardez les trois envoyés en vie.", MUTED)
 
 	var identity: HBoxContainer = HBoxContainer.new()
 	layout.add_child(identity)
@@ -98,57 +101,58 @@ func _build_screen() -> void:
 
 	_host_row = HBoxContainer.new()
 	layout.add_child(_host_row)
-	_label(_host_row, "Adresse de l’hôte", MUTED)
+	_label(_host_row, "Hôte")
 	_public_host = _line(_host_row, "IP publique, IP locale ou nom VPN")
 	_public_host.text = "127.0.0.1"
-	_label(_host_row, "Port UDP", MUTED)
+	_label(_host_row, "UDP")
 	_port = SpinBox.new()
 	_port.min_value = 1
 	_port.max_value = 65535
 	_port.value = NetProtocol.DEFAULT_PORT
 	_host_row.add_child(_port)
 
-	var actions: HBoxContainer = HBoxContainer.new()
-	layout.add_child(actions)
-	_create = _button(actions, "Créer", _on_create)
-	_leave = _button(actions, "Quitter", _session.leave_lobby)
+	_create = _button(identity, "Créer", _on_create)
+	_leave = _button(identity, "Quitter", _session.leave_lobby)
 
 	_join_row = HBoxContainer.new()
 	layout.add_child(_join_row)
 	_address = _line(_join_row, "")
 	_address.text_submitted.connect(_on_join_entered)
-	_code_input = _line(_join_row, "Code séparé")
-	_code_input.max_length = NetProtocol.CODE_LENGTH
-	_code_input.size_flags_horizontal = Control.SIZE_FILL
 	_join = _button(_join_row, "Rejoindre", _on_join)
 
 	_share_row = HBoxContainer.new()
 	layout.add_child(_share_row)
-	_label(_share_row, "Adresse d’invitation", MUTED)
 	_share = _line(_share_row, "")
 	_share.editable = false
-	_button(_share_row, "Copier", _copy_address)
+	_share.tooltip_text = "Invitation"
+	_copy = _button(_share_row, "Copier", _copy_address)
+	_copy.custom_minimum_size.x = 104
+	_copy_feedback = Timer.new()
+	_copy_feedback.one_shot = true
+	_copy_feedback.wait_time = 1.4
+	_copy_feedback.timeout.connect(_reset_copy_feedback)
+	add_child(_copy_feedback)
+	_upnp_badge = _label(_share_row, "")
+	_upnp_badge.custom_minimum_size.x = 36
+	_upnp_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_upnp_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_upnp_badge.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	layout.add_child(HSeparator.new())
-	_label(layout, "CORDÉE // 3 ENVOYÉS", ACCENT)
+	_party = VBoxContainer.new()
+	layout.add_child(_party)
+	_party.add_child(HSeparator.new())
 	for slot: int in range(NetProtocol.MAX_PLAYERS):
-		_roster.append(_label(layout, ""))
+		_roster.append(_label(_party, ""))
 	var party_buttons: HBoxContainer = HBoxContainer.new()
-	layout.add_child(party_buttons)
+	_party.add_child(party_buttons)
 	_invite = _button(party_buttons, "Inviter", _on_invite)
 	_ready_button = _button(party_buttons, "Prêt", _on_ready_pressed)
 	_ready_button.toggle_mode = true
 	_start = _button(party_buttons, "Jouer", _session.start_game)
 	_load_camp = _button(party_buttons, "Charger", _on_load_camp)
 
-	layout.add_child(HSeparator.new())
 	_status = _label(layout, "", ACCENT)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_log = RichTextLabel.new()
-	_log.custom_minimum_size.y = 100
-	_log.scroll_following = true
-	_log.add_theme_color_override("default_color", MUTED)
-	layout.add_child(_log)
 
 
 func _lobby_theme() -> Theme:
@@ -158,7 +162,8 @@ func _lobby_theme() -> Theme:
 		result.set_stylebox("normal", kind, _style(Color("#231c20"), Color("#54434b")))
 		result.set_stylebox("focus", kind, _style(Color.TRANSPARENT, ACCENT))
 		result.set_stylebox("disabled", kind, _style(Color("#1a1518"), Color("#342a30")))
-		result.set_color("font_color", kind, Color("#efe2da"))
+		result.set_color("font_color", kind, ACCENT)
+	result.set_color("font_uneditable_color", "LineEdit", ACCENT)
 	for kind: String in ["Button", "OptionButton"]:
 		result.set_stylebox("hover", kind, _style(Color("#382a2e"), ACCENT))
 		result.set_stylebox("pressed", kind, _style(Color("#4b3437"), ACCENT))
@@ -178,7 +183,7 @@ func _style(fill: Color, border: Color) -> StyleBoxFlat:
 	return box
 
 
-func _label(parent: Container, value: String, color: Color = Color("#efe2da")) -> Label:
+func _label(parent: Container, value: String, color: Color = ACCENT) -> Label:
 	var label: Label = Label.new()
 	label.text = value
 	label.add_theme_color_override("font_color", color)
@@ -210,22 +215,17 @@ func _selected_mode() -> String:
 
 func _on_mode_changed(index: int) -> void:
 	_address.clear()
-	_code_input.clear()
+	_write_status("")
 	match MODES[index]:
-		NetTransport.MODE_SOLO:
-			_write_status("SOLO // Aucune connexion réseau.")
 		NetTransport.MODE_ENET:
-			_address.placeholder_text = "CODE@hôte:port ou hôte:port"
-			_write_status("ENET // Utilisez 127.0.0.1 pour un essai local, ou une adresse accessible aux invités à distance.")
+			_address.placeholder_text = "CODE@hôte:port"
 		NetTransport.MODE_STEAM:
 			_address.placeholder_text = "Identifiant du salon Steam"
 			if not Engine.has_singleton("Steam"):
-				_write_status("STEAM INDISPONIBLE // GodotSteam n’est pas installé dans cette version.")
+				_write_status("GodotSteam absent.", true)
 			else:
 				var error: Error = _session.listen_for_steam_invites()
-				if error == OK:
-					_write_status("STEAM // Créez ou rejoignez un salon, ou acceptez l’invitation d’un ami.")
-				else:
+				if error != OK:
 					_show_error("Initialisation de Steam", error)
 	_refresh()
 
@@ -236,12 +236,12 @@ func _on_create() -> void:
 	if mode == NetTransport.MODE_ENET:
 		var host: String = _public_host.text.strip_edges()
 		if host.is_empty() or host.contains("@") or host.contains(" "):
-			_write_status("ERREUR // Saisissez une adresse d’hôte valide sans le port.")
+			_write_status("Adresse d’hôte invalide.", true)
 			return
 		if host.begins_with("[") and host.ends_with("]"):
 			host = host.substr(1, host.length() - 2)
 		if host.is_empty() or "/" in host or "[" in host or "]" in host or (":" in host and not host.is_valid_ip_address()):
-			_write_status("ERREUR // Saisissez l’adresse de l’hôte sans le port.")
+			_write_status("Adresse d’hôte invalide.", true)
 			return
 		options = {"public_host": host, "port": int(_port.value), "enable_upnp": true}
 	_join_key = ""
@@ -262,23 +262,24 @@ func _on_join() -> void:
 	var mode: String = _selected_mode()
 	if mode == NetTransport.MODE_ENET:
 		var fields: PackedStringArray = address.split("@", true, 1)
-		var code: String = (fields[0] if fields.size() == 2 else _code_input.text).strip_edges().to_upper()
+		var code: String = fields[0].strip_edges().to_upper()
 		var endpoint: String = fields[-1].strip_edges()
-		if not NetProtocol.is_valid_lobby_code(code) or endpoint.is_empty() or endpoint.contains("@"):
-			_write_status("ERREUR // Saisissez CODE@hôte:port, ou hôte:port et son code à six caractères.")
+		if fields.size() != 2 or not NetProtocol.is_valid_lobby_code(code) or endpoint.is_empty() or endpoint.contains("@"):
+			_write_status("Invitation invalide : CODE@hôte:port.", true)
 			return
 		address = "%s@%s" % [code, endpoint]
 		key = mode + "/" + address.to_lower()
 	elif mode == NetTransport.MODE_STEAM:
 		if not address.is_valid_int() or address.to_int() <= 0:
-			_write_status("ERREUR // Saisissez un identifiant de salon Steam valide.")
+			_write_status("Identifiant Steam invalide.", true)
 			return
 		key = mode + "/" + address
 	else:
 		return
 
 	_join_key = key
-	_active_address = address
+	if mode == NetTransport.MODE_STEAM:
+		_active_address = address
 	var token: String = str(_reconnect_tokens.get(key, ""))
 	_write_status("Reconnexion…" if not token.is_empty() else "Connexion au salon…")
 	_session.join_lobby(mode, address, _name_input.text, token)
@@ -290,35 +291,32 @@ func _on_connected() -> void:
 		_reconnect_tokens[_join_key] = _session.player_token
 	if _session.transport.is_host() and _selected_mode() != NetTransport.MODE_SOLO:
 		_active_address = _session.transport.get_join_address()
-	if _selected_mode() == NetTransport.MODE_ENET and not _active_address.is_empty():
-		_write_status("CONNECTÉ // Code du salon : " + _active_address.get_slice("@", 0))
-		if _session.transport is ENetTransport and _session.transport.is_host():
-			var enet: ENetTransport = _session.transport
-			enet.upnp_finished.connect(_on_upnp_finished)
-			_write_status("UPnP : vérification du routeur ; l’adresse saisie est déjà disponible.")
-	else:
-		_write_status("CONNECTÉ // Place de l’envoyé : %d." % (_session.local_slot + 1))
+		if _session.transport is ENetTransport:
+			_session.transport.upnp_finished.connect(_on_upnp_finished)
+	_write_status("")
 	_refresh()
 
 
-func _on_upnp_finished(message: String) -> void:
+func _on_upnp_finished(_message: String) -> void:
 	_active_address = _session.transport.get_join_address()
-	_write_status(message)
+	_reset_copy_feedback()
 	_refresh()
 
 
 func _on_connection_failed(error: Error) -> void:
 	if not _session.connection_error_message.is_empty():
-		_write_status("ERREUR // " + _session.connection_error_message)
+		_write_status(_session.connection_error_message, true)
 	elif error == ERR_UNAUTHORIZED and _reconnect_tokens.has(_join_key):
 		_reconnect_tokens.erase(_join_key)
-		_write_status("ERREUR // Impossible de reprendre votre place. Rejoignez à nouveau le salon pour demander une place libre.")
+		_write_status("Reprise refusée. Rejoignez à nouveau le salon.", true)
 	else:
 		_show_error("Connexion", error)
 	_refresh()
 
 
 func _on_session_ended() -> void:
+	_active_address = ""
+	_reset_copy_feedback()
 	if is_instance_valid(_game_view):
 		_game_view.hide()
 		_game_view.queue_free()
@@ -326,7 +324,7 @@ func _on_session_ended() -> void:
 		for panel: Control in _lobby_panels:
 			panel.show()
 		LoadingScreen.flash(get_tree())
-	_write_status("DÉCONNECTÉ // Session fermée.")
+	_write_status("Salon fermé.")
 	_refresh()
 
 
@@ -345,7 +343,7 @@ func _on_game_started() -> void:
 func _on_load_camp() -> void:
 	var error: Error = _session.load_last_campfire()
 	if error == ERR_INVALID_DATA:
-		_write_status("ERREUR // Le dernier feu est introuvable ou sa sauvegarde est incompatible.")
+		_write_status("Sauvegarde introuvable ou incompatible.", true)
 	elif error != OK:
 		_show_error("Charger le dernier feu", error)
 
@@ -370,13 +368,9 @@ func _on_event(event: Dictionary) -> void:
 
 
 func _on_invite() -> void:
-	if _selected_mode() == NetTransport.MODE_ENET:
-		_copy_address()
-	elif _session.transport != null:
+	if _session.transport != null:
 		var error: Error = _session.transport.invite_friend()
-		if error == OK:
-			_write_status("STEAM // Fenêtre d’invitation ouverte.")
-		else:
+		if error != OK:
 			_show_error("Invitation Steam", error)
 
 
@@ -384,15 +378,47 @@ func _on_steam_invite(lobby_id: String, _friend_id: int) -> void:
 	if _selected_mode() == NetTransport.MODE_STEAM:
 		if _session.transport == null:
 			_address.text = lobby_id
-			_write_status("INVITATION STEAM // Identifiant reçu. Sélectionnez Rejoindre pour accepter.")
+			_write_status("Invitation Steam reçue.")
 		else:
-			_write_status("INVITATION STEAM // Quittez le salon actuel avant de rejoindre %s." % lobby_id)
+			_write_status("Quittez le salon pour rejoindre %s." % lobby_id)
 
 
 func _copy_address() -> void:
 	if not _active_address.is_empty():
 		DisplayServer.clipboard_set(_active_address)
-		_write_status("Adresse d’invitation copiée.")
+		_copy.text = "Copié"
+		_copy_feedback.start()
+
+
+func _reset_copy_feedback() -> void:
+	_copy_feedback.stop()
+	_copy.text = "Copier"
+
+
+func _render_upnp(status: ENetTransport.PortMapping.Status) -> void:
+	var color: Color = MUTED
+	match status:
+		UpnpStatus.CHECKING:
+			color = ACCENT
+			_upnp_badge.text = "…"
+			_upnp_badge.tooltip_text = "UPnP : vérification du routeur"
+		UpnpStatus.MAPPED:
+			color = ACTIVE
+			_upnp_badge.text = "+"
+			_upnp_badge.tooltip_text = "UPnP : port mappé ; accès Internet non vérifié"
+		UpnpStatus.MAPPED_NO_PUBLIC_IP:
+			color = ACTIVE
+			_upnp_badge.text = "!"
+			_upnp_badge.tooltip_text = "UPnP : port mappé, sans IPv4 publique"
+		UpnpStatus.UNAVAILABLE:
+			color = Hud.RED
+			_upnp_badge.text = "×"
+			_upnp_badge.tooltip_text = "UPnP : indisponible ; utilisez l’adresse saisie"
+		_:
+			_upnp_badge.text = "–"
+			_upnp_badge.tooltip_text = "UPnP : inactif"
+	_upnp_badge.add_theme_color_override("font_color", color)
+	_upnp_badge.add_theme_stylebox_override("normal", _style(Color("#231c20"), color))
 
 
 func _on_ready_pressed() -> void:
@@ -411,14 +437,18 @@ func _refresh() -> void:
 	_name_input.editable = not occupied
 	_host_row.visible = is_enet and not occupied
 	_create.tooltip_text = "Créer une cordée solo" if is_solo else "Créer un salon"
+	_create.visible = not occupied
 	_create.disabled = occupied or not available
-	_leave.disabled = not occupied
+	_leave.visible = occupied
 	_join_row.visible = not is_solo and not occupied
-	_code_input.visible = is_enet
 	_join.disabled = occupied or not available
-	_share_row.visible = online and not is_solo and not _active_address.is_empty()
+	_share_row.visible = online and (is_enet and is_host or mode == NetTransport.MODE_STEAM) and not _active_address.is_empty()
 	_share.text = _active_address if _share_row.visible else ""
-	_invite.disabled = not online or is_solo
+	_upnp_badge.visible = _share_row.visible and is_enet
+	if _upnp_badge.visible:
+		_render_upnp(_session.transport.get_upnp_status())
+	_party.visible = online
+	_invite.visible = online and mode == NetTransport.MODE_STEAM
 	_ready_button.disabled = not online or _session.started
 	var leader: int = int(_session.state.get("leader", 0))
 	var local_ready: bool = false
@@ -428,28 +458,30 @@ func _refresh() -> void:
 		var connected: bool = bool(seat.get("online", false))
 		var pending: bool = bool(seat.get("pending", false))
 		var ready: bool = bool(seat.get("ready", false))
-		var role: String = "Meneur" if slot == leader else "Suiveur"
-		var player_name: String = str(seat.get("name", "")) if connected else "-"
-		var control: String = "Joueur" if connected and not pending else "Hôte"
+		var player_name: String = str(seat.get("name", "")) if connected else "—"
 		if is_solo and online:
-			control = "Joueur"
-			player_name = _name_input.text if slot == 0 else "(contrôle partagé)"
-		var readiness: String = "En attente" if pending else ("Prêt" if ready else ("Pas prêt" if connected else "-"))
-		_roster[slot].text = "[%d]  %-8s  %-5s  %-11s  %s" % [slot + 1, role, control, readiness, player_name]
+			player_name = _name_input.text if slot == 0 else "Contrôle partagé"
+		var detail: String = " · Meneur" if slot == leader else ""
+		if not is_solo and connected:
+			detail += " · En attente" if pending else (" · Prêt" if ready else " · Pas prêt")
+		_roster[slot].text = "[%d]  %s%s" % [slot + 1, player_name, detail]
+		_roster[slot].add_theme_color_override("font_color", ACCENT if connected or is_solo else MUTED)
 		if connected and not ready:
 			all_ready = false
 		if slot == _session.local_slot:
 			local_ready = ready
 	_ready_button.set_pressed_no_signal(local_ready)
+	_start.visible = is_host
 	_start.disabled = not is_host or not all_ready or _session.started
 	_load_camp.visible = is_enet and is_host and not _session.started and _session.has_camp_save()
 	_load_camp.disabled = _start.disabled
 
 
 func _show_error(operation: String, error: Error) -> void:
-	_write_status("ERREUR // %s : %s" % [operation, error_string(error)])
+	_write_status("%s : %s" % [operation, error_string(error)], true)
 
 
-func _write_status(message: String) -> void:
+func _write_status(message: String, is_error: bool = false) -> void:
 	_status.text = message
-	_log.add_text(message + "\n")
+	_status.visible = not message.is_empty()
+	_status.add_theme_color_override("font_color", Hud.RED if is_error else ACCENT)

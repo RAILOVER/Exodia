@@ -1,5 +1,6 @@
 .godot/
 *.import.tmp
+steam_appid.txt
 build/
 export/
 fnh-ref/
