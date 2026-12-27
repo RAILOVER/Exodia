@@ -4,11 +4,21 @@ class NoUPnPGateway extends ENetTransport:
 	func _upnp_discovery() -> Callable:
 		return func(_upnp: UPNP) -> int: return UPNP.UPNP_RESULT_NO_DEVICES
 
+class LegacyENetGuest extends ENetTransport:
+	func send_to_peer(peer_id: int, message: Dictionary) -> Error:
+		if message.type == NetProtocol.HELLO:
+			message = message.merged({"version": 4}, true)
+		return super.send_to_peer(peer_id, message)
+
 class VersionedGuest extends CoopSession:
 	var test_version: String = "999.0.0"
+	var legacy_protocol := false
 
 	func _game_version() -> String:
 		return test_version
+
+	func _make_transport(mode: String) -> NetTransport:
+		return LegacyENetGuest.new() if legacy_protocol and mode == NetTransport.MODE_ENET else super._make_transport(mode)
 
 var _session: CoopSession
 var _role: String
@@ -283,7 +293,7 @@ func _solo() -> void:
 	var port: int = _address.to_int() if _address.is_valid_int() else 17777
 	if not await _test_upnp_fallback(port): return
 	if not await _test_connection_robustness(port): return
-	print("PASS solo: three local sheets, cordée, stale revision, follower rejection, UPnP fallback, version rejection and host timeout")
+	print("PASS solo: three local sheets, cordée, stale revision, follower rejection, UPnP fallback, game/protocol version rejection and host timeout")
 	quit(0)
 
 
@@ -351,6 +361,18 @@ func _test_connection_robustness(port: int) -> bool:
 		if ok:
 			errors.clear()
 			guest.test_version = host._game_version()
+			guest.legacy_protocol = true
+			ok = _check(guest.join_lobby(NetTransport.MODE_ENET, invite, "guest", "", options) == OK, "send Wave 2 protocol version")
+		if ok:
+			var deadline: int = Time.get_ticks_msec() + 3000
+			while errors.is_empty() and Time.get_ticks_msec() < deadline:
+				await process_frame
+			ok = _check(errors == [ERR_INVALID_DATA] and guest.transport == null and guest.local_slot == -1
+				and "Protocole réseau incompatible" in guest.connection_error_message
+				and not host.players[1].online and not host.players[2].online, "Wave 2 protocol rejected before admission")
+		if ok:
+			errors.clear()
+			guest.legacy_protocol = false
 			ok = _check(guest.join_lobby(NetTransport.MODE_ENET, invite, "guest", "", options) == OK, "join with matching game version")
 		if ok:
 			await create_timer(2.0).timeout

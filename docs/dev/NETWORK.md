@@ -25,7 +25,7 @@ Pour reprendre une sauvegarde sur disque, l'hôte ENet crée son salon, attend q
 
 ## Protocole et messages
 
-[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **4** et les types. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
+[`net_protocol.gd`](../../game/net/net_protocol.gd) définit la version **5** et les types. La vague 3 utilise cette version pour refuser les clients antérieurs qui ne connaissent pas les nouvelles zones et leurs états. Chaque paquet est un `Dictionary` Godot avec une clé `type`, sérialisé par `var_to_bytes`, limité à 16 Kio ; le décodage ne désérialise pas d'objets. L'enveloppe ne donne pas d'autorité au client : la session déduit l'emplacement de la connexion authentifiée par le salon. ENet n'est pas chiffré ici : le code n'est ni un annuaire ni une protection cryptographique du canal. En dehors d'un réseau de confiance, préférer Steam ou un VPN.
 
 ### Invité → hôte
 
