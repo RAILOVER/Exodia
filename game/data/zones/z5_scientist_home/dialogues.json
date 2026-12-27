@@ -132,5 +132,54 @@
         ]
       }
     }
+  },
+  "z5_punitive_cake_dlg": {
+    "name": "Part de gâteau intacte",
+    "npc": "z5_punitive_cake",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z5_cake_prompt",
+    "nodes": {
+      "z5_cake_prompt": {
+        "text": "Une voix douce chuchote près de ton oreille : « Goûte. Elle l’a fait pour toi avant que tout ne s’arrête. »",
+        "options": [
+          {
+            "id": "z5_cake_eat",
+            "label": "Goûter la part fraîche",
+            "effects": {
+              "cutscene": "z5_cake_death",
+              "defeat": "z5_cake_death"
+            }
+          },
+          {
+            "id": "z5_cake_inspect",
+            "label": "Examiner la pâte de près (Médecine DD 12)",
+            "skill": "medicine",
+            "dc": 12,
+            "effects": {
+              "flag": "z5_cake_exposed",
+              "humanism": 3,
+              "text": "Sous le mirage doré, ce ne sont que du verre pilé et des fils noirs. Tu reposes l’assiette."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "L’odeur sucrée te serre la gorge, mais tu résistes à l’envie d’y goûter."
+            }
+          },
+          {
+            "id": "z5_cake_leave",
+            "label": "Reposer l’assiette",
+            "effects": {
+              "flag": "z5_cake_refused",
+              "text": "Rien n’est frais dans cette maison."
+            }
+          }
+        ]
+      }
+    }
   }
 }

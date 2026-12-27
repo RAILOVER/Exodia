@@ -185,6 +185,24 @@
           "glyph": "!",
           "enemy": "z6_failed_trial",
           "terrain": "z6_benches"
+        },
+        {
+          "id": "z6_vial_note",
+          "glyph": "?",
+          "x": 3,
+          "y": 4,
+          "name": "Étiquette barrée (Essai 19)",
+          "proposition": "[PROPOSITION]",
+          "text": "Étiquette rayée à l’encre rouge : « Essai 19 — ne jamais injecter. Arrêt respiratoire : 4 secondes. »"
+        },
+        {
+          "id": "z6_punitive_vial",
+          "dialogue": "z6_punitive_vial_dlg",
+          "glyph": "!",
+          "x": 2,
+          "y": 4,
+          "name": "Ampoule d’élixir d’Exodia",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

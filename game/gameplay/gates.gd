@@ -4,6 +4,8 @@ const Session = preload("res://systems/session.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
 const ExploreScreen = preload("res://ui/explore_screen.gd")
 const EncounterScreen = preload("res://ui/encounter_screen.gd")
+const CutscenePlayer = preload("res://ui/cutscene/cutscene_player.gd")
+const Cutscene = preload("res://systems/cutscene.gd")
 const MenuList = preload("res://ui/menu_list.gd")
 const PauseMenu = preload("res://ui/menus/pause_menu.gd")
 const GameOverMenu = preload("res://ui/menus/game_over_menu.gd")
@@ -43,6 +45,7 @@ var _battle: Control
 var _explore: Control
 var _encounter: EncounterScreen
 var _encounter_feedback := ""
+var _cutscene_player: Control
 var _lines: Array[String] = []
 var _combat_card := false
 var _trap_playing := false
@@ -113,6 +116,11 @@ func _ready() -> void:
 	_encounter.hide()
 	_encounter.command_requested.connect(_send)
 	add_child(_encounter)
+	_cutscene_player = CutscenePlayer.new()
+	_cutscene_player.visible = false
+	_cutscene_player.finished.connect(func(_id: String) -> void:
+		if not _state.is_empty(): _render(_current_state()))
+	add_child(_cutscene_player)
 	if _coop == null:
 		if demo:
 			_start_demo_party()
@@ -331,7 +339,15 @@ func _event(event: Dictionary) -> void:
 			_lines.append("Dégâts : %s%d" % [faces, event.roll.total])
 			if _battle.visible: _battle.flash_damage()
 		"cutscene":
-			if event.id == "z0_lost_beauty_death": _trap_playing = true
+			var cid := str(event.get("id", ""))
+			if _cutscene_player != null and Cutscene.has_cutscene(cid):
+				var state := _current_state()
+				var actor_idx := int(event.get("actor", state.get("leader", 0)))
+				var hero: Dictionary = state.party[actor_idx] if state.has("party") and actor_idx >= 0 and actor_idx < state.party.size() else {}
+				var anchor_name := str(_data.characters.anchors.get(hero.get("anchor", ""), ""))
+				_cutscene_player.play_cutscene(cid, hero, anchor_name)
+			elif cid == "z0_lost_beauty_death":
+				_trap_playing = true
 		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _current_state().party[event.actor].name])
 		"witness_clue": pass
 		"restored": _lines.clear()

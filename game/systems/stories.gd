@@ -49,6 +49,8 @@ func open_vat(actor: int, phase: String, id: String) -> void:
 	elif phase == "inside":
 		context.prompt = "Près de ton Ancrage (%s), une présence te tend la main." % anchor
 		context.options = {"wake": "Se réveiller", "stay": "Rester"}
+		if definition.has("enter_cutscene"):
+			_session._emit("cutscene", {"id": str(definition.enter_cutscene), "actor": actor})
 	_session._emit("vat_phase", {"actor": actor, "phase": phase})
 
 func command(cmd: Dictionary, actor: int) -> bool:
@@ -131,6 +133,8 @@ func _dialogue(option: String, actor: int, context: Dictionary, def: Dictionary)
 		_session._pay(actor, row.get("cost", {}))
 		var success: bool = not row.has("skill") or _session._check(actor, row.skill, row.dc, row.id, 0, _support(context)).success
 		_session._effect(actor, row.get("effects" if success else "failure", {}))
+		if _session._state.mode == "defeat":
+			return true
 		var next: String = row.get("next", "") if success or not row.has("on_fail_next") else row.on_fail_next
 		if next.is_empty():
 			_session._state.flags[context.id + "_done"] = true

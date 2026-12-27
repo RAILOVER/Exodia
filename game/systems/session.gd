@@ -616,6 +616,8 @@ func _effect(actor: int, effects: Dictionary) -> void:
 	if effects.has("flag"): _state.flags[effects.flag] = true
 	if effects.has("items"): _items(actor, effects.items)
 	if effects.has("text"): _emit("line", {"text": effects.text})
+	if effects.has("cutscene"): _emit("cutscene", {"id": str(effects.cutscene), "actor": actor})
+	if effects.has("defeat"): _defeat(actor, str(effects.defeat))
 
 func _available(option: Dictionary, actor: int) -> bool:
 	var hero: Dictionary = _state.party[actor]
