@@ -36,6 +36,16 @@
           "id": "provoke",
           "label": "Répondre au signal à voix haute",
           "wrong": true
+        },
+        {
+          "id": "chrome_mercy",
+          "label": "Chanter dans la fréquence du Regard",
+          "requires_flag": "implant_mercy_voice",
+          "mercy": 3,
+          "effects": {
+            "humanism": -4,
+            "stun": true
+          }
         }
       ],
       "spared_effects": {

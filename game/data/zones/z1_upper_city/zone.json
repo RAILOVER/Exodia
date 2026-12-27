@@ -110,6 +110,14 @@
           "name": "Porte intérieure",
           "range": 1,
           "encounter": "z1_tollkeeper"
+        },
+        {
+          "id": "z1_merchant_grafter",
+          "name": "Le Chirurgien des Cendres",
+          "x": 8,
+          "y": 12,
+          "glyph": "$",
+          "merchant": "merchant_z1_grafter"
         }
       ],
       "exits": [

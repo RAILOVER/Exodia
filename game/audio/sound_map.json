@@ -154,6 +154,8 @@
 		"vat_exited": {"sequence": "vat_horror"},
 		"party_defeated": {"sequence": "party_defeat"},
 		"implant_forced": {"sequence": "graft"},
+		"implant_installed": {"cue": "graft_cut"},
+		"implant_used": {"cue": "graft_zap"},
 		"save_failed": {"cue": "save_failed"},
 		"leader_changed": {"cue": "leader_changed"}
 	},

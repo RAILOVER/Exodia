@@ -3,6 +3,8 @@ extends Control
 const Session = preload("res://systems/session.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
 const ExploreScreen = preload("res://ui/explore_screen.gd")
+const ShopScreen = preload("res://ui/shop_screen.gd")
+const Shop = preload("res://systems/shop.gd")
 const CutscenePlayer = preload("res://ui/cutscene/cutscene_player.gd")
 const Cutscene = preload("res://systems/cutscene.gd")
 const MenuList = preload("res://ui/menu_list.gd")
@@ -41,6 +43,7 @@ var _log: Label
 var _margin: MarginContainer
 var _battle: Control
 var _explore: Control
+var _shop_screen: Control
 var _cutscene_player: CutscenePlayer
 var _lines: Array[String] = []
 var _pause_overlay: PauseMenu
@@ -105,6 +108,10 @@ func _ready() -> void:
 	_explore.visible = false
 	_explore.command_requested.connect(_send)
 	add_child(_explore)
+	_shop_screen = ShopScreen.new()
+	_shop_screen.hide()
+	_shop_screen.command_requested.connect(_send)
+	add_child(_shop_screen)
 	_cutscene_player = CutscenePlayer.new()
 	_cutscene_player.z_index = 120
 	_cutscene_player.visible = false
@@ -215,6 +222,7 @@ func _render(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_state = snapshot
+	if _state.mode != "shop": _shop_screen.hide()
 	if _end_card_visible:
 		return
 	if _state.mode != "defeat" and _game_over != null:
@@ -236,6 +244,13 @@ func _render(snapshot: Dictionary) -> void:
 			_end_card_visible = true
 			_show_zone_ending(ending, finale.get("credits", []))
 			return
+	if _state.mode == "shop":
+		_margin.hide()
+		_battle.hide()
+		_explore.hide()
+		_discard_pause()
+		_shop_screen.show_snapshot(snapshot, _data, _can_control_actor)
+		return
 	if _state.mode in ["combat", "dialogue", "special", "vat"]:
 		_margin.visible = false
 		if _explore.visible:
@@ -524,6 +539,12 @@ func _render_map() -> void:
 		var id: String = event.id
 		var tile: Array = [event.x, event.y]
 		var action: String = event.get("action", "")
+		if event.has("merchant"):
+			for member: Dictionary in _state.party:
+				if member.hp <= 0 or not _can_control_actor(member.slot): continue
+				var label: String = event.name if member.slot == leader else "✚ " + member.name
+				_context_action(label, "interact", member.slot, {"option": id}, tile)
+			continue
 		if action == "vat":
 			_context_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"}, tile)
 		if action != "table":
@@ -657,6 +678,10 @@ func _inventory_actions(hero: Dictionary, parent: Control) -> void:
 	if _state.mode != "map" or hero.hp <= 0 or not _can_control_actor(hero.slot):
 		return
 	var light_hand := _has_light_hand(hero)
+	for id: String in hero.implants.values():
+		var implant: Dictionary = _data.implants.get(id, {})
+		if not implant.is_empty() and Shop.available_power(hero, implant, id, _state):
+			_action(implant.name, "use_implant", hero.slot, {"target": id}, parent)
 	for item: String in ITEM_NAMES:
 		var count := int(hero.items.get(item, 0))
 		if count > 0 and (item != "torch" or light_hand):

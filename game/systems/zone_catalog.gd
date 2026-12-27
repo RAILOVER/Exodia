@@ -86,6 +86,10 @@ static func done_flag(interaction: Dictionary, field: String) -> String:
 
 
 static func available(interaction: Dictionary, flags: Dictionary, check_locked: bool = true) -> bool:
+	if interaction.has("fragment") and flags.has("shop_forgot_" + str(interaction.fragment)):
+		return false
+	if interaction.has("merchant") and flags.has("merchant_enemy_" + str(interaction.merchant) + "_hostile"):
+		return false
 	if interaction.has("requires_flag") and not flags.has(interaction.requires_flag):
 		return false
 	for flag: String in interaction.get("requires_all_flags", []):

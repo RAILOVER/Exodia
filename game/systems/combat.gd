@@ -111,11 +111,14 @@ func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: 
 	var stat: int = Characters.modifier(hero.abilities.dex if ranged else hero.abilities.str)
 	if weapon.get("finesse", false): stat = maxi(stat, Characters.modifier(hero.abilities.dex))
 	var bonus: Dictionary = {"arme": stat, "maîtrise": 2, "visée": aim}
+	var chrome: Dictionary = _session._shop.combat_bonuses(hero)
+	if chrome.attack_bonus != 0: bonus["chrome"] = chrome.attack_bonus
 	if power: bonus["arme lourde"] = -5
 	var roll: Dictionary = _session._roll(actor, ac, bonus, label, edge)
 	if not roll.success: return {}
 	var damage_stat: int = 0 if secondary and not ranged and hero.feat != "dual_wielder" else stat
-	var damage: Dictionary = _session._dice.damage(weapon.die, 2 if roll.natural == 20 else 1, damage_stat + (10 if power else 0))
+	var damage: Dictionary = _session._dice.damage(weapon.die, 2 if roll.natural == 20 else 1,
+		damage_stat + int(chrome.damage_bonus) + (10 if power else 0))
 	var event := {"actor": actor, "roll": damage}
 	if _session._state.mode == "vat":
 		var witnesses: Array[int] = []
@@ -127,8 +130,12 @@ func strike(actor: int, ac: int, aim: int, edge: int, label: String, secondary: 
 
 func _attack_edge(context: Dictionary, hero: Dictionary) -> int:
 	var night_vision: bool = hero.lineage == "elf" or hero.feat == "keen_eye" or hero.implants.get("eyes") == "glass_eyes"
+	night_vision = night_vision or has_implant_sight(_session._state, hero)
 	return int(context.help.erase(str(hero.slot))) - int(hero.injuries.get("head") == "lost") \
 		- int(context.darkness and not night_vision)
+
+static func has_implant_sight(state: Dictionary, hero: Dictionary) -> bool:
+	return int(hero.get("implant_sight_until", 0)) > int(state.clock)
 
 func command(cmd: Dictionary, actor: int) -> bool:
 	if cmd.type != "combat": return false
@@ -146,7 +153,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			c.swapped = true
 			if hero.feat == "mobile" or hero.lineage not in ["smallfolk", "dwarf"]: return true
 		"attack":
-			if c.darkness and target != "torso": return false
+			if c.darkness and target != "torso" and not has_implant_sight(_session._state, hero): return false
 			if target != "torso" and target not in foe.zones: return false
 			if target != "torso" and foe.zones[target] <= 0: return false
 			var secondary: bool = cmd.get("secondary", false) == true
@@ -161,7 +168,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if weapon_id == "bone_saw" and (str(target).ends_with("_arm") or str(target).ends_with("_leg")): aim += 2
 			var edge: int = _attack_edge(c, hero)
 			var damage: Dictionary = strike(actor, _armor(def, foe), aim, edge, "attack", secondary, power)
-			if not damage.is_empty(): _damage(int(damage.total), target)
+			if not damage.is_empty(): _damage(int(damage.total), target, actor)
 		"guard":
 			c.guard[str(actor)] = true
 		"extinguish_torch", "drop_lantern":
@@ -177,7 +184,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if roll.success:
 				var damage: Dictionary = _session._dice.damage(4, 2 if roll.natural == 20 else 1, strength)
 				_session._emit("damage_roll", {"actor": actor, "roll": damage})
-				_damage(damage.total, "torso")
+				_damage(damage.total, "torso", actor)
 		"stabilize":
 			if hero.feat != "field_medic" or c.get("medic_used", false) or not Characters.is_integer(target) or target < 0 or target >= 3: return false
 			var ally: Dictionary = _session._state.party[int(target)]
@@ -210,7 +217,7 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if foe.spare_only or c.terrain != "bridge" or hero.rank != "front" or foe.rank != "front": return false
 			var roll: Dictionary = _session._check(actor, "athletics", 1, "push")
 			var defense: Dictionary = _session._roll(-1, 1, {"athlétisme": 4}, "resist_push")
-			if int(roll.total) > int(defense.total): _end("fallen")
+			if int(roll.total) > int(defense.total): _end("fallen", actor)
 		"oil", "ignite", "water":
 			if c.terrain != "esplanade" or c.scenery.has(option): return false
 			c.scenery[option] = true
@@ -293,7 +300,7 @@ func _armor(def: Dictionary, foe: Dictionary) -> int:
 		return int(def.ac) - 2
 	return int(foe.get("ac", def.ac))
 
-func _damage(amount: int, zone: String) -> void:
+func _damage(amount: int, zone: String, actor: int = -1) -> void:
 	var c: Dictionary = _session._state.context
 	var foe: Dictionary = c.foe
 	if zone != "torso":
@@ -306,7 +313,7 @@ func _damage(amount: int, zone: String) -> void:
 	if foe.has("mirror") and foe.hp > 0:
 		_session._hurt(int(foe.mirror), ceili(dealt / 2.0), false, "mirror")
 		if _session._state.mode != "combat": return
-	if foe.hp == 0: _end("killed")
+	if foe.hp == 0: _end("killed", actor)
 
 func _advance() -> void:
 	var c: Dictionary = _session._state.context
@@ -431,7 +438,7 @@ func _enemy_turn() -> void:
 			intercepted = true
 			break
 	var guard: bool = c.guard.has(str(target.slot))
-	var ac: int = int(target.ac) + (2 if guard else 0)
+	var ac: int = int(target.ac) + int(_session._shop.combat_bonuses(target).ac_bonus) + (2 if guard else 0)
 	if Mist.holds_light(target):
 		ac -= (2 if target.shield else 0) + Characters.dual_wield_armor(target, _session._data.characters.weapons)
 	var edge: int = -int(ranged and target.rank == "back" and _front_alive())
@@ -441,7 +448,14 @@ func _enemy_turn() -> void:
 	if not roll.success: return
 	foe.intercepted = intercepted
 	var critical: bool = roll.natural == 20
-	var damage: Dictionary = _session._dice.damage(attack.die, int(attack.get("dice", 1)) * (2 if critical else 1), int(attack.get("bonus", 0)))
+	var corruption := 0
+	if def.get("feeds_on_mist", false):
+		for member: Dictionary in _session._state.party:
+			if member.get("shop_implanted", false):
+				corruption = 2 * int(_session._state.mist.radius_penalty)
+				break
+	var damage: Dictionary = _session._dice.damage(attack.die, int(attack.get("dice", 1)) * (2 if critical else 1),
+		int(attack.get("bonus", 0)) + corruption)
 	_session._emit("damage_roll", {"actor": -1, "target": target.slot, "roll": damage})
 	_session._hurt(target.slot, damage.total, critical)
 	if _session._state.mode != "combat": return
@@ -466,8 +480,10 @@ func _end(outcome: String, actor: int = -1) -> void:
 	var defeated_id: String = c.id
 	var def: Dictionary = _session._data.enemies[defeated_id]
 	if outcome == "killed": _session._items(_session._state.leader, def.get("loot", {}))
+	if actor >= 0 and outcome in ["killed", "fallen"]: _session._shop.on_kill(actor)
 	var profile: Dictionary = _session._data.encounters.get(c.talk_profile, {}).get("combat", {})
-	_session._effect(_session._state.leader if actor == -1 else actor, profile.get(outcome + "_effects", {}))
+	var recipient: int = _session._state.leader if actor == -1 or outcome != "spared" else actor
+	_session._effect(recipient, profile.get(outcome + "_effects", {}))
 	_session._state.flags[c.completion.trim_suffix("_done") + "_" + outcome] = true
 	_session._state.flags[defeated_id + "_" + outcome] = true
 	for flag: String in c.also_complete: _session._state.flags[flag] = true

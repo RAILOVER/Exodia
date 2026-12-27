@@ -139,6 +139,14 @@
           "x": 4,
           "y": 2,
           "dialogue": "z4_witness"
+        },
+        {
+          "id": "z4_merchant_broker",
+          "name": "La Ferrailleuse du Marché",
+          "x": 6,
+          "y": 3,
+          "glyph": "$",
+          "merchant": "merchant_z4_broker"
         }
       ],
       "exits": [

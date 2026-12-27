@@ -65,6 +65,14 @@
           "fragment": "LORE_Z2_TRM_01",
           "once": true,
           "text": "Durée de séjour : deux heures. Entrée suivante : six mois. Dernière entrée : trente-deux ans, séjour en cours. Humanisme : relevé indisponible."
+        },
+        {
+          "id": "z2_merchant_harvester",
+          "name": "Le Vidangeur des Cuves",
+          "x": 5,
+          "y": 4,
+          "glyph": "$",
+          "merchant": "merchant_z2_harvester"
         }
       ],
       "exits": [

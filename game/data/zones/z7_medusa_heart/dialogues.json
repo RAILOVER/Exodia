@@ -337,6 +337,7 @@
           {
             "id": "z7_remain_human",
             "label": "Rester humain",
+            "excludes_flag": "lock_pure_ending",
             "requires_flag": "z7_three_versions_gathered",
             "min_humanism": 50,
             "effects": {
@@ -356,6 +357,24 @@
             "label": "Refuser et affronter la chose",
             "effects": {
               "flag": "z7_demon_challenged"
+            }
+          },
+          {
+            "id": "z7_chrome_relay",
+            "label": "Brancher le relais à la colonne",
+            "requires_flag": "ending_exodia_vessel",
+            "effects": {
+              "humanism": -7,
+              "flag": "z7_ending_relay"
+            }
+          },
+          {
+            "id": "z7_chrome_key",
+            "label": "Réunir l’éclat et la clé",
+            "requires_flag": "ending_key_bearer",
+            "effects": {
+              "humanism": -8,
+              "flag": "z7_ending_pull_key"
             }
           }
         ]
@@ -411,6 +430,7 @@
           {
             "id": "z7_scene_s10_fifty_years_choice_accept",
             "label": "Refuser qu’elle réponde pour vous",
+            "excludes_flag": "lock_pure_ending",
             "effects": {
               "flag": "z7_ending_remain_human"
             }
