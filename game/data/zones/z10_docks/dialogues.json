@@ -1,0 +1,223 @@
+{
+  "z10_signal_lamp": {
+    "name": "Le fanal du bac",
+    "target": [
+      "highest:int",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z10_lamp",
+    "nodes": {
+      "z10_lamp": {
+        "text": "Le ponton disparaît sous l’eau noire. Sans le fanal, on ne voit pas où poser le pied.",
+        "options": [
+          {
+            "id": "z10_lamp_oil",
+            "label": "Verser votre huile dans le fanal",
+            "cost": {
+              "oil": 1
+            },
+            "effects": {
+              "flag": "z10_lamp_lit",
+              "text": "Le fanal prend. Des planches sortent de la nuit."
+            }
+          },
+          {
+            "id": "z10_lamp_flint",
+            "label": "Ranimer la mèche noyée",
+            "skill": "technology",
+            "dc": 14,
+            "effects": {
+              "flag": "z10_lamp_lit",
+              "text": "La mèche crache, puis tient."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "La mèche meurt. L’eau clapote tout près."
+            },
+            "on_fail_next": "z10_lamp"
+          },
+          {
+            "id": "z10_lamp_wade",
+            "label": "Traverser à tâtons, de l’eau à la taille",
+            "effects": {
+              "flag": "z10_waded",
+              "humanism": -4,
+              "witness_humanism": -4,
+              "text": "Quelque chose frôle vos jambes pendant toute la traversée."
+            }
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z10_bales": {
+    "name": "Ballots éventrés",
+    "target": [
+      "highest:wis",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z10_bales_open",
+    "nodes": {
+      "z10_bales_open": {
+        "text": "Des ballots gonflés d’eau, tous étiquetés « retenu au quai ». Une seule caisse est restée haute et sèche.",
+        "options": [
+          {
+            "id": "z10_bales_oil",
+            "label": "Prendre l’huile",
+            "effects": {
+              "items": {
+                "oil": 1
+              }
+            }
+          },
+          {
+            "id": "z10_bales_torch",
+            "label": "Prendre les torches",
+            "effects": {
+              "items": {
+                "torch": 2
+              }
+            }
+          },
+          {
+            "id": "z10_bales_food",
+            "label": "Prendre les vivres",
+            "effects": {
+              "items": {
+                "ration": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z10_punitive_sluice": {
+    "name": "Le coffret sous la grille",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z10_sluice_box",
+    "nodes": {
+      "z10_sluice_box": {
+        "text": "Un coffret d’éclusier luit sous la grille levée. La chaîne qui la retient est mangée de rouille.",
+        "options": [
+          {
+            "id": "z10_sluice_dive",
+            "label": "Plonger sous la grille",
+            "effects": {
+              "cutscene": "z10_sluice_death",
+              "defeat": "z10_sluice_death"
+            }
+          },
+          {
+            "id": "z10_sluice_hook",
+            "label": "Le ramener à la gaffe, depuis le bord",
+            "skill": "sleight",
+            "dc": 14,
+            "effects": {
+              "items": {
+                "potion": 1,
+                "scrap": 2
+              },
+              "text": "Le coffret racle la pierre et monte."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "La grille retombe sur la gaffe. Le coffret est perdu."
+            }
+          },
+          {
+            "id": "z10_sluice_leave",
+            "label": "Le laisser à la marée",
+            "effects": {
+              "humanism": 1
+            }
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z10_ferrywoman": {
+    "name": "La Passeuse",
+    "target": [
+      "highest_humanism",
+      "class:confessor",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z10_ferry_intro",
+    "nodes": {
+      "z10_ferry_intro": {
+        "text": "Une très vieille femme tient encore la perche. « Plus de bac après le couvre-feu. » Elle voit vos visages. « … C’est ce que je lui ai dit. »",
+        "options": [
+          {
+            "id": "z10_ferry_ask",
+            "label": "« À qui ? »",
+            "next": "z10_ferry_testimony"
+          }
+        ]
+      },
+      "z10_ferry_testimony": {
+        "text": "« Une jeune femme, un ruban au poignet. Elle quittait sa fête. Elle allait chercher son père au laboratoire. La voix venait de sonner. J’avais la perche en main. »",
+        "options": [
+          {
+            "id": "z10_ferry_listen",
+            "label": "La laisser finir",
+            "next": "z10_ferry_end"
+          }
+        ]
+      },
+      "z10_ferry_end": {
+        "text": "« J’ai pas désobéi. Je lui ai montré le passage, à pied. » Elle ne dit pas ce qui l’y attendait. « Vous le savez. Tout le monde en bas le sait. »",
+        "options": [
+          {
+            "id": "z10_ferry_keep",
+            "label": "Garder la version du quai",
+            "next": "z10_ferry_after",
+            "effects": {
+              "flag": "z10_fourth_version"
+            }
+          }
+        ]
+      },
+      "z10_ferry_after": {
+        "text": "« Une traversée. Cinq minutes. » La perche tremble. « Dites-moi que c’était pas moi. »",
+        "options": [
+          {
+            "id": "z10_ferry_truth",
+            "label": "« Vous n’avez pas fait le crime. Vous avez obéi. »",
+            "effects": {
+              "flag": "z10_ferrywoman_answered",
+              "humanism": 3,
+              "witness_humanism": 1,
+              "text": "Elle repose la perche pour la première fois."
+            }
+          },
+          {
+            "id": "z10_ferry_lie",
+            "label": "« Ce n’était pas vous. »",
+            "effects": {
+              "flag": "z10_ferrywoman_comforted",
+              "humanism": -2,
+              "text": "Elle vous regarde longtemps. Elle ne vous croit pas."
+            }
+          },
+          {
+            "id": "z10_ferry_silent",
+            "label": "Ne rien répondre"
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]",
+    "npc": "z10_ferrywoman"
+  }
+}

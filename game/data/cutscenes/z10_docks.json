@@ -1,0 +1,35 @@
+{
+  "proposition": "[PROPOSITION]",
+  "cutscenes": [
+    {
+      "id": "z10_sluice_death",
+      "title": "VANNE DE MARÉE",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "drop",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "La chaîne cède. La grille retombe derrière {hero}.",
+          "duration": 2.6,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "tide",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "MEDUSA",
+          "text": "« Marée en cours. Merci de patienter. »",
+          "duration": 3.0,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "horror_hit",
+          "shake": false
+        }
+      ]
+    }
+  ]
+}

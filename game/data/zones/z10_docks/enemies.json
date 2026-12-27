@@ -1,0 +1,309 @@
+{
+  "z10_drowned_porter": {
+    "name": "Débardeur noyé",
+    "actions": 2,
+    "hp": 40,
+    "ac": 12,
+    "dex": 0,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête gonflée",
+        "hp": 8,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras au crochet",
+        "hp": 8,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 7,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z10_porter_hook",
+        "name": "Coup de gaffe",
+        "hit": 7,
+        "die": 8,
+        "bonus": 6,
+        "zone": "right_arm"
+      },
+      {
+        "id": "z10_porter_weight",
+        "name": "Poids du ballot",
+        "hit": 6,
+        "die": 6,
+        "bonus": 6,
+        "zone": "torso"
+      }
+    ],
+    "trauma_die": 4,
+    "trauma_dc": 11,
+    "loot": {
+      "oil": 1
+    }
+  },
+  "z10_net_mender": {
+    "name": "Ravaudeur de filets",
+    "actions": 2,
+    "hp": 36,
+    "ac": 13,
+    "dex": 2,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Visage cousu",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras aux aiguilles",
+        "hp": 5,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras au filet",
+        "hp": 6,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Patte gauche",
+        "hp": 5,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Patte droite",
+        "hp": 5,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z10_mender_needle",
+        "name": "Aiguille à ramender",
+        "hit": 7,
+        "die": 6,
+        "bonus": 6,
+        "zone": "left_arm"
+      },
+      {
+        "id": "z10_mender_net",
+        "name": "Jet de filet",
+        "hit": 6,
+        "die": 4,
+        "bonus": 7,
+        "zone": "right_arm"
+      }
+    ],
+    "loot": {
+      "bandage": 1
+    }
+  },
+  "z10_lamp_eel": {
+    "name": "Anguille-fanal",
+    "actions": 2,
+    "hp": 32,
+    "ac": 13,
+    "dex": 3,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Fanal",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Nageoire gauche",
+        "hp": 4,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Nageoire droite",
+        "hp": 4,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Anneaux avant",
+        "hp": 5,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Anneaux arrière",
+        "hp": 5,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z10_eel_bite",
+        "name": "Morsure",
+        "hit": 7,
+        "die": 6,
+        "bonus": 7,
+        "zone": "head",
+        "sight": true
+      },
+      {
+        "id": "z10_eel_shock",
+        "name": "Décharge",
+        "hit": 6,
+        "die": 6,
+        "bonus": 6,
+        "zone": "torso"
+      }
+    ],
+    "loot": {
+      "scrap": 1
+    }
+  },
+  "z10_mooring_crab": {
+    "name": "Crabe d’amarrage",
+    "actions": 2,
+    "hp": 34,
+    "ac": 15,
+    "dex": -1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Optique",
+        "hp": 8,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Pince gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Pince-grue",
+        "hp": 9,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Pattes gauches",
+        "hp": 5,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Pattes droites",
+        "hp": 5,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z10_crab_crush",
+        "name": "Pince-grue",
+        "hit": 7,
+        "die": 8,
+        "bonus": 7,
+        "zone": "right_arm",
+        "dice": 2,
+        "telegraph": true,
+        "cooldown": 2
+      },
+      {
+        "id": "z10_crab_snip",
+        "name": "Petite pince",
+        "hit": 7,
+        "die": 6,
+        "bonus": 5,
+        "zone": "left_arm"
+      },
+      {
+        "id": "z10_crab_ram",
+        "name": "Charge de carapace",
+        "hit": 5,
+        "die": 6,
+        "bonus": 5,
+        "zone": "torso"
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  },
+  "z10_curfew_warden": {
+    "name": "Vigile du couvre-feu",
+    "actions": 2,
+    "hp": 64,
+    "ac": 14,
+    "dex": 0,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Pavillon-voix",
+        "hp": 12,
+        "aim": -5
+      },
+      "left_arm": {
+        "name": "Bras à la cloche",
+        "hp": 8,
+        "aim": -3
+      },
+      "right_arm": {
+        "name": "Bras-barrière",
+        "hp": 9,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 8,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 8,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z10_warden_bar",
+        "name": "Coup de barrière",
+        "hit": 8,
+        "die": 8,
+        "bonus": 7,
+        "zone": "right_arm"
+      },
+      {
+        "id": "z10_warden_bell",
+        "name": "Cloche du couvre-feu",
+        "hit": 7,
+        "die": 6,
+        "bonus": 9,
+        "zone": "left_arm",
+        "dice": 2,
+        "telegraph": true,
+        "cooldown": 2
+      },
+      {
+        "id": "z10_warden_stamp",
+        "name": "Sommation",
+        "hit": 6,
+        "die": 6,
+        "bonus": 6,
+        "zone": "torso"
+      }
+    ],
+    "trauma_die": 4,
+    "trauma_dc": 12,
+    "loot": {
+      "scrap": 2
+    }
+  }
+}
