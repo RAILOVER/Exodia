@@ -47,6 +47,7 @@ func _run() -> void:
 	_legacy_lantern_checkpoint()
 	_legacy_brazier_checkpoint()
 	_offline_lobby_load()
+	await _online_lobby_invitation()
 	_dialogue_vat()
 	_special()
 	_combat()
@@ -618,6 +619,39 @@ func _offline_lobby_load() -> void:
 	menu.free()
 	coop.free()
 	DirAccess.remove_absolute(path)
+
+func _online_lobby_invitation() -> void:
+	var guest = preload("res://ui/lobby/lobby_screen.tscn").instantiate()
+	root.add_child(guest)
+	guest._mode.select(1)
+	guest._on_mode_changed(1)
+	_expect(guest._join_row.visible and guest._address.placeholder_text == "CODE@hôte:port"
+		and not guest._share_row.visible and not guest._party.visible, "the guest sees one empty invitation field")
+	guest._join.pressed.emit()
+	_expect(guest._status.visible and guest._session.transport == null, "an empty invitation is rejected")
+	guest._address.text = "ABCDEF"
+	guest._join.pressed.emit()
+	_expect(guest._status.visible and guest._session.transport == null, "an invitation without an address is rejected")
+
+	var socket := PacketPeerUDP.new()
+	var bound := socket.bind(0, "127.0.0.1") == OK
+	var port := socket.get_local_port()
+	socket.close()
+	var host := CoopSession.new()
+	root.add_child(host)
+	var hosted := bound and host.create_lobby(NetTransport.MODE_ENET, "Hôte",
+		{"public_host": "127.0.0.1", "port": port}) == OK
+	_expect(hosted, "a local host serves the online lobby")
+	if hosted:
+		guest._address.text = host.transport.get_join_address()
+		guest._join.pressed.emit()
+		var deadline := Time.get_ticks_msec() + 3000
+		while guest._session.local_slot < 0 and Time.get_ticks_msec() < deadline:
+			await process_frame
+		_expect(guest._session.local_slot == 1 and guest._party.visible and not guest._join_row.visible
+			and not guest._invite.visible, "the full invitation joins the ENet lobby without a duplicate Invite button")
+	guest.free()
+	host.free()
 
 func _walk(session: Session, direction: String, count: int) -> void:
 	for step in range(count):

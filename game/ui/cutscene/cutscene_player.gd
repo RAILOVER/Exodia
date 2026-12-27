@@ -150,7 +150,8 @@ func current_cutscene_id() -> String:
 func current_beat_index() -> int:
 	return _beat_index
 
-func play_cutscene(cutscene_id: String, hero: Dictionary = {}, anchor_name: String = "", auto_advance: bool = true) -> bool:
+func play_cutscene(cutscene_id: String, hero: Dictionary = {}, anchor_name: String = "", auto_advance: bool = true,
+		elapsed_seconds: float = 0.0) -> bool:
 	var def := Cutscene.get_cutscene(cutscene_id)
 	if def.is_empty():
 		return false
@@ -162,7 +163,18 @@ func play_cutscene(cutscene_id: String, hero: Dictionary = {}, anchor_name: Stri
 	_playing = true
 	visible = true
 	_title_label.text = str(_def.get("title", cutscene_id)).to_upper()
-	step_next()
+	if elapsed_seconds <= 0.0:
+		step_next()
+	else:
+		var beats: Array = _def.beats
+		for index in range(beats.size()):
+			var duration: float = beats[index].duration
+			if elapsed_seconds < duration:
+				seek_beat(index, minf(1.0, elapsed_seconds / 0.65))
+				_elapsed = elapsed_seconds
+				return true
+			elapsed_seconds -= duration
+		finish_now()
 	return true
 
 func step_next() -> void:

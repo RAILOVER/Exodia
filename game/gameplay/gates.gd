@@ -62,6 +62,7 @@ var _end_menu: MenuList
 var _end_card_visible := false
 var _shown_zone := ""
 var _shown_mode := ""
+var _resumed_cutscene_revision := -1
 var _creation_art: VBoxContainer
 
 func bind_coop(coop: CoopSession) -> void:
@@ -232,6 +233,10 @@ func _render(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_state = snapshot
+	var resumed_cutscene: Dictionary = snapshot.get("resumed_cutscene", {})
+	if _coop != null and int(resumed_cutscene.get("revision", -1)) > _resumed_cutscene_revision:
+		_resumed_cutscene_revision = resumed_cutscene.revision
+		_event(resumed_cutscene)
 	if _state.mode != "shop": _shop_screen.hide()
 	if _end_card_visible:
 		return
@@ -350,7 +355,7 @@ func _event(event: Dictionary) -> void:
 				var anchor_name := str(_data.characters.anchors.get(hero.get("anchor", ""), ""))
 				_discard_pause()
 				get_viewport().gui_release_focus()
-				_cutscene_player.play_cutscene(cid, hero, anchor_name)
+				_cutscene_player.play_cutscene(cid, hero, anchor_name, true, float(event.get("elapsed_seconds", 0.0)))
 		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _current_state().party[event.actor].name])
 		"witness_clue": pass
 		"restored": _lines.clear()

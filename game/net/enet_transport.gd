@@ -15,6 +15,7 @@ var _deadline: int = 0
 var _port: int = NetProtocol.DEFAULT_PORT
 var _public_host: String = ""
 var _mapping: PortMapping
+var _upnp_status: PortMapping.Status = PortMapping.Status.IDLE
 
 
 func _init() -> void:
@@ -40,6 +41,7 @@ func create_lobby(options: Dictionary = {}) -> Error:
 	_wire_peer()
 	if options.get("enable_upnp", false):
 		_mapping = PortMapping.new()
+		_upnp_status = PortMapping.Status.CHECKING
 		_mapping.start(_port, _upnp_discovery())
 	lobby_created.emit(_code)
 	return OK
@@ -89,6 +91,7 @@ func join_lobby(address: String, options: Dictionary = {}) -> Error:
 
 
 func leave_lobby() -> void:
+	_upnp_status = PortMapping.Status.IDLE
 	if _mapping != null:
 		_mapping.close()
 		_mapping = null
@@ -111,6 +114,7 @@ func poll() -> void:
 	if _mapping != null:
 		var result: Dictionary = _mapping.take_result()
 		if not result.is_empty():
+			_upnp_status = result.status
 			if result.address.is_empty():
 				upnp_finished.emit(result.message + " L’adresse saisie reste utilisable. Pour jouer par Internet, redirigez le port UDP manuellement si nécessaire.")
 			else:
@@ -174,6 +178,10 @@ func get_join_address() -> String:
 		return ""
 	var host: String = "[%s]" % _public_host if _public_host.contains(":") else _public_host
 	return "%s@%s:%d" % [_code, host, _port]
+
+
+func get_upnp_status() -> PortMapping.Status:
+	return _upnp_status
 
 
 func _upnp_discovery() -> Callable:
