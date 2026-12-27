@@ -57,6 +57,7 @@ func _run() -> void:
 	_title_demo_and_pause()
 	await _demo_reaches_guardroom()
 	await _long_story_text_keeps_actions_on_screen()
+	_graft_advice_follows_the_speaker()
 	print("%d assertions, %d failures — gameplay, audio-safe lobby load, title, demo and pause" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -164,6 +165,26 @@ func _long_story_text_keeps_actions_on_screen() -> void:
 		"a long story text wraps and leaves its choice on screen")
 	gates.free()
 	root.size = previous_size
+
+func _graft_advice_follows_the_speaker() -> void:
+	for grafted: int in [1, 0]:
+		var gates := Gates.new()
+		gates.demo = true
+		gates.seed_value = 39
+		root.add_child(gates)
+		var session: Session = gates._session
+		session._install_implant(grafted, session.catalog().characters.implants.armed_arm, "armed_arm")
+		session._stories.open_special("z4_grafter_offer")
+		session._state.context.actor = 0
+		gates._render(session.snapshot())
+		var label := "Accepter le bras armé (coût en Humanisme)"
+		var buttons: Array = gates._actions.get_children().filter(func(node: Node) -> bool: return node is Button)
+		var accepts: int = buttons.filter(func(button: Button) -> bool: return button.text == label).size()
+		var advice: int = buttons.filter(func(button: Button) -> bool: return button.text == "Avis : " + label).size()
+		_expect(accepts == 2, "only the two ungrafted heroes can accept the graft")
+		_expect(advice == (2 if grafted == 1 else 0),
+			"graft advice depends on the speaker's arm, not the adviser's (hero %d grafted)" % grafted)
+		gates.free()
 
 func _demo_reaches_guardroom() -> void:
 	var gates := Gates.new()

@@ -865,14 +865,13 @@ func _render_story() -> void:
 			if row.has("requires_track") and c.get("unlocked_track") != row.requires_track: continue
 			if c.has("unlocked_track") and not row.has("requires_track") and row.get("outcome") != "leave": continue
 			if not allowed: continue
-			if row.has("lacks_implant") and Characters.has_working_implant(hero, _data.characters.implants[row.lacks_implant], row.lacks_implant): continue
 			if not special and c.options_used.has(row.id): continue
 			if special and ((row.get("actor_only", false) and slot != int(c.actor)) or (row.get("ally_only", false) and slot == int(c.actor)) or (row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue
-			if special or slot == actor:
+			if (special or slot == actor) and not _already_grafted(hero, row):
 				var label: String = row.label
 				if row.has("dc"): label += " · DD %d" % row.dc
 				_action(label, "choose", slot, {"option": row.id})
-			if slot != actor:
+			if slot != actor and not _already_grafted(_state.party[actor], row):
 				_action("Avis : " + row.label, "gesture", slot, {"option": "advice", "choice": row.id})
 		if slot != actor:
 			var gestures: Array[String] = ["breath", "interpose"]
@@ -884,6 +883,10 @@ func _render_story() -> void:
 			for clue: Dictionary in def.clues:
 				if clue.has("skill") and not c.clues.has(clue.id) and (not clue.has("requires_flag") or _state.flags.has(clue.requires_flag)):
 					_action("Lire : " + _data.characters.skills[clue.skill].name, "read", slot, {"option": clue.id})
+
+func _already_grafted(hero: Dictionary, row: Dictionary) -> bool:
+	return row.has("lacks_implant") and Characters.has_working_implant(hero,
+		_data.characters.implants[row.lacks_implant], row.lacks_implant)
 
 func _render_vat() -> void:
 	var c: Dictionary = _state.context
