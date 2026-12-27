@@ -38,6 +38,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z2_cable_gardener_evt", "name": "Le Jardinier de câbles", "x": 13, "y": 2, "glyph": "!", "range": 1, "enemy": "z2_cable_gardener", "terrain": "z2_room"},
         {
           "id": "z2_camp",
           "action": "camp",
@@ -326,6 +327,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z2_smiling_mask_evt", "name": "Le Masque qui sourit", "x": 13, "y": 3, "glyph": "!", "range": 1, "enemy": "z2_smiling_mask", "terrain": "z2_basins", "trigger": "contact"},
         {
           "id": "z2_basin_stalker",
           "enemy": "z2_mire_leech",
@@ -437,6 +439,7 @@
         "#############"
       ],
       "events": [
+        {"id": "z2_failed_sleeper_evt", "name": "Le Dormeur raté", "x": 11, "y": 1, "glyph": "!", "range": 1, "enemy": "z2_failed_sleeper", "terrain": "z2_nursery"},
         {
           "id": "z2_caretaker_event",
           "encounter": "z2_vat_caretaker",

@@ -1,0 +1,44 @@
+{
+  "z4_complete_refait": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z4_complete_refait_checked"
+    ],
+    "lore": "Il a tout échangé contre du métal, morceau par morceau."
+  },
+  "z4_cult_beast": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z4_cult_beast_weak"
+    ],
+    "lore": "Les bas-fonds l’ont parée d’écrans brisés pour prier contre Medusa."
+  },
+  "z4_gang_enforcer": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z4_gang_enforcer_checked"
+    ],
+    "lore": "Il vend sa force à qui promet la peau du Scientifique."
+  },
+  "z4_grafted_hound": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z4_grafted_hound_checked"
+    ],
+    "lore": "Les bandes greffent leurs chiens comme elles se greffent."
+  },
+  "z4_hate_preacher": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z4_hate_preacher_weak"
+    ],
+    "lore": "Il dit que le Scientifique doit payer. Beaucoup, en bas, l’écoutent."
+  },
+  "z4_scrap_drone": {
+    "weak": "head",
+    "weak_flags": [
+      "z4_scrap_drone_weak"
+    ],
+    "lore": "Il cherche encore des corps à refaire pour les ateliers de Medusa."
+  }
+}

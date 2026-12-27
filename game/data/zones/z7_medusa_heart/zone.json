@@ -36,6 +36,7 @@
         "###########"
       ],
       "events": [
+        {"id": "z7_obedience_mask_evt", "name": "Le Masque d’obéissance", "x": 8, "y": 1, "glyph": "!", "range": 1, "enemy": "z7_obedience_mask", "terrain": "z7_room"},
         {
           "id": "z7_entry_camp",
           "name": "Feu de camp",
@@ -126,6 +127,7 @@
         "############"
       ],
       "events": [
+        {"id": "z7_key_keeper_evt", "name": "La Gardienne de la clé", "x": 10, "y": 2, "glyph": "!", "range": 1, "enemy": "z7_key_keeper", "terrain": "z7_conduit"},
         {
           "id": "z7_wire_vessel_evt",
           "name": "Affronter le Vaisseau de câbles",
@@ -238,6 +240,7 @@
         "##########"
       ],
       "events": [
+        {"id": "z7_old_sleeper_evt", "name": "Le Dormeur de cinquante ans", "x": 1, "y": 1, "glyph": "!", "range": 1, "enemy": "z7_old_sleeper", "terrain": "z7_archive"},
         {
           "id": "z7_vision_key_evt",
           "name": "Rejouer la nuit de la clé",

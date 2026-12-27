@@ -1,0 +1,30 @@
+{
+  "z3_blind_watcher": {
+    "weak": "right_leg",
+    "weak_flags": [
+      "z3_blind_watcher_weak"
+    ],
+    "lore": "Il guettait le retour de quelqu’un. Medusa lui a repris les yeux, pas la consigne."
+  },
+  "z3_drain_sleeper": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z3_drain_sleeper_weak"
+    ],
+    "lore": "Un rêveur vidé, jeté par les conduites comme un filtre usé."
+  },
+  "z3_echo_walker": {
+    "weak": "head",
+    "weak_flags": [
+      "z3_echo_walker_weak"
+    ],
+    "lore": "La brume garde dans son crâne les voix de ceux qui ont fui par le passage."
+  },
+  "z3_mist_crawler": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z3_mist_crawler_checked"
+    ],
+    "lore": "La brume lui a appris à chasser au bruit."
+  }
+}

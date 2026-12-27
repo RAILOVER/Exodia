@@ -279,6 +279,8 @@
         "###########"
       ],
       "events": [
+        {"id": "z6_failed_prototype_evt", "name": "Le Prototype inachevé", "x": 8, "y": 2, "glyph": "!", "range": 1, "enemy": "z6_failed_prototype", "terrain": "z6_engines"},
+        {"id": "z6_vat_hound_evt", "name": "Le Molosse des cuves", "x": 3, "y": 2, "glyph": "!", "range": 1, "enemy": "z6_vat_hound", "terrain": "z6_engines", "trigger": "contact"},
         {
           "id": "z6_trapped_man",
           "name": "Parler à l’homme pris dans la pompe",
@@ -374,6 +376,7 @@
         "#########"
       ],
       "events": [
+        {"id": "z6_surgeon_arm_evt", "name": "Le Chirurgien automate", "x": 3, "y": 2, "glyph": "!", "range": 1, "enemy": "z6_surgeon_arm", "terrain": "z6_supply"},
         {
           "id": "z6_cache",
           "name": "Ouvrir la boîte de secours",

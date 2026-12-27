@@ -37,6 +37,7 @@
         "##########"
       ],
       "events": [
+        {"id": "z5_house_automaton_evt", "name": "La Domestique mécanique", "x": 7, "y": 7, "glyph": "!", "range": 1, "enemy": "z5_house_automaton", "terrain": "z5_room"},
         {
           "id": "z5_hall_dust",
           "name": "Regarder la poussière",
@@ -417,6 +418,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z5_party_guest_evt", "name": "L’Invité sans fête", "x": 6, "y": 8, "glyph": "!", "range": 1, "enemy": "z5_party_guest", "terrain": "z5_daughter_room"},
         {
           "id": "z5_notebook",
           "name": "Le carnet ouvert",
@@ -523,6 +525,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z5_candle_mask_evt", "name": "Le Masque aux bougies", "x": 10, "y": 8, "glyph": "!", "range": 1, "enemy": "z5_candle_mask", "terrain": "z5_father_room"},
         {
           "id": "z5_floorboard",
           "name": "La latte arrachée",

@@ -1,0 +1,44 @@
+{
+  "z1_choir_warden": {
+    "weak": "head",
+    "weak_flags": [
+      "z1_choir_warden_weak"
+    ],
+    "lore": "Il enseigne aux Fidèles à prendre la voix de Medusa pour une déesse."
+  },
+  "z1_clockwork_patrol": {
+    "weak": "head",
+    "weak_flags": [
+      "z1_clockwork_patrol_checked"
+    ],
+    "lore": "La ronde de Medusa : personne ne doit s’attarder."
+  },
+  "z1_obedient_enforcer": {
+    "weak": "head",
+    "weak_flags": [
+      "z1_obedient_enforcer_checked"
+    ],
+    "lore": "Un Fidèle pour qui obéir est devenu respirer."
+  },
+  "z1_schedule_crier": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z1_schedule_crier_weak"
+    ],
+    "lore": "Il répète chaque soir l’horaire d’une fête qui a déjà eu lieu."
+  },
+  "z1_stalled_citizen": {
+    "weak": "head",
+    "weak_flags": [
+      "z1_stalled_citizen_weak"
+    ],
+    "lore": "Medusa le fait sourire depuis que la ville n’a plus le droit de s’arrêter."
+  },
+  "z1_tollkeeper": {
+    "weak": "head",
+    "weak_flags": [
+      "z1_tollkeeper_checked"
+    ],
+    "lore": "Il fait payer le passage que Medusa surveille."
+  }
+}
