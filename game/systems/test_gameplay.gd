@@ -6,6 +6,11 @@ const Dice = preload("res://systems/dice.gd")
 const Gateway = preload("res://systems/gameplay_gateway.gd")
 const Gates = preload("res://gameplay/gates.gd")
 const TitleScreen = preload("res://ui/title/title_screen.gd")
+const SaveSlots = preload("res://ui/menus/save_slots.gd")
+const SettingsStore = preload("res://ui/menus/settings_store.gd")
+const SaveLoadOverlay = preload("res://ui/menus/save_load_menu.gd")
+const PauseOverlay = preload("res://ui/menus/pause_menu.gd")
+const GameOverOverlay = preload("res://ui/menus/game_over_menu.gd")
 
 var _failures := 0
 var _checks := 0
@@ -55,6 +60,7 @@ func _run() -> void:
 	_sentinel_interception_requires_a_hit()
 	_host_leader_transfer()
 	_title_demo_and_pause()
+	_out_of_game_menus()
 	await _demo_reaches_guardroom()
 	print("%d assertions, %d failures — gameplay, audio-safe lobby load, title, demo and pause" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -84,9 +90,22 @@ func _title_demo_and_pause() -> void:
 	if campaign_save_unchanged and campaign_save_existed:
 		campaign_save_unchanged = FileAccess.get_modified_time(Session.SAVE_PATH) == campaign_save_mtime
 	_expect(campaign_save_unchanged, "demo camp rest leaves the campaign save untouched")
+	demo_gates._toggle_pause()
+	_expect(demo_gates._pause_menu.is_entry_enabled(5), "live pause enables saving at a camp")
+	demo_gates._session._state.party[1].humanism = 48
+	demo_gates._pause_overlay.saved_to_slot.emit(1)
+	demo_gates._close_pause()
 	var french_torch_action: bool = demo_gates._explore.actions_container().get_children().any(
 		func(action: Node) -> bool: return action is Button and (action as Button).text == "Orme : torche (1)")
 	_expect(french_torch_action, "exploration item actions use French display names")
+	demo_gates._session._defeat(1, "combat")
+	demo_gates._render(demo_gates._current_state())
+	_expect(demo_gates._game_over != null and demo_gates._game_over.state.party[1].dead
+		and demo_gates._game_over.menu.is_entry_enabled(0), "live defeat shows the fallen hero and camp retry")
+	demo_gates._game_over.menu.activated.emit(0)
+	_expect(demo_gates._game_over == null and demo_gates._current_state().mode == "map"
+		and not demo_gates._current_state().party[1].dead
+		and demo_gates._current_state().party[1].humanism == 48, "game over retry restores the last manually saved camp")
 	var end_state: Dictionary = state.duplicate(true)
 	end_state.map = "z0_guardroom"
 	demo_gates._render(end_state)
@@ -98,7 +117,8 @@ func _title_demo_and_pause() -> void:
 	var title := TitleScreen.new()
 	root.add_child(title)
 	var title_entries: Array[String] = title._menu.get_entries()
-	_expect(title_entries.size() == 4, "the title menu has four entries")
+	_expect(title_entries == ["Continuer", "Nouvelle partie", "Charger", "Co-op", "Options", "Crédits", "Quitter"],
+		"the title menu has seven entries in campaign order")
 	var down := InputEventAction.new()
 	down.action = "ui_down"
 	down.pressed = true
@@ -122,17 +142,17 @@ func _title_demo_and_pause() -> void:
 	cancel.pressed = true
 	pause_gates._input(cancel)
 	var opened := pause_gates._pause_overlay != null and pause_gates._pause_overlay.visible
-	_expect(root.gui_get_focus_owner() == null, "opening pause releases gameplay button focus")
+	_expect(root.gui_get_focus_owner() == pause_gates._pause_menu, "opening pause moves focus to the pause menu")
 	var menu_down := InputEventAction.new()
 	menu_down.action = "ui_down"
 	menu_down.pressed = true
-	for _step in range(2):
+	for _step in range(6):
 		pause_gates._pause_menu._unhandled_key_input(menu_down)
-	_expect(pause_gates._pause_menu.selected_index == 2, "pause menu selection can reach Quitter")
-	pause_gates._input(cancel)
+	_expect(pause_gates._pause_menu.selected_index == 7, "pause menu selection skips saving away from a camp and reaches Quitter")
+	root.push_input(cancel)
 	_expect(opened and not pause_gates._pause_overlay.visible, "ui_cancel toggles the pause overlay")
+	_expect(root.gui_get_focus_owner() == focus_button, "closing pause restores gameplay focus")
 	var hidden_activations: Array[int] = []
-	pause_gates._pause_menu.activated.disconnect(pause_gates._on_pause_menu_activated)
 	pause_gates._pause_menu.activated.connect(func(index: int) -> void: hidden_activations.append(index))
 	var hidden_accept := InputEventAction.new()
 	hidden_accept.action = "ui_accept"
@@ -140,6 +160,107 @@ func _title_demo_and_pause() -> void:
 	pause_gates._pause_menu._unhandled_key_input(hidden_accept)
 	_expect(hidden_activations.is_empty(), "a hidden pause menu ignores ui_accept")
 	pause_gates.free()
+
+func _out_of_game_menus() -> void:
+	var directory := "user://menu-test-%d" % Time.get_ticks_usec()
+	_expect(DirAccess.make_dir_absolute(directory) == OK, "create isolated menu test directory")
+	var slots := SaveSlots.new(directory)
+	var title := TitleScreen.new()
+	title._slots = slots
+	title._settings = SettingsStore.new(directory.path_join("settings.cfg"))
+	root.add_child(title)
+	_expect(root.gui_get_focus_owner() == title._menu and not title._menu.is_entry_enabled(0),
+		"title starts focused and disables Continue with no saves")
+	title._menu.activated.emit(4)
+	var options := title._overlay as Control
+	_expect(options != null and root.gui_get_focus_owner() is HSlider, "options opens with a focused audio slider")
+	options._flicker.toggled.emit(true)
+	_expect(title._settings.get_value("reduced_flicker"), "options applies reduced flicker live to title settings")
+	options._begin_capture("move_up")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	root.push_input(escape)
+	_expect(options._capture.is_empty() and title._overlay == options, "Escape cancels rebinding without closing options")
+	root.push_input(escape)
+	_expect(title._overlay == null and root.gui_get_focus_owner() == title._menu, "Escape closes options and returns title focus")
+	title._settings.reset_defaults()
+	title._settings.apply_all(self)
+
+	var demo := Gates.new()
+	demo.demo = true
+	root.add_child(demo)
+	var snapshot: Dictionary = demo._session.snapshot()
+	demo.free()
+	var save := SaveLoadOverlay.new()
+	save.mode = "save"
+	save.slots = slots
+	save.state = snapshot
+	save.play_time_sec = 65
+	root.add_child(save)
+	_expect(_menu_button(save, "Sauvegarder").disabled, "save screen disables saving away from a camp")
+	save.at_camp = true
+	save._refresh()
+	_menu_button(save, "Sauvegarder").pressed.emit()
+	var record := slots.load_slot(1)
+	_expect(not record.is_empty() and record.play_time_sec == 65 and record.party[0].max_hp == snapshot.party[0].hp_max,
+		"camp saving writes session snapshot, play time and actual hero max HP")
+	_menu_button(save, "Supprimer…").pressed.emit()
+	_expect(slots.has_any_save() and root.gui_get_focus_owner() == _menu_button(save, "Annuler"),
+		"delete requests confirmation focused on Cancel")
+	root.push_input(escape)
+	_expect(save._pending_slot == 0 and slots.has_any_save(), "Escape preserves an occupied slot during deletion")
+	save.free()
+
+	var pause := PauseOverlay.new()
+	pause.state = snapshot
+	root.add_child(pause)
+	_expect(root.gui_get_focus_owner() == pause.menu and not pause.menu.is_entry_enabled(5),
+		"pause starts focused and disables saving away from camp")
+	pause.at_camp = true
+	_expect(pause.menu.is_entry_enabled(5), "pause enables saving at camp")
+	for index in [1, 2, 3]:
+		pause.menu.activated.emit(index)
+		_expect(pause._child != null and root.gui_get_focus_owner() is Button,
+			"pause page %d opens and grabs focus" % index)
+		root.push_input(escape)
+		_expect(pause._child == null and root.gui_get_focus_owner() == pause.menu,
+			"Escape returns page %d to pause focus" % index)
+	pause.free()
+
+	var defeat := GameOverOverlay.new()
+	defeat.state = snapshot
+	defeat.dead_hero_index = 1
+	defeat.cause_of_death = "Englouti par la cuve"
+	root.add_child(defeat)
+	_expect(not defeat.menu.is_entry_enabled(0) and root.gui_get_focus_owner() == defeat.menu,
+		"game over without checkpoint focuses the menu and disables retry")
+	defeat.free()
+
+	title._menu.activated.emit(2)
+	var load_overlay := title._overlay as Control
+	_expect(_menu_button(load_overlay, "Charger").disabled == false, "load screen enables occupied slot")
+	_menu_button(load_overlay, "Charger").pressed.emit()
+	var loaded := current_scene as Gates
+	_expect(loaded != null and loaded.initial_checkpoint_loaded and loaded.save_slot_index == 1
+		and loaded.saved_play_time_sec == 65 and loaded._session.snapshot().map == snapshot.map,
+		"selecting a slot launches Gates with the validated session checkpoint")
+	if loaded != null:
+		current_scene = null
+		loaded.free()
+	if is_instance_valid(title):
+		title.free()
+	slots.delete_slot(1)
+	DirAccess.remove_absolute(directory.path_join("settings.cfg"))
+	DirAccess.remove_absolute(directory)
+
+
+func _menu_button(parent: Node, copy: String) -> Button:
+	for button: Button in parent.find_children("*", "Button", true, false):
+		if button.text == copy:
+			return button
+	return null
+
 
 func _demo_reaches_guardroom() -> void:
 	var gates := Gates.new()
