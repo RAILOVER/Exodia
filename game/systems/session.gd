@@ -836,9 +836,10 @@ func _restore_checkpoint(saved: Variant) -> bool:
 	var legacy_lanterns: bool = not saved.has("ground_lanterns")
 	var legacy_fixed_lights: bool = not saved.has("room_lights")
 	saved.merge({"clock": saved.steps, "dark_ticks": 0, "room_lights": {}, "ground_lanterns": {}, "next_lantern": 0})
+	var torch_limit := Items.max_torch_steps()
 	for hero: Dictionary in saved.party:
 		hero.merge({"torch_lit": hero.get("torch_steps", 0) > 0, "lantern_ticks": 0})
-		hero.torch_steps = clampi(int(hero.get("torch_steps", 0)), 0, Mist.TORCH_TICKS)
+		hero.torch_steps = clampi(int(hero.get("torch_steps", 0)), 0, torch_limit)
 	for flag: String in LEGACY_Z0_FLAGS + LEGACY_Z1_FLAGS:
 		if saved.flags.has(flag):
 			var prefix := "z0_" if flag in LEGACY_Z0_FLAGS else "z1_"

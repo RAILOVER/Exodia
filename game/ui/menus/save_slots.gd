@@ -8,6 +8,7 @@ const LEGACY_ROOMS := {"outside": "z0_outside", "guardroom": "z0_guardroom", "up
 const ZONE_IDS := {
 	"z0": "z0_gates", "z1": "z1_upper_city", "z2": "z2_vat_gardens", "z3": "z3_passage",
 	"z4": "z4_undercity", "z5": "z5_scientist_home", "z6": "z6_laboratory", "z7": "z7_medusa_heart",
+	"z8": "z8_catacombs", "z9": "z9_chapel", "z10": "z10_docks", "z11": "z11_circus",
 }
 
 var base_dir: String

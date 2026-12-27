@@ -18,6 +18,12 @@ static func catalog() -> Dictionary:
 static func definition(id: String) -> Dictionary:
 	return catalog().get(id, {})
 
+static func max_torch_steps() -> int:
+	var limit := Mist.TORCH_TICKS
+	for item: Dictionary in catalog().values():
+		limit = maxi(limit, int(item.effect.get("torch_steps", 0)))
+	return limit
+
 static func weapons() -> Dictionary:
 	var result: Dictionary = {}
 	for id: String in catalog():
@@ -100,7 +106,7 @@ static func use(session: RefCounted, actor: int, option: Variant, in_combat: boo
 	if effect.has("satiety"):
 		hero.satiety = mini(100, int(hero.satiety) + int(effect.satiety))
 	if effect.has("torch_steps"):
-		hero.torch_steps = mini(Mist.TORCH_TICKS, int(hero.torch_steps) + int(effect.torch_steps))
+		hero.torch_steps = maxi(int(hero.torch_steps), int(effect.torch_steps))
 		hero.torch_lit = true
 	if effect.has("lantern_ticks"):
 		hero.lantern_ticks = mini(Mist.LANTERN_TICKS, int(hero.lantern_ticks) + int(effect.lantern_ticks))

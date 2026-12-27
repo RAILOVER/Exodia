@@ -84,6 +84,7 @@
 		"blood_squirt": {"bus": "SFX", "files": ["res://audio/sfx/special/blood_squirt.ogg"]},
 		"head_fall": {"bus": "SFX", "files": ["res://audio/sfx/special/head_fall_thud.ogg"]},
 		"head_roll": {"bus": "SFX", "files": ["res://audio/sfx/special/neck_snap_thud.ogg"], "volume_db": -6.0},
+		"trap_snap": {"bus": "SFX", "files": ["res://audio/sfx/doors/lock_latch.ogg"], "volume_db": -6.0},
 		"body_fall": {"bus": "SFX", "files": ["res://audio/sfx/combat/body_fall.ogg"]},
 		"laugh_mocking": {"bus": "Voice", "files": ["res://audio/sfx/demon/laugh_mocking.ogg"]},
 		"horror_hit": {"bus": "SFX", "files": ["res://audio/sfx/demon/horror_surprise.ogg"]},

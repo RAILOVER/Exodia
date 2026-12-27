@@ -12,7 +12,7 @@ var state: Dictionary = {}
 
 
 func _build() -> void:
-	make_sections("Journal", "Z0 — Z7   /   TRACES ET TÉMOIGNAGES")
+	make_sections("Journal", "Z0 — Z11   /   TRACES ET TÉMOIGNAGES")
 	var catalog := Catalog.load_gameplay()
 	var flags: Dictionary = state.get("flags", {})
 	var zone_id := str(state.get("zone", state.get("zone_id", ""))).to_lower()
@@ -25,7 +25,7 @@ func _build() -> void:
 	zone.add_child(make_label("Zone actuelle : %s" % zone_data.get("name", "Inconnue"), Style.BONE, 21))
 	var progress := HBoxContainer.new()
 	zone.add_child(progress)
-	for index in range(8):
+	for index in range(Slots.ZONE_IDS.size()):
 		var stamp := make_label("Z%d" % index, Style.RED if index == position else Style.BONE if index < position else Style.GREY, 17)
 		stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		progress.add_child(stamp)

@@ -451,7 +451,8 @@
           "range": 2,
           "glyph": "?",
           "dialogue": "z11_jester_verdict",
-          "requires_any_flag": ["z11_jester_duel_done", "z11_jester_boss_done"]
+          "requires_flag": "z11_jester_duel_done",
+          "excludes_flag": "z11_jester_killed"
         }
       ],
       "exits": [

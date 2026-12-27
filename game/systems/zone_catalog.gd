@@ -92,6 +92,8 @@ static func available(interaction: Dictionary, flags: Dictionary, check_locked: 
 		return false
 	if interaction.has("requires_flag") and not flags.has(interaction.requires_flag):
 		return false
+	if interaction.has("excludes_flag") and flags.has(interaction.excludes_flag):
+		return false
 	for flag: String in interaction.get("requires_all_flags", []):
 		if not flags.has(flag):
 			return false

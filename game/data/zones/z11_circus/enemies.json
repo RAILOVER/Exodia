@@ -114,6 +114,6 @@
         "effects": {"spare": true, "flag": "z11_jester_spared_combat", "text": "Le Bouffon laisse tomber sa marotte. Les projecteurs s’éteignent."}
       }
     ],
-    "loot": {"tonic": 1, "scrap": 2}
+    "loot": {"it_bitter_tonic": 1, "scrap": 2}
   }
 }

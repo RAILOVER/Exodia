@@ -9,6 +9,8 @@ const ITEMS := {
 	"key": ["Clé", "Objet de quête"], "quest_item": ["Objet de quête", "Objet de quête"],
 	"postern_key": ["Clé de la poterne", "Objet de quête"],
 	"z9_key_mold": ["Empreinte de la Clef Ancienne", "Objet de quête"],
+	"z6_supply_key": ["Clé de la réserve", "Objet de quête"],
+	"dagger": ["Dague", "Arme"], "bolts": ["Carreaux", "Munitions"], "opium": ["Opium", "Objet"],
 	"insignia": ["Insigne", "Effets personnels"], "prayer_book": ["Livre de prières", "Effets personnels"],
 	"lockpicks": ["Crochets de serrurier", "Outils"], "notebook": ["Carnet", "Effets personnels"],
 	"signet": ["Chevalière", "Effets personnels"], "snare": ["Collet", "Outils"],
