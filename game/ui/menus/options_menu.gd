@@ -58,7 +58,8 @@ func _build() -> void:
 	_text_speed = _option(game, "Vitesse du texte", ["Lent", "Normal", "Rapide", "Instantané"])
 	_text_speed.item_selected.connect(func(index: int) -> void: _change("text_speed", Settings.TEXT_SPEEDS[index]))
 	_flicker = CheckBox.new()
-	_flicker.text = "Scintillement réduit"
+	_flicker.text = "Scintillement"
+	Hud.button(_flicker, "light", "Scintillement réduit", 22)
 	game.add_child(_flicker)
 	watch_focus(_flicker)
 	_flicker.toggled.connect(func(enabled: bool) -> void: _change("reduced_flicker", enabled))
@@ -66,7 +67,9 @@ func _build() -> void:
 	for action: String in ACTIONS:
 		var row := _row(controls, ACTIONS[action])
 		_key_buttons[action] = make_button(row, "", _begin_capture.bind(action))
+		Hud.button(_key_buttons[action], "settings", ACTIONS[action], 22)
 	var reset := make_button(footer, "Réinitialiser", _reset)
+	Hud.button(reset, "settings", "Réinitialiser", 22)
 	_notice = make_label("", Style.RED, 15)
 	footer.move_child(reset, 0)
 	footer.add_child(_notice)
@@ -133,7 +136,7 @@ func _refresh() -> void:
 func _begin_capture(action: String) -> void:
 	_capture = action
 	_refresh()
-	_key_buttons[action].text = "Appuyez sur une touche…"
+	_key_buttons[action].text = "…"
 	_key_buttons[action].grab_focus()
 
 

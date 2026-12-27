@@ -178,8 +178,8 @@ func _build_menu() -> void:
 	_menu = MenuList.new()
 	_menu.font_size = 26
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var entries: Array[String] = ["Continuer", "Nouvelle partie", "Charger", "Co-op", "Options", "Crédits", "Quitter"]
-	_menu.set_entries(entries)
+	_menu.set_entries(["Continuer", "Jouer", "Charger", "Co-op", "Options", "Crédits", "Quitter"],
+		["lantern", "attack", "save", "interpose", "settings", "journal", "quit"])
 	_menu.activated.connect(_on_menu_activated)
 	_menu_panel.add_child(_menu)
 	_menu.set_entry_enabled(0, _slots.has_any_save())

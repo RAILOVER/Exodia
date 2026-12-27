@@ -23,6 +23,8 @@ func run_zone() -> void:
 		return
 	expect(_gates._explore._context_panel.visible, "the nearby camp opens the contextual prompt")
 	expect(_gates._primary_context.get("fields", {}).get("option") == "z0_camp", "the camp is the primary action")
+	var prompt: Button = _gates._explore.actions_container().get_child(0)
+	expect(prompt.text == "[E]" and prompt.icon != null, "the nearby camp has one key hint and a baked icon")
 	press(KEY_ENTER)
 	expect(not session._checkpoint.is_empty(), "Enter dispatches the primary camp action")
 	revision = state().revision
@@ -32,7 +34,7 @@ func run_zone() -> void:
 	press(KEY_UP)
 	expect(state().revision == revision, "movement is blocked while inventory is open")
 	for button in inventory.find_children("*", "Button", true, false):
-		if button.text in ["Passer à l’arrière", "Passer à l’avant"]:
+		if button.tooltip_text in ["Passer à l’arrière", "Passer à l’avant"]:
 			button.pressed.emit()
 			break
 	expect(state().revision == revision + 1, "a bag action routes through the session")
@@ -40,6 +42,8 @@ func run_zone() -> void:
 	expect(not _gates._pause_overlay.visible, "I closes the inventory")
 	press(KEY_T)
 	expect(state().revision == revision + 2, "T advances the clock")
+	var guardroom: Dictionary = session.catalog().rooms.z0_guardroom
+	expect(ResourceLoader.exists(guardroom.get("map_art", ""), "Texture2D"), "the guardroom has baked painted art")
 
 func press(code: Key) -> void:
 	var event := InputEventKey.new()

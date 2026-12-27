@@ -4,9 +4,10 @@ const BAKED := "res://assets/baked/"
 const LEGACY_ENEMIES := {"z0_sentinel": "sentinel", "z1_clockwork_patrol": "clockwork_patrol"}
 static var _placeholder: Texture2D
 
-static func room(zone: String, id: String) -> Texture2D:
+static func room(zone: String, id: String, override_path := "") -> Texture2D:
 	var fallback := BAKED + "explore/courtyard.png" if id == "z0_outside" else ""
-	return _resolve(_room_path(zone, id) + ".png", fallback)
+	var path := _room_path(zone, id) + ".png"
+	return _resolve(override_path, path) if not override_path.is_empty() else _resolve(path, fallback)
 
 static func foreground(zone: String, id: String) -> Texture2D:
 	return _resolve(_room_path(zone, id) + "_fg.png", "", false)

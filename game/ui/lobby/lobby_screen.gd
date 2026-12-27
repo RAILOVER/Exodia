@@ -1,6 +1,7 @@
 extends Control
 
 const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 const MODES: Array[String] = [NetTransport.MODE_SOLO, NetTransport.MODE_ENET, NetTransport.MODE_STEAM]
 const ACCENT: Color = Color("#e7ae79")
 const MUTED: Color = Color("#b7a8a1")
@@ -109,7 +110,7 @@ func _build_screen() -> void:
 
 	var actions: HBoxContainer = HBoxContainer.new()
 	layout.add_child(actions)
-	_create = _button(actions, "Créer un salon", _on_create)
+	_create = _button(actions, "Créer", _on_create)
 	_leave = _button(actions, "Quitter", _session.leave_lobby)
 
 	_join_row = HBoxContainer.new()
@@ -137,8 +138,8 @@ func _build_screen() -> void:
 	_invite = _button(party_buttons, "Inviter", _on_invite)
 	_ready_button = _button(party_buttons, "Prêt", _on_ready_pressed)
 	_ready_button.toggle_mode = true
-	_start = _button(party_buttons, "Lancer la partie", _session.start_game)
-	_load_camp = _button(party_buttons, "Charger le dernier feu", _on_load_camp)
+	_start = _button(party_buttons, "Jouer", _session.start_game)
+	_load_camp = _button(party_buttons, "Charger", _on_load_camp)
 
 	layout.add_child(HSeparator.new())
 	_status = _label(layout, "", ACCENT)
@@ -196,6 +197,8 @@ func _line(parent: Container, placeholder: String) -> LineEdit:
 func _button(parent: Container, title: String, callback: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = title
+	Hud.button(button, {"Créer": "map", "Quitter": "quit", "Rejoindre": "interpose", "Inviter": "talk",
+		"Prêt": "guard", "Jouer": "attack", "Charger": "save", "Copier": "journal"}.get(title, "item"), title, 24)
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -407,7 +410,7 @@ func _refresh() -> void:
 	_mode.disabled = occupied
 	_name_input.editable = not occupied
 	_host_row.visible = is_enet and not occupied
-	_create.text = "Créer une cordée solo" if is_solo else "Créer un salon"
+	_create.tooltip_text = "Créer une cordée solo" if is_solo else "Créer un salon"
 	_create.disabled = occupied or not available
 	_leave.disabled = not occupied
 	_join_row.visible = not is_solo and not occupied

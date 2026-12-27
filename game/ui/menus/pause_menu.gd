@@ -38,11 +38,12 @@ func _frame_height() -> float:
 
 
 func _build() -> void:
-	make_sections("Pause", "CORDÉE   /   MENU DE PARTIE")
+	make_sections("Pause", "")
 	menu = MenuList.new()
 	menu.font_size = 19
-	menu.set_entries(["Reprendre", "Inventaire", "Personnages", "Journal", "Options",
-		"Sauvegarder", "Bestiaire", "Retour au menu", "Quitter"])
+	menu.set_entries(["Reprendre", "Inventaire", "Cordée", "Journal", "Options",
+		"Sauvegarder", "Bestiaire", "Titre", "Quitter"],
+		["attack", "item", "humanism", "journal", "settings", "save", "bestiary", "map", "quit"])
 	menu.set_entry_enabled(5, allow_local_save and at_camp)
 	menu.activated.connect(_activate)
 	body.add_child(menu)

@@ -108,7 +108,8 @@ func _title_demo_and_pause() -> void:
 	demo_gates._session._state.party[1].humanism = 48
 	demo_gates._pause_overlay.saved_to_slot.emit(1)
 	demo_gates._pause_overlay.open_inventory()
-	var french_torch_action: bool = _menu_button(demo_gates._pause_overlay._child, "Torche ×1") != null
+	var french_torch_action: bool = demo_gates._pause_overlay._child.find_children("*", "Button", true, false).any(
+		func(button: Button) -> bool: return button.text.is_empty() and button.tooltip_text == "Torche" and button.icon != null)
 	demo_gates._pause_overlay._close_child()
 	demo_gates._close_pause()
 	_expect(french_torch_action, "exploration item actions use French display names")
@@ -131,8 +132,10 @@ func _title_demo_and_pause() -> void:
 	var title := TitleScreen.new()
 	root.add_child(title)
 	var title_entries: Array[String] = title._menu.get_entries()
-	_expect(title_entries == ["Continuer", "Nouvelle partie", "Charger", "Co-op", "Options", "Crédits", "Quitter"],
+	_expect(title_entries == ["Continuer", "Jouer", "Charger", "Co-op", "Options", "Crédits", "Quitter"],
 		"the title menu has seven entries in campaign order")
+	_expect(title._menu._buttons.all(func(button: Button) -> bool: return button.icon != null),
+		"every title menu entry has a baked icon")
 	var down := InputEventAction.new()
 	down.action = "ui_down"
 	down.pressed = true
@@ -604,7 +607,7 @@ func _offline_lobby_load() -> void:
 	root.add_child(menu)
 	var load_button: Button
 	for child: Node in menu._actions.get_children():
-		if child is Button and child.text == "Charger le dernier feu":
+		if child is Button and child.text == "Charger" and child.tooltip_text == "Charger le dernier feu":
 			load_button = child
 			break
 	_expect(load_button != null, "the offline lobby's creation menu offers to load its camp save")

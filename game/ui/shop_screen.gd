@@ -3,6 +3,7 @@ extends Control
 signal command_requested(kind: String, actor: int, fields: Dictionary)
 
 const Shop = preload("res://systems/shop.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 const ThemeStyle = preload("res://ui/theme/exodia_theme.gd")
 const ITEM_NAMES := {"bandage": "Bandage", "scrap": "Ferraille", "oil": "Huile"}
 const PART_NAMES := {"left_arm": "Bras gauche", "right_arm": "Bras droit"}
@@ -21,6 +22,7 @@ var _price_textures: Dictionary = {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = ThemeStyle.load_theme()
+	texture_filter = TEXTURE_FILTER_NEAREST
 	var black := ColorRect.new()
 	black.color = Color(0.015, 0.013, 0.014)
 	black.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -127,15 +129,22 @@ func _card(grid: GridContainer, implant: Dictionary, id: String, actor: int, her
 		stack.add_child(_label("×", ThemeStyle.BONE))
 	else:
 		_price(stack, implant, discount)
-	_bar(stack, int(hero.humanism), current, 6)
-	_bar(stack, int(hero.humanism_max), maximum, 3)
+	_bar(stack, int(hero.humanism), current, 6, "Humanisme")
+	_bar(stack, int(hero.humanism_max), maximum, 3, "Maximum")
 
-func _bar(parent: Control, before: int, after: int, height: int) -> void:
+func _bar(parent: Control, before: int, after: int, height: int, hint: String) -> void:
+	var row := HBoxContainer.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.tooltip_text = hint
+	row.add_child(Hud.art("humanism", Vector2(16, 16)))
+	parent.add_child(row)
 	var track := ColorRect.new()
 	track.color = ThemeStyle.DIM
 	track.custom_minimum_size.y = height
+	track.size_flags_horizontal = SIZE_EXPAND_FILL
+	track.size_flags_vertical = SIZE_SHRINK_CENTER
 	track.mouse_filter = MOUSE_FILTER_IGNORE
-	parent.add_child(track)
+	row.add_child(track)
 	for segment in [[before, ThemeStyle.BLOOD_DARK], [after, ThemeStyle.RED]]:
 		var fill := ColorRect.new()
 		fill.color = segment[1]
@@ -153,7 +162,7 @@ func _price(parent: Control, implant: Dictionary, discount: int) -> void:
 	parent.add_child(row)
 	if payment.has("coins"): _price_mark(row, "coins", Shop.coin_price(implant, discount))
 	for item: String in payment.get("items", {}):
-		_price_mark(row, item if PRICE_MARKS.has(item) else "scrap", int(payment.items[item]))
+		_price_mark(row, item, int(payment.items[item]))
 	if payment.has("body_part"): _price_mark(row, "body_part")
 	if payment.has("memory"): _price_mark(row, "memory")
 
@@ -161,6 +170,10 @@ func _price_mark(row: Control, kind: String, count: int = -1) -> void:
 	var pair := HBoxContainer.new()
 	pair.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(pair)
+	if kind not in ["coins", "body_part", "memory", "scrap"]:
+		pair.add_child(Hud.art(Hud.item(kind), Vector2(21, 21)))
+		if count >= 0: pair.add_child(_label(str(count), ThemeStyle.BONE))
+		return
 	var icon := TextureRect.new()
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 	icon.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -202,6 +215,8 @@ func _label(copy: String, color: Color) -> Label:
 func _button(parent: Control, label: String, option: String, target: String, actor: int, enabled: bool) -> void:
 	var button := Button.new()
 	button.text = label
+	Hud.button(button, {"confirm": "humanism", "cancel": "quit", "close": "flee",
+		"haggle": "talk", "threaten": "attack", "steal": "item"}.get(target if option == "talk" else option, "item"), label, 24)
 	button.disabled = not enabled
 	button.pressed.connect(_send.bind(option, target, actor))
 	parent.add_child(button)

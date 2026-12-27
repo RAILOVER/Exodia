@@ -70,15 +70,18 @@ func _add_slot(record: Dictionary, preferred_slot: int) -> void:
 	card.add_child(actions)
 	if _pending_slot == slot_index:
 		actions.add_child(make_label("Supprimer définitivement cet emplacement ?", Style.RED, 16))
-		set_first_focus(make_button(actions, "Annuler", _cancel_delete))
-		make_button(actions, "Supprimer", _delete_slot.bind(slot_index))
+		var cancel := make_button(actions, "Annuler", _cancel_delete)
+		Hud.button(cancel, "flee", "Annuler", 22)
+		set_first_focus(cancel)
+		Hud.button(make_button(actions, "Supprimer", _delete_slot.bind(slot_index)), "quit", "Supprimer", 22)
 		return
 	var choose := make_button(actions, "Sauvegarder" if mode == "save" else "Charger", _choose.bind(record))
+	Hud.button(choose, "save", choose.text, 22)
 	choose.disabled = not at_camp if mode == "save" else record.empty
 	if preferred_slot == slot_index and not choose.disabled:
 		set_first_focus(choose)
 	if not record.empty:
-		make_button(actions, "Supprimer…", _confirm_delete.bind(slot_index))
+		Hud.button(make_button(actions, "Supprimer…", _confirm_delete.bind(slot_index)), "quit", "Supprimer…", 22)
 
 
 func _choose(record: Dictionary) -> void:

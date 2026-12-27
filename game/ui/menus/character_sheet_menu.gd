@@ -24,9 +24,10 @@ func _build() -> void:
 		var hero: Dictionary = party[index] if index < party.size() else {}
 		var text := "%s  ·  %d/%d PV%s" % [hero.get("name", "Envoyé %d" % (index + 1)),
 			hero.get("hp", 0), max_hp(hero), "  ·  MORT" if hero.get("dead", false) else ""]
-		var tab := make_button(strip, text, _select.bind(index))
+		var short_name: String = str(hero.get("name", index + 1)).get_slice(" ", 0)
+		var tab := make_button(strip, short_name, _select.bind(index))
+		Hud.button(tab, "humanism", text, 22)
 		tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		tab.tooltip_text = text
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.toggle_mode = true
 		if hero.get("dead", false):

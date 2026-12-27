@@ -35,7 +35,7 @@ func spawn_solo(_seed: int = 39) -> bool:
 	session._dice = Dice.new(SEED)
 	session._save_path = SAVE
 	for slot in range(3):
-		if not press("Valider cette fiche"):
+		if not press("Valider"):
 			return false
 	return press(str(state().party[0].name)) and expect(state().mode == "map", "the party sets out")
 

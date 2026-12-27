@@ -278,6 +278,7 @@
     },
     "z0_guardroom": {
       "name": "Le corps de garde",
+      "map_art": "res://assets/baked/zones/z2_vat_gardens/z2_room.png",
       "size": [
         12,
         14

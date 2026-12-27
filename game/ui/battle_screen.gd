@@ -14,7 +14,8 @@ const BAKED := "res://assets/baked/battle/"
 const ZoneArt = preload("res://ui/zone_art.gd")
 const Combat = preload("res://systems/combat.gd")
 const Shop = preload("res://systems/shop.gd")
-const Checks = preload("res://systems/checks.gd")
+const Items = preload("res://systems/items.gd")
+const Hud = preload("res://ui/hud_icons.gd")
 const StoryPanel = preload("res://ui/story_panel.gd")
 
 # --- repère de référence de la maquette (v9batt3.py / v8c.py) ---
@@ -33,7 +34,6 @@ const TARGET_ROW_H := 48.0
 const AIM_FROM := Vector2(1270, 460)
 const AIM_TO := Vector2(1010, 300)
 const CMD_RECT := Rect2(20, 1304, 300, 260)
-const CMD_ROW_H := 34.0
 const CARD_X0 := 340.0
 const CARD_W := 494.0
 const CARD_GAP := 16.0
@@ -44,7 +44,6 @@ const DIM := Color(0.275, 0.259, 0.243)
 const RED := Color(0.784, 0.157, 0.141)
 const BLOOD := Color(0.47, 0.071, 0.063)
 const SEL := Color(0.43, 0.078, 0.071)
-const CY := Color(0.314, 0.784, 0.824)
 const HURT := Color(0.667, 0.627, 0.569)
 const EFFECT := Color(0.9, 0.59, 0.55)
 const PANEL_BG := Color(0, 0, 0, 0.84)
@@ -65,6 +64,10 @@ var _target_line: Line2D
 var _flash: ColorRect
 var _story_panel: StoryPanel
 var _response: Label
+var _mercy: Control
+var _roll_box: HBoxContainer
+var _last_roll: Dictionary
+var _roll_tween: Tween
 var _can_control: Callable
 var _talk_open := false
 var _target_caption := " CIBLE "
@@ -151,6 +154,9 @@ func _ready() -> void:
 	_response.add_theme_stylebox_override("normal", _panel_style(BLOOD, false))
 	_response.add_theme_color_override("font_color", BONE)
 	add_child(_response)
+	_roll_box = HBoxContainer.new()
+	_roll_box.hide()
+	add_child(_roll_box)
 
 	_flash = ColorRect.new()
 	_flash.color = Color(0.55, 0.05, 0.04, 0.0)
@@ -237,39 +243,30 @@ func _layout() -> void:
 	_response.position = _rp(58, 154)
 	_response.size = Vector2(670, 0) * _scale
 	_response.add_theme_font_size_override("font_size", _font_size(24))
+	_roll_box.position = _rp(58, 78)
+	if _mercy != null:
+		_mercy.position = _rp(1270, 255)
 	_layout_card_contents()
 	_layout_titles()
 	_update_target_line()
 
 
-var _cmd_title: Label
 var _target_title: Label
 
 
 func _layout_titles() -> void:
 	# cartouche de titre mesuré : rectangle noir posé sur la bordure haute
-	if _cmd_title == null:
-		_cmd_title = Label.new()
-		_cmd_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_cmd_title.add_theme_color_override("font_color", BONE)
-		add_child(_cmd_title)
 	if _target_title == null:
 		_target_title = Label.new()
 		_target_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_target_title.add_theme_color_override("font_color", BONE)
 		add_child(_target_title)
 	_target_title.text = _target_caption
-	if _actor >= 0 and _actor < _state.get("party", []).size() and not _state.party[_actor].is_empty():
-		_cmd_title.text = " " + str(_state.party[_actor].name).to_upper() + " "
-	for label in [_cmd_title, _target_title]:
-		label.add_theme_font_override("font", _font)
-		label.add_theme_font_size_override("font_size", _font_size(14))
-	_cmd_title.position = _rp(CMD_RECT.position.x + 20, CMD_RECT.position.y) - Vector2(0, _font_size(14) * 0.75)
-	_cmd_title.visible = _cmd_panel.visible
+	_target_title.add_theme_font_override("font", _font)
+	_target_title.add_theme_font_size_override("font_size", _font_size(14))
 	_target_title.position = _rp(TARGET_RECT.position.x + 20, TARGET_RECT.position.y) - Vector2(0, _font_size(14) * 0.75)
 	_target_title.visible = _target_panel.visible
 	# fond noir derrière le cartouche
-	_cmd_title.add_theme_stylebox_override("normal", _title_bg())
 	_target_title.add_theme_stylebox_override("normal", _title_bg())
 
 
@@ -308,14 +305,21 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Calla
 		return  # appelé avant _ready : _ready rejouera show_snapshot
 	var c: Dictionary = _state.context
 	var combat: bool = mode == "combat"
-	if previous_mode != mode: _close_target_panel()
+	if previous_mode != mode:
+		_close_target_panel()
+		_roll_box.hide()
+		_last_roll.clear()
+	if _mercy != null:
+		remove_child(_mercy)
+		_mercy.queue_free()
+		_mercy = null
 	_actor = int(c.order[c.index]) if combat else int(c.engaged if mode == "special" and c.engaged >= 0 else c.actor)
 	var room_id := str(_state.get("map", "z0_outside"))
 	var room: Dictionary = _catalog.get("rooms", {}).get(room_id, {})
 	var zone: String = room.get("zone", _state.get("zone", "z0_gates"))
 	_bg.texture = ZoneArt.battle(zone, room_id)
 	if _bg.texture.resource_path.is_empty():
-		_bg.texture = ZoneArt.room(zone, room_id)
+		_bg.texture = ZoneArt.room(zone, room_id, room.get("map_art", ""))
 	_cmd_panel.visible = combat
 	_story_panel.visible = not combat
 	if combat:
@@ -325,12 +329,17 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Calla
 		else:
 			_monster.texture = ZoneArt.enemy(c.id)
 		_fill_commands()
+		if int(c.foe.mercy_goal) > 0:
+			_mercy = Hud.meter("mercy", c.foe.mercy, c.foe.mercy_goal, Hud.VIOLET, 370 * _scale, 54 * _scale, "Pitié")
+			add_child(_mercy)
+		var checked: Dictionary = snapshot.get("last_roll", {})
+		if not checked.is_empty() and checked != _last_roll:
+			_last_roll = checked.duplicate(true)
+			_show_roll(checked)
 		var notes: Array[String] = []
 		if not c.story_source.is_empty():
 			if c.surprised_enemy: notes.append("Vous avez pris l’adversaire de court.")
 			if c.surprise: notes.append("La cordée est prise de court.")
-		var roll: String = Checks.roll_text(c.story_roll)
-		if not roll.is_empty(): notes.append(roll)
 		if not c.get("talk_feedback", "").is_empty(): notes.append(c.talk_feedback)
 		_response.text = "\n".join(notes)
 		_response.visible = not notes.is_empty()
@@ -370,6 +379,21 @@ func flash_damage() -> void:
 	_shake_t = 0.3
 
 
+func _show_roll(checked: Dictionary) -> void:
+	for child: Node in _roll_box.get_children():
+		_roll_box.remove_child(child)
+		child.queue_free()
+	_roll_box.add_child(Hud.roll(checked, _catalog.characters.skills, 45 * _scale))
+	if _roll_tween != null:
+		_roll_tween.kill()
+	_roll_box.show()
+	_roll_box.modulate.a = 1
+	_roll_tween = create_tween()
+	_roll_tween.tween_interval(2.4)
+	_roll_tween.tween_property(_roll_box, "modulate:a", 0.0, 0.4)
+	_roll_tween.tween_callback(_roll_box.hide)
+
+
 func _process(delta: float) -> void:
 	if _shake_t > 0.0:
 		_shake_t -= delta
@@ -402,6 +426,8 @@ func _fill_commands() -> void:
 	if not allies.is_empty():
 		_menu.append({"label": "S'interposer", "kind": "submenu", "sub": "interpose"})
 	_menu.append({"label": "Fuir", "kind": "direct", "fields": {"option": "flee"}})
+	if c.foe.mercy_goal > 0 and c.foe.mercy >= c.foe.mercy_goal:
+		_menu.append({"label": "Épargner", "kind": "direct", "fields": {"option": "spare"}})
 	_build_command_rows()
 
 
@@ -413,14 +439,18 @@ func _build_command_rows() -> void:
 		var box := Control.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_cmd_panel.add_child(box)
-	_cmd_panel.add_theme_stylebox_override("panel", _panel_style(BONE, true, " " + str(_state.party[_actor].name).to_upper() + " "))
+	_cmd_panel.add_theme_stylebox_override("panel", _panel_style(BONE, true))
 	for i in range(_menu.size()):
 		var entry: Dictionary = _menu[i]
 		var button := Button.new()
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var id: String = entry.get("sub", entry.get("fields", {}).get("option", ""))
+		var icon_id: String = {"items": "item", "techniques": "technique"}.get(id, id)
+		Hud.button(button, icon_id, entry.label, _font_size(59))
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 		button.pressed.connect(_on_menu_chosen.bind(entry))
 		button.mouse_entered.connect(_select_command_row.bind(i))
+		button.focus_entered.connect(_select_command_row.bind(i))
 		_cmd_panel.get_child(0).add_child(button)
 		_cmd_rows.append({"button": button, "entry": entry})
 	_select_command_row(0)
@@ -431,11 +461,6 @@ func _select_command_row(index: int) -> void:
 		var row: Dictionary = _cmd_rows[i]
 		var button: Button = row.button
 		var selected: bool = i == index
-		var label: String = row.entry.label
-		button.text = ("▶ " if selected else "   ") + label
-		button.add_theme_font_override("font", _font)
-		button.add_theme_color_override("font_color", BONE if selected else GREY)
-		button.add_theme_color_override("font_hover_color", BONE)
 		var bg := StyleBoxFlat.new()
 		bg.bg_color = SEL if selected else Color(0, 0, 0, 0)
 		button.add_theme_stylebox_override("normal", bg)
@@ -452,10 +477,9 @@ func _layout_command_rows() -> void:
 	box.size = _cmd_panel.size
 	for i in range(_cmd_rows.size()):
 		var button: Button = _cmd_rows[i].button
-		var w: float = _cmd_panel.size.x - 24.0 * _scale
-		button.position = Vector2(12.0 * _scale, (20.0 + i * CMD_ROW_H) * _scale)
-		button.size = Vector2(w, 30.0 * _scale)
-		button.add_theme_font_size_override("font_size", _font_size(17))
+		button.position = Vector2(12 + (i % 3) * 92, 10 + floori(float(i) / 3) * 80) * _scale
+		button.size = Vector2(86, 74) * _scale
+		button.add_theme_constant_override("icon_max_width", _font_size(59))
 
 
 # ---------------------------------------------------------------------------
@@ -528,26 +552,31 @@ func _open_submenu(sub: String) -> void:
 		"talk":
 			var goal: int = c.foe.mercy_goal
 			var mercy: int = c.foe.mercy
-			_target_caption = " PARLER " if goal <= 0 else " PITIÉ · %s%s " % ["◆".repeat(mercy), "◇".repeat(goal - mercy)]
+			_target_caption = " PARLER "
 			for row: Dictionary in Combat.talk_choices(_state, _catalog, _actor):
 				var detail: String = "%s · DD %d" % [_catalog.characters.skills[row.skill].name, row.dc] if row.has("skill") else ""
 				_submenu.append({"label": row.label, "effect": detail, "fields": {"option": "talk", "target": row.id}})
 			if goal > 0 and mercy >= goal:
-				_submenu.push_front({"label": "Épargner", "effect": "Mettre fin à l’affrontement", "fields": {"option": "spare"}})
+				_submenu.push_front({"label": "Épargner", "icon": "spare", "fields": {"option": "spare"}})
 			if _submenu.is_empty():
 				_submenu.append({"label": "Plus rien à dire", "effect": "", "fields": {}})
 			_target_panel.visible = true
 		"items":
+			for id: String in hero.items:
+				if Items.usable(hero, id, true):
+					_submenu.append({"label": Items.definition(id).name, "icon": Hud.item(id),
+						"fields": {"option": "item", "target": id}})
 			if hero.torch_lit:
-				_submenu.append({"label": "Éteindre la torche", "effect": "", "fields": {"option": "extinguish_torch"}})
+				_submenu.append({"label": "Éteindre la torche", "icon": "light", "fields": {"option": "extinguish_torch"}})
 			if hero.lantern_ticks > 0:
-				_submenu.append({"label": "Poser la lanterne", "effect": "", "fields": {"option": "drop_lantern"}})
+				_submenu.append({"label": "Poser la lanterne", "icon": "lantern", "fields": {"option": "drop_lantern"}})
 			for member: Dictionary in _state.party:
 				if member.rank != hero.rank:
 					continue
-				_submenu.append({"label": "Bandage : " + member.name, "effect": "", "fields": {"option": "heal", "target": member.slot}})
+				if member.slot != _actor and int(hero.items.get("bandage", 0)) > 0:
+					_submenu.append({"label": member.name, "icon": Hud.item("bandage"), "fields": {"option": "heal", "target": member.slot}})
 				if hero.feat == "field_medic" and member.hp == 0 and member.death_successes < 3 and not c.get("medic_used", false):
-					_submenu.append({"label": "Stabiliser : " + member.name, "effect": "", "fields": {"option": "stabilize", "target": member.slot}})
+					_submenu.append({"label": "Stabiliser : " + member.name, "icon": "hp", "fields": {"option": "stabilize", "target": member.slot}})
 			if _submenu.is_empty():
 				_submenu.append({"label": "(rien à utiliser ici)", "effect": "", "fields": {}})
 			_target_panel.visible = true
@@ -584,6 +613,10 @@ func _build_target_rows(sub: String, attack_modes: Array[String]) -> void:
 		button.autowrap_mode = TextServer.AUTOWRAP_OFF
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 		button.clip_text = true
+		button.disabled = entry.fields.is_empty()
+		if entry.has("icon"):
+			button.text = entry.label
+			Hud.button(button, entry.icon, entry.label, _font_size(36))
 		button.pressed.connect(_on_target_chosen.bind(entry, sub))
 		button.mouse_entered.connect(_select_target_row.bind(i))
 		_target_panel.get_child(0).add_child(button)
@@ -658,7 +691,7 @@ func _select_target_row(index: int) -> void:
 		var button: Button = row.button
 		var selected: bool = i == index
 		var effect: String = row.entry.get("effect", "")
-		var text: String = ("▶ " if selected else "   ") + row.entry.label
+		var text: String = row.entry.label
 		if not effect.is_empty():
 			text += "\n      " + effect
 		button.text = text
@@ -766,19 +799,16 @@ func _fill_cards() -> void:
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		portrait.set_meta("ref_rect", Rect2(12, 14, 200 * 300.0 / 280.0, 200))
 		root.add_child(portrait)
-		var cls: String = str(hero.get("class_id", ""))
-		if _catalog.has("characters") and _catalog.characters.classes.has(cls):
-			cls = _catalog.characters.classes[cls].name
 		var rows_data: Array = [
 			{"key": "name", "text": str(hero.name).to_upper(), "size": 22, "color": BONE if active else HURT, "dy": 16},
-			{"key": "class", "text": cls, "size": 14, "color": GREY, "dy": 46},
-			{"key": "pv", "text": "PV   " + _bar(int(hero.hp), int(hero.hp_max), 12), "size": 14, "color": RED, "dy": 84},
-			{"key": "pvnum", "text": "     %d/%d" % [int(hero.hp), int(hero.hp_max)], "size": 14, "color": GREY, "dy": 104},
 		]
-		var hum: int = int(hero.get("humanism", 0))
-		var hum_color: Color = CY if hum > 50 else (Color(0.35, 0.59, 0.61) if hum > 30 else Color(0.59, 0.314, 0.63))
-		rows_data.append({"key": "hum", "text": "HUM  " + _bar(hum, 100, 12), "size": 14, "color": hum_color, "dy": 134})
-		rows_data.append({"key": "humnum", "text": "     %d/100" % hum, "size": 14, "color": GREY, "dy": 154})
+		var stats := VBoxContainer.new()
+		var side := maxf(13, 27 * _scale)
+		stats.add_child(Hud.meter("hp", hero.hp, hero.hp_max, Hud.RED, 142 * _scale, side, "Vie"))
+		stats.add_child(Hud.meter("humanism", hero.humanism, hero.humanism_max, Hud.VIOLET, 142 * _scale, side, "Humanisme"))
+		stats.add_child(Hud.wounds(hero.get("injuries", {}), side))
+		stats.set_meta("ref_pos", Vector2(238, 57))
+		root.add_child(stats)
 		var statuses: Array[String] = []
 		if hero.get("carried", false):
 			statuses.append("porté")
@@ -818,12 +848,5 @@ func _layout_card_contents() -> void:
 				var pos: Vector2 = child.get_meta("ref_pos")
 				child.position = pos * _scale
 				child.add_theme_font_size_override("font_size", _font_size(child.get_meta("ref_size")))
-
-
-func _layout_card_contents_on_resize() -> void:
-	_layout_card_contents()
-
-
-func _bar(value: int, maximum: int, width: int) -> String:
-	var filled: int = clampi(int(round(width * float(value) / float(maximum))), 0, width)
-	return "█".repeat(filled) + "░".repeat(width - filled)
+			elif child is VBoxContainer:
+				child.position = child.get_meta("ref_pos") * _scale

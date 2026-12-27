@@ -17,6 +17,8 @@ const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
 const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
 const Items = preload("res://systems/items.gd")
+const Hud = preload("res://ui/hud_icons.gd")
+const CreationPreview = preload("res://ui/lobby/creation_preview.gd")
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
@@ -59,6 +61,8 @@ var _end_card_overlay: Control
 var _end_menu: MenuList
 var _end_card_visible := false
 var _shown_zone := ""
+var _shown_mode := ""
+var _creation_art: VBoxContainer
 
 func bind_coop(coop: CoopSession) -> void:
 	_coop = coop
@@ -95,6 +99,10 @@ func _ready() -> void:
 	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_view.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	story_column.add_child(_view)
+	_creation_art = CreationPreview.new()
+	_creation_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_creation_art.hide()
+	story_column.add_child(_creation_art)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.x = 350
 	middle.add_child(scroll)
@@ -186,9 +194,7 @@ func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 			audio.call("play_cue", "ui_back")
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
 		if _explore.visible:
-			var lines := _lines.duplicate()
-			lines.push_front("Action indisponible pour cet envoyé.")
-			_explore.set_log_lines(lines)
+			_explore.show_notice("Action indisponible.")
 		if _battle.visible:
 			_battle.show_feedback("Action indisponible pour cet envoyé.")
 
@@ -230,9 +236,12 @@ func _render(snapshot: Dictionary) -> void:
 	if _end_card_visible:
 		return
 	var zone := str(_state.get("zone", ""))
-	if not _shown_zone.is_empty() and zone != _shown_zone:
+	var mode: String = _state.mode
+	if (not _shown_zone.is_empty() and zone != _shown_zone) or (not _shown_mode.is_empty()
+			and mode != _shown_mode and (mode in ["map", "combat", "creation"] or _shown_mode == "combat")):
 		LoadingScreen.flash(get_tree())
 	_shown_zone = zone
+	_shown_mode = mode
 	if _state.mode != "defeat" and _game_over != null:
 		_game_over.hide()
 		_game_over.queue_free()
@@ -276,19 +285,21 @@ func _render(snapshot: Dictionary) -> void:
 			child.queue_free()
 		_margin.visible = false
 		_explore.show_snapshot(snapshot, _data)
-		_explore.set_log_lines(_lines)
 		_render_map()
 		if _pause_overlay != null and _pause_overlay.visible:
 			_update_pause()
 		return
 	_explore.visible = false
 	_margin.visible = true
+	_creation_art.hide()
+	_view.show()
 	for child: Node in _actions.get_children():
 		_actions.remove_child(child)
 		child.queue_free()
 	if _coop != null:
-		_button("Quitter la partie", _coop.leave_lobby)
+		Hud.button(_button("Quitter", _coop.leave_lobby), "quit", "Quitter la partie")
 	if _state.mode == "creation":
+		_margin.theme = ThemeStyle.load_theme()
 		_render_creation()
 		return
 	_view.add_theme_font_size_override("font_size", 15)
@@ -325,13 +336,7 @@ func _event(event: Dictionary) -> void:
 	if event.type in ["checkpoint", "restored"] and is_inside_tree():
 		LoadingScreen.flash(get_tree())
 	match event.type:
-		"roll":
-			var bonuses: Array[String] = []
-			for label: String in event.bonuses:
-				bonuses.append("%s %+d" % [label, event.bonuses[label]])
-			_lines.append("%s : d20 %s → %d ; %s = %d / DD %d (%s)" % [
-				event.label, str(event.faces), event.natural, ", ".join(bonuses), event.total, event.dc,
-				"réussi" if event.success else "raté"])
+		"roll": pass
 		"damage_roll":
 			var faces: String = str(event.roll.faces) + " → " if event.roll.has("faces") else ""
 			_lines.append("Dégâts : %s%d" % [faces, event.roll.total])
@@ -356,8 +361,8 @@ func _event(event: Dictionary) -> void:
 			if event.has("text"): _lines.append(event.text)
 	while _lines.size() > 4: _lines.pop_front()
 	_log.text = "\n".join(_lines)
-	if _explore.visible:
-		_explore.set_log_lines(_lines)
+	if _explore.visible and event.type in ["line", "clue", "gate_open", "terrain", "checkpoint", "save_failed"]:
+		_explore.show_notice(str(event.get("text", "")))
 
 func _preset(index: int) -> void:
 	_draft = _data.characters.presets[index].duplicate(true)
@@ -393,14 +398,27 @@ func _dictionary_choices(key: String, values: Dictionary) -> void:
 	for id: String in values:
 		var entry: Variant = values[id]
 		var label: String = entry.name if entry is Dictionary else str(entry)
-		_button(("%s " % ("✓" if _draft[key] == id else " ")) + label, _field.bind(key, id))
+		var icon_id: String = {"lineage": "humanism", "class_id": "attack", "background": "journal",
+			"feat": "technique", "rank": "guard", "anchor": "mercy", "temperament": "talk"}.get(key, "item")
+		var button := _creation_button(label, icon_id, _field.bind(key, id))
+		button.button_pressed = _draft[key] == id
+
+func _creation_button(label: String, icon_id: String, action: Callable) -> Button:
+	var button := _button(label.get_slice(" ", 0), action)
+	button.toggle_mode = true
+	button.custom_minimum_size.y = 34
+	Hud.button(button, icon_id, label, 27)
+	return button
 
 func _number(label: String, value: int, minimum: int, maximum: int, change: Callable) -> void:
 	var row := HBoxContainer.new()
-	var name_label := Label.new()
-	name_label.text = label
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
+	if label.to_lower() in Characters.ABILITIES:
+		row.add_child(Hud.art("stat_" + label.to_lower(), Vector2(25, 25)))
+	else:
+		var name_label := Label.new()
+		name_label.text = label
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
 	var spin := SpinBox.new()
 	spin.min_value = minimum
 	spin.max_value = maximum
@@ -422,11 +440,9 @@ func _set_skill(skill: String) -> void:
 	_render(_state)
 
 func _creation_preview() -> void:
-	var spent := 0
-	for ability: String in Characters.ABILITIES: spent += int(Characters.POINT_COST[int(_draft.abilities[ability]) - 8])
-	_view.text = "%s\n\n%s · %s · %s\n\nPoints : %d / 27\n%s\nBonus +2 : %s · +1 : %s\n\nCompétences choisies : %s" % [
-		_draft.name, _data.characters.lineages[_draft.lineage].name, _data.characters.backgrounds[_draft.background].name,
-		_data.characters.classes[_draft.class_id].name, spent, str(_draft.abilities), _draft.bonus_two, _draft.bonus_one, ", ".join(_draft.skills)]
+	_view.hide()
+	_creation_art.show()
+	_creation_art.show_draft(_draft, _data.characters)
 
 func _is_offline() -> bool:
 	return _coop == null or (_coop.is_game_host() and _coop.transport.mode == NetTransport.MODE_SOLO)
@@ -436,14 +452,15 @@ func _has_camp_save() -> bool:
 
 func _render_creation() -> void:
 	if _is_offline() and _has_camp_save():
-		_action("Charger le dernier feu", "load", 0)
+		var load_button := _action("Charger", "load", 0)
+		if load_button != null: Hud.button(load_button, "save", "Charger le dernier feu")
 	if _coop != null and not _prepare_coop_sheet():
 		var complete: bool = _state.party.all(func(hero: Dictionary) -> bool: return not hero.is_empty())
 		_title.text = "Les Portes — Choisir le meneur" if complete else "Les Portes — Création en cours"
 		_view.text = _party_text()
 		if complete and _coop.is_game_host():
 			for hero: Dictionary in _state.party:
-				_action(hero.name, "start", hero.slot)
+				_creation_start(hero)
 		else:
 			_heading("En attente des autres envoyés.")
 		return
@@ -451,7 +468,7 @@ func _render_creation() -> void:
 		_title.text = "Les Portes — Choisir le meneur"
 		_view.text = _party_text()
 		for hero: Dictionary in _state.party:
-			_action(hero.name, "start", hero.slot)
+			_creation_start(hero)
 		return
 	var steps: Array[String] = ["Lignée", "Historique", "Classe", "Caractéristiques", "Compétences",
 		"Don", "Équipement et rang", "Ancrage, Lien, Tempérament", "Apparence et nom"]
@@ -459,7 +476,7 @@ func _render_creation() -> void:
 	_creation_preview()
 	if _page == 0:
 		for index in _data.characters.presets.size():
-			_button("Prêt à jouer : " + _data.characters.presets[index].name, _select_preset.bind(index))
+			_creation_button(_data.characters.presets[index].name, "save", _select_preset.bind(index))
 		_dictionary_choices("lineage", _data.characters.lineages)
 	elif _page == 1: _dictionary_choices("background", _data.characters.backgrounds)
 	elif _page == 2: _dictionary_choices("class_id", _data.characters.classes)
@@ -469,24 +486,30 @@ func _render_creation() -> void:
 		for key: String in ["bonus_two", "bonus_one"]:
 			_heading("Bonus +2" if key == "bonus_two" else "Bonus +1")
 			for ability: String in Characters.ABILITIES:
-				_button(ability.to_upper(), _field.bind(key, ability))
+				var button := _creation_button(ability.to_upper(), "stat_" + ability, _field.bind(key, ability))
+				button.button_pressed = _draft[key] == ability
 	elif _page == 4:
 		var job: Dictionary = _data.characters.classes[_draft.class_id]
 		_heading("%d choix de classe, plus les choix libres." % job.choices)
 		_heading("Historique : " + ", ".join(_data.characters.backgrounds[_draft.background].skills))
 		for skill: String in _data.characters.skills:
-			_button(("%s " % ("✓" if skill in _draft.skills else " ")) + _data.characters.skills[skill].name, _set_skill.bind(skill))
+			var skill_data: Dictionary = _data.characters.skills[skill]
+			var button := _creation_button(skill_data.name, "stat_" + skill_data.ability, _set_skill.bind(skill))
+			button.button_pressed = skill in _draft.skills
 	elif _page == 5: _dictionary_choices("feat", _data.characters.feats)
 	elif _page == 6:
 		var kits: Array = _data.characters.classes[_draft.class_id].kits
 		for index in kits.size():
 			var kit: Dictionary = kits[index]
-			_button(("%s " % ("✓" if _draft.loadout == index else " ")) + kit.weapon, _field.bind("loadout", index))
+			var button := _creation_button(kit.weapon, "attack", _field.bind("loadout", index))
+			button.button_pressed = _draft.loadout == index
 		_dictionary_choices("rank", {"front": "Avant", "back": "Arrière"})
 	elif _page == 7:
 		_dictionary_choices("anchor", _data.characters.anchors)
 		for slot in range(3):
-			if slot != _slot: _button("Lien : envoyé %d%s" % [slot + 1, " ✓" if _draft.bond == slot else ""], _field.bind("bond", slot))
+			if slot != _slot:
+				var button := _creation_button(str(slot + 1), "interpose", _field.bind("bond", slot))
+				button.button_pressed = _draft.bond == slot
 		_dictionary_choices("temperament", _data.characters.temperaments)
 	else:
 		var input := LineEdit.new()
@@ -502,9 +525,16 @@ func _render_creation() -> void:
 		pronoun.select(pronouns.find(_draft.appearance.get("pronoun", "iel")))
 		pronoun.item_selected.connect(func(index: int) -> void: _draft.appearance.pronoun = pronouns[index])
 		_actions.add_child(pronoun)
-	if _page < steps.size() - 1: _button("Étape suivante", _goto.bind(_page + 1))
-	if _page > 0: _button("Étape précédente", _goto.bind(_page - 1))
-	_button("Valider cette fiche", _next_slot)
+	if _page < steps.size() - 1: _creation_button("Suivant", "map", _goto.bind(_page + 1))
+	if _page > 0: _creation_button("Retour", "flee", _goto.bind(_page - 1))
+	_creation_button("Valider", "save", _next_slot)
+
+
+func _creation_start(hero: Dictionary) -> void:
+	var hero_name: String = hero.name
+	var button := _action(hero_name.get_slice(" ", 0), "start", hero.slot)
+	if button != null:
+		Hud.button(button, "interpose", hero_name)
 
 func _prepare_coop_sheet() -> bool:
 	if _slot >= 0 and _state.party[_slot].is_empty() and _coop.can_control_slot(_slot):
@@ -558,7 +588,7 @@ func _render_map() -> void:
 		if action == "vat":
 			_context_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"}, tile)
 		if action != "table":
-			_context_action(event.name, "interact", leader, {"option": id}, tile)
+			_context_action(event.name, "interact", leader, {"option": id}, tile, Hud.interaction(event))
 		match action:
 			"winch":
 				if has_help:
@@ -590,12 +620,21 @@ func _render_map() -> void:
 			_context_action(light.get("name", "Brasero") + (" : éteindre" if lit else " : allumer"), "light", leader,
 				{"option": "toggle_fixed", "target": light.id}, tile)
 	if _state.flags.has("z0_vat_done"): _context_action("Bilan", "summary", leader, {}, [])
-	_explore.finish_context(_primary_context.get("tile", []))
+	_explore.finish_context()
 
-func _context_action(label: String, kind: String, actor: int, fields: Dictionary, tile: Array) -> void:
+func _context_action(label: String, kind: String, actor: int, fields: Dictionary, tile: Array, icon_id := "") -> void:
 	var primary := _primary_context.is_empty()
-	var button := _action(("[E]  " if primary else "     ") + label, kind, actor, fields)
-	if button != null and primary:
+	var button := _action("", kind, actor, fields)
+	if button == null:
+		return
+	var hint_icon := icon_id
+	if hint_icon.is_empty():
+		hint_icon = "lantern" if kind == "light" else str({
+			"rest": "ration", "anchor": "humanism", "examine": "journal", "stealth": "guard",
+			"assist": "interpose", "medicine": "hp", "technology": "technique"
+		}.get(fields.get("method", ""), "item"))
+	_explore.style_action(button, hint_icon, label, primary)
+	if primary:
 		_primary_context = {"kind": kind, "actor": actor, "fields": fields, "tile": tile}
 
 func _has_light_hand(hero: Dictionary) -> bool:
@@ -692,26 +731,34 @@ func _inventory_actions(hero: Dictionary, parent: Control) -> void:
 	for id: String in hero.implants.values():
 		var implant: Dictionary = _data.implants.get(id, {})
 		if not implant.is_empty() and Shop.available_power(hero, implant, id, _state):
-			_action(implant.name, "use_implant", hero.slot, {"target": id}, parent)
+			_inventory_button(implant.name, implant.icon, "use_implant", hero.slot, {"target": id}, parent)
 	for item: String in ["ration", "torch", "potion"]:
 		var count := int(hero.items.get(item, 0))
 		if count > 0 and (item != "torch" or light_hand):
-			_action("%s ×%d" % [ITEM_NAMES[item], count], "use", hero.slot, {"option": item}, parent)
+			_inventory_button(ITEM_NAMES[item], Hud.item(item), "use", hero.slot, {"option": item}, parent)
 	if hero.get("torch_lit", false):
-		_action("Éteindre la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "extinguish_torch"}, parent)
+		_inventory_button("Éteindre la torche", "light", "light", hero.slot, {"option": "extinguish_torch"}, parent)
 	elif light_hand and hero.get("torch_steps", 0) > 0:
-		_action("Rallumer la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "light_torch"}, parent)
+		_inventory_button("Rallumer la torche", "light", "light", hero.slot, {"option": "light_torch"}, parent)
 	if int(hero.items.get("lantern", 0)) > 0:
 		if light_hand and int(hero.items.get("oil", 0)) > 0:
-			_action("Allumer la lanterne", "light", hero.slot, {"option": "light_lantern"}, parent)
-		_action("Poser la lanterne (%d)" % hero.lantern_ticks, "light", hero.slot, {"option": "drop_lantern"}, parent)
-	_action("Passer à l’arrière" if hero.rank == "front" else "Passer à l’avant", "rank", hero.slot,
+			_inventory_button("Allumer la lanterne", "lantern", "light", hero.slot, {"option": "light_lantern"}, parent)
+		_inventory_button("Poser la lanterne", "lantern", "light", hero.slot, {"option": "drop_lantern"}, parent)
+	_inventory_button("Passer à l’arrière" if hero.rank == "front" else "Passer à l’avant", "guard", "rank", hero.slot,
 		{"option": "back" if hero.rank == "front" else "front"}, parent)
 	for id: String in hero.items:
 		if Items.usable(hero, id):
-			_action(Items.definition(id).name, "use", hero.slot, {"option": id}, parent)
+			_inventory_button(Items.definition(id).name, Hud.item(id), "use", hero.slot, {"option": id}, parent)
 	for slot: String in hero.get("gear", {}):
-		_action("Ranger : " + Items.definition(hero.gear[slot]).name, "use", hero.slot, {"option": Items.UNEQUIP + slot}, parent)
+		var id: String = hero.gear[slot]
+		_inventory_button("Ranger : " + Items.definition(id).name, Hud.item(id), "use", hero.slot, {"option": Items.UNEQUIP + slot}, parent)
+
+
+func _inventory_button(hint: String, icon_id: String, kind: String, actor: int, fields: Dictionary, parent: Control) -> void:
+	var button := _action("", kind, actor, fields, parent)
+	if button != null:
+		button.custom_minimum_size = Vector2(38, 38)
+		Hud.button(button, icon_id, hint, 30)
 
 func _discard_pause() -> void:
 	if _pause_overlay != null:
@@ -788,8 +835,7 @@ func _show_demo_end_card() -> void:
 
 	_end_menu = MenuList.new()
 	_end_menu.font_size = maxi(18, int(round(size.y * 0.026)))
-	var entries: Array[String] = ["Retour au menu", "Quitter"]
-	_end_menu.set_entries(entries)
+	_end_menu.set_entries(["Titre", "Quitter"], ["map", "quit"])
 	_end_menu.activated.connect(_on_end_menu_activated)
 	panel.add_child(_end_menu)
 
@@ -839,7 +885,7 @@ func _show_zone_ending(ending: Dictionary, credits: Array) -> void:
 	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
 	content.add_child(panel)
 	_end_menu = MenuList.new()
-	_end_menu.set_entries(["Retour au menu", "Quitter"])
+	_end_menu.set_entries(["Titre", "Quitter"], ["map", "quit"])
 	_end_menu.activated.connect(_on_end_menu_activated)
 	panel.add_child(_end_menu)
 	_roll_ending_credits.call_deferred(viewport, roll)

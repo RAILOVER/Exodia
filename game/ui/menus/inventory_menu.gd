@@ -19,13 +19,12 @@ var state: Dictionary = {}
 var party_actions: Callable
 var _items: VBoxContainer
 var _detail_name: Label
-var _detail_group: Label
-var _detail_owner: Label
+var _detail_art: TextureRect
 var _detail_description: Label
 
 
 func _build() -> void:
-	make_sections("Inventaire", "RESSOURCES ET PAQUETAGES", false)
+	make_sections("Inventaire", "", false)
 	var layout := HBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
 	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -40,13 +39,10 @@ func _build() -> void:
 	_items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_scroll.add_child(_items)
 	var detail := make_panel(layout, Style.DIM)
-	detail.add_child(make_label("OBJET SÉLECTIONNÉ", Style.GREY, 15))
+	_detail_art = Hud.art("", Vector2(0, 172))
+	detail.add_child(_detail_art)
 	_detail_name = make_label("—", Style.BONE, 26)
 	detail.add_child(_detail_name)
-	_detail_group = make_label("Aucun objet sélectionné", Style.GREY, 16)
-	detail.add_child(_detail_group)
-	_detail_owner = make_label("", Style.BONE, 17)
-	detail.add_child(_detail_owner)
 	_detail_description = make_label("", Style.BONE, 17)
 	detail.add_child(_detail_description)
 	refresh(state)
@@ -59,8 +55,7 @@ func refresh(snapshot: Dictionary) -> void:
 		_items.remove_child(child)
 		child.queue_free()
 	_detail_name.text = "—"
-	_detail_group.text = "Aucun objet sélectionné"
-	_detail_owner.text = ""
+	_detail_art.texture = null
 	_detail_description.text = ""
 	var party: Array = state.get("party", [])
 	var shared := _normalize(state.get("inventory", state.get("items", {})))
@@ -76,29 +71,33 @@ func refresh(snapshot: Dictionary) -> void:
 	for index in party.size():
 		var hero: Dictionary = party[index]
 		_add_group(_items, str(hero.get("name", "Envoyé %d" % (index + 1))),
-			_normalize(hero.get("inventory", hero.get("items", {}))))
+			_normalize(hero.get("inventory", hero.get("items", {}))), hero)
 		if party_actions.is_valid():
 			var actions := HFlowContainer.new()
 			_items.add_child(actions)
 			party_actions.call(hero, actions)
 
 
-func _add_group(column: VBoxContainer, title: String, items: Dictionary) -> void:
+func _add_group(column: VBoxContainer, title: String, items: Dictionary, hero := {}) -> void:
 	column.add_child(make_label(title, Style.GREY, 16))
+	if hero.has("hp_max") and hero.has("humanism_max"):
+		column.add_child(Hud.stats(hero, 42, 23))
 	if items.is_empty():
-		column.add_child(make_label("Aucun objet.", Style.GREY, 15))
+		column.add_child(make_label("—", Style.GREY, 15))
+	var slots := HFlowContainer.new()
+	column.add_child(slots)
 	for item: Dictionary in items.values():
-		var action := _show_item.bind(item, title)
-		var button := make_button(column, "%s  ×%d" % [item.name, item.count], action)
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var action := _show_item.bind(item)
+		var button := make_button(slots, "×%d" % item.count, action)
+		button.custom_minimum_size = Vector2(74, 50)
+		Hud.button(button, Hud.item(item.id), item.name, 36)
 		button.focus_entered.connect(action)
 	column.add_child(HSeparator.new())
 
 
-func _show_item(item: Dictionary, owner: String) -> void:
+func _show_item(item: Dictionary) -> void:
 	_detail_name.text = item.name
-	_detail_group.text = item.category
-	_detail_owner.text = "%s  /  Quantité : %d" % [owner, item.count]
+	_detail_art.texture = Hud.texture(Hud.item(item.id))
 	_detail_description.text = item.description
 
 

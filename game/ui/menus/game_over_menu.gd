@@ -72,7 +72,7 @@ func _build() -> void:
 	var cause: String = cause_of_death if not cause_of_death.is_empty() else _cause_label(str(context.get("cause", "")))
 	words.add_child(make_label(cause, Style.GREY, 19))
 	menu = MenuList.new()
-	menu.set_entries(["Recommencer depuis le dernier camp", "Retour au menu"])
+	menu.set_entries(["Camp", "Titre"], ["save", "map"])
 	menu.set_entry_enabled(0, has_checkpoint)
 	menu.activated.connect(_activate)
 	content.add_child(menu)
