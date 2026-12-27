@@ -1,0 +1,35 @@
+{
+  "proposition": "[PROPOSITION]",
+  "cutscenes": [
+    {
+      "id": "z9_confession_death",
+      "title": "AVEU COMPLET",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "close",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "MEDUSA",
+          "text": "« Merci, {hero} ! Nous vous écoutons. » La porte claque, les sangles se serrent.",
+          "duration": 2.8,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "absolved",
+          "frame": "res://assets/baked/cutscenes/vat_04_consumed.png",
+          "speaker": "MEDUSA",
+          "text": "La Voix retire les souvenirs un à un. Quand la porte s’ouvre, {hero} sourit, et ne respire plus.",
+          "duration": 3.2,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "horror_hit",
+          "shake": false
+        }
+      ]
+    }
+  ]
+}

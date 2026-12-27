@@ -1,0 +1,297 @@
+{
+  "z9_sermon_dlg": {
+    "name": "Le sermon de la Voix",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "highest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z9_pulpit_intro",
+    "nodes": {
+      "z9_pulpit_intro": {
+        "text": "Sur l’écran du Prêcheur, un visage de femme sourit. « Asseyez-vous ! La Voix va parler d’Elle. »",
+        "options": [
+          {
+            "id": "z9_sermon_listen",
+            "label": "Écouter jusqu’au bout",
+            "next": "z9_doctrine"
+          },
+          {
+            "id": "z9_sermon_cut",
+            "label": "Couper la voix au pupitre",
+            "skill": "technology",
+            "dc": 14,
+            "next": "z9_silenced",
+            "on_fail_fight": {
+              "enemy": "z9_preacher",
+              "starts": "enemy",
+              "terrain": "upper_city"
+            },
+            "failure": {
+              "text": "Le larsen déchire la nef. Toutes les têtes se tournent."
+            }
+          },
+          {
+            "id": "z9_sermon_kneel",
+            "label": "S’agenouiller avec les Fidèles",
+            "effects": {
+              "humanism": -6,
+              "flag": "z9_knelt",
+              "text": "Vos genoux touchent la pierre. L’écran vous remercie par votre nom."
+            }
+          }
+        ]
+      },
+      "z9_doctrine": {
+        "text": "« Seule, la nuit de son anniversaire, Elle marcha. Ceux d’en bas lui prirent ce qui ne se rend pas. Medusa L’a rendue : sans peine, souriante. »",
+        "options": [
+          {
+            "id": "z9_sermon_face",
+            "label": "Dire qu’un sourire rendu n’est pas une personne",
+            "skill": "persuasion",
+            "dc": 14,
+            "next": "z9_doubt",
+            "on_fail_fight": {
+              "enemy": "z9_preacher",
+              "starts": "enemy",
+              "terrain": "upper_city"
+            },
+            "advantage_flag": "z9_votive_seen",
+            "failure": {
+              "text": "« Blasphème ! » Le sourire s’élargit."
+            }
+          },
+          {
+            "id": "z9_sermon_father",
+            "label": "Demander pourquoi son père n’est pas venu",
+            "skill": "history",
+            "dc": 12,
+            "next": "z9_father",
+            "on_fail_fight": {
+              "enemy": "z9_preacher",
+              "starts": "enemy",
+              "terrain": "upper_city"
+            },
+            "failure": {
+              "text": "« La question n’est pas au programme. »"
+            }
+          },
+          {
+            "id": "z9_sermon_amen",
+            "label": "Répondre « amen »",
+            "effects": {
+              "humanism": -5,
+              "flag": "z9_knelt",
+              "text": "Le mot reste dans votre bouche avec une voix qui n’est pas la vôtre."
+            }
+          }
+        ]
+      },
+      "z9_father": {
+        "text": "« Medusa a dit : reste. Il est resté. Béni soit le père qui obéit ! » Les Fidèles répètent.",
+        "options": [
+          {
+            "id": "z9_sermon_alone",
+            "label": "Répondre : « Obéir l’a laissée seule »",
+            "skill": "persuasion",
+            "dc": 13,
+            "next": "z9_doubt",
+            "on_fail_fight": {
+              "enemy": "z9_preacher",
+              "starts": "enemy",
+              "terrain": "upper_city"
+            },
+            "failure": {
+              "text": "Les Fidèles se lèvent d’un seul mouvement."
+            }
+          },
+          {
+            "id": "z9_sermon_blessed",
+            "label": "Répéter « béni soit-il »",
+            "effects": {
+              "humanism": -4,
+              "flag": "z9_knelt",
+              "text": "La Voix applaudit."
+            }
+          }
+        ]
+      },
+      "z9_doubt": {
+        "text": "L’écran saute. Une autre voix perce, coupée : « …consigne… erreur… » Les Fidèles relèvent la tête.",
+        "options": [
+          {
+            "id": "z9_sermon_release",
+            "label": "Dire aux Fidèles de rentrer chez eux",
+            "effects": {
+              "humanism": 4,
+              "flag": "z9_flock_freed",
+              "text": "Un à un, ils se lèvent sans qu’on le leur ait ordonné."
+            }
+          },
+          {
+            "id": "z9_sermon_tear",
+            "label": "Arracher l’écran du Prêcheur",
+            "fight": {
+              "enemy": "z9_preacher",
+              "starts": "party",
+              "terrain": "upper_city"
+            }
+          }
+        ]
+      },
+      "z9_silenced": {
+        "text": "La voix se coupe. Les Fidèles attendent une consigne qui ne vient pas.",
+        "options": [
+          {
+            "id": "z9_sermon_send_home",
+            "label": "Leur dire de rentrer",
+            "effects": {
+              "humanism": 2,
+              "flag": "z9_flock_freed"
+            }
+          },
+          {
+            "id": "z9_sermon_leave_waiting",
+            "label": "Les laisser attendre",
+            "effects": {
+              "text": "Ils restent assis, les mains ouvertes."
+            }
+          }
+        ]
+      }
+    },
+    "npc": "z9_preacher"
+  },
+  "z9_punitive_booth_dlg": {
+    "name": "Confessionnal ouvert",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z9_booth_prompt",
+    "nodes": {
+      "z9_booth_prompt": {
+        "text": "Un siège capitonné, des sangles rentrées. La Voix : « Confessez-vous ! La porte se ferme toute seule. Pardon garanti ! »",
+        "options": [
+          {
+            "id": "z9_booth_sit",
+            "label": "S’asseoir et se confesser",
+            "effects": {
+              "cutscene": "z9_confession_death",
+              "defeat": "z9_confession_death"
+            }
+          },
+          {
+            "id": "z9_booth_probe",
+            "label": "Sonder le siège avec une lame (Investigation DD 12)",
+            "skill": "investigation",
+            "dc": 12,
+            "effects": {
+              "flag": "z9_booth_exposed",
+              "items": {
+                "potion": 1
+              },
+              "text": "La lame déclenche les sangles à vide. Une fiole roule de sous le siège."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "Un claquement sec sous le velours. Vous retirez la main à temps."
+            }
+          },
+          {
+            "id": "z9_booth_leave",
+            "label": "Refuser d’entrer",
+            "effects": {
+              "flag": "z9_booth_refused",
+              "humanism": 1,
+              "text": "La Voix répète son invitation à personne."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z9_relic_dlg": {
+    "name": "Reliquaire de la Clef",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "highest:wis",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z9_relic_case",
+    "nodes": {
+      "z9_relic_case": {
+        "text": "Sous le verre, un pain de cire noire garde en creux la forme d’une clef ancienne.",
+        "options": [
+          {
+            "id": "z9_relic_take",
+            "label": "Prendre l’empreinte",
+            "effects": {
+              "items": {
+                "z9_key_mold": 1
+              },
+              "flag": "z9_has_key_mold",
+              "text": "Empreinte de la Clef Ancienne. La cire est tiède après cinquante ans."
+            }
+          },
+          {
+            "id": "z9_relic_leave",
+            "label": "Sceller le verre pour toujours",
+            "effects": {
+              "flag": "z9_key_mold_left",
+              "text": "La cire reste loin de la Voix. Le verre ne se rouvrira plus."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "z9_altar_dlg": {
+    "name": "Autel de la Voix joyeuse",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z9_altar_face",
+    "nodes": {
+      "z9_altar_face": {
+        "text": "Le visage d’Elle couvre l’autel, la bouche trop large. « Bienvenue ! Restez. On s’occupe de tout. »",
+        "options": [
+          {
+            "id": "z9_altar_key",
+            "label": "Présenter l’empreinte de la Clef",
+            "requires_item": "z9_key_mold",
+            "effects": {
+              "humanism": 4,
+              "flag": "z9_voice_cracked",
+              "text": "L’écran bégaie. Une autre voix, la vraie Medusa : « …retirez… la clef… pas lui… »"
+            }
+          },
+          {
+            "id": "z9_altar_stay",
+            "label": "Accepter de rester un moment",
+            "effects": {
+              "humanism": -8,
+              "flag": "z9_voice_welcomed",
+              "text": "La chaleur est douce. Quand vous vous relevez, il vous manque une heure."
+            }
+          },
+          {
+            "id": "z9_altar_refuse",
+            "label": "Lui tourner le dos",
+            "effects": {
+              "humanism": 2,
+              "flag": "z9_voice_refused",
+              "text": "Derrière vous, le rire s’arrête net."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

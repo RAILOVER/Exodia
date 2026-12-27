@@ -1,0 +1,166 @@
+{
+  "map_transitions": {
+    "z1_west_arcade>z9_parvis": {
+      "cue": "door_enter_castle"
+    },
+    "z9_parvis>z1_west_arcade": {
+      "cue": "door_exit_castle"
+    },
+    "z9_sanctuary>z9_parvis": {
+      "cue": "step_stone"
+    },
+    "z9_parvis>z9_nave": {
+      "cue": "step_stone"
+    },
+    "z9_nave>z9_parvis": {
+      "cue": "step_stone"
+    },
+    "z9_nave>z9_confessional": {
+      "cue": "step_stone"
+    },
+    "z9_confessional>z9_nave": {
+      "cue": "step_stone"
+    },
+    "z9_nave>z9_pulpit": {
+      "cue": "step_stone"
+    },
+    "z9_pulpit>z9_nave": {
+      "cue": "step_stone"
+    },
+    "z9_nave>z9_reliquary": {
+      "cue": "step_stone"
+    },
+    "z9_reliquary>z9_nave": {
+      "cue": "step_stone"
+    },
+    "z9_pulpit>z9_sanctuary": {
+      "cue": "step_stone"
+    },
+    "z9_sanctuary>z9_pulpit": {
+      "cue": "step_stone"
+    }
+  },
+  "footsteps": {
+    "z9_parvis": "step_stone",
+    "z9_nave": "step_stone",
+    "z9_confessional": "step_stone",
+    "z9_pulpit": "step_stone",
+    "z9_reliquary": "step_stone",
+    "z9_sanctuary": "step_stone"
+  },
+  "music": {
+    "map:z9_parvis": "music_explore_castle",
+    "map:z9_nave": "music_explore_castle",
+    "map:z9_confessional": "music_explore_castle",
+    "map:z9_pulpit": "music_explore_castle",
+    "map:z9_reliquary": "music_explore_castle",
+    "map:z9_sanctuary": "music_explore_castle",
+    "combat:z9_preacher": "music_combat_boss"
+  },
+  "ambience": {
+    "map:z9_parvis": "amb_upper_city",
+    "map:z9_nave": "amb_guardroom",
+    "map:z9_confessional": "amb_guardroom",
+    "map:z9_pulpit": "amb_tollkeeper",
+    "map:z9_reliquary": "amb_guardroom",
+    "map:z9_sanctuary": "amb_tollkeeper"
+  },
+  "ambience_details": {
+    "map:z9_parvis": {
+      "cues": [
+        "detail_announce",
+        "detail_crowd"
+      ],
+      "interval": [
+        8,
+        18
+      ]
+    },
+    "map:z9_nave": {
+      "cues": [
+        "detail_creak",
+        "detail_announce"
+      ],
+      "interval": [
+        9,
+        20
+      ]
+    },
+    "map:z9_confessional": {
+      "cues": [
+        "detail_creak",
+        "detail_drip"
+      ],
+      "interval": [
+        10,
+        22
+      ]
+    },
+    "map:z9_pulpit": {
+      "cues": [
+        "detail_announce",
+        "detail_electric"
+      ],
+      "interval": [
+        7,
+        15
+      ]
+    },
+    "map:z9_reliquary": {
+      "cues": [
+        "detail_drip",
+        "detail_clock"
+      ],
+      "interval": [
+        10,
+        22
+      ]
+    },
+    "map:z9_sanctuary": {
+      "cues": [
+        "detail_electric",
+        "detail_announce"
+      ],
+      "interval": [
+        7,
+        15
+      ]
+    }
+  },
+  "events": {
+    "combat_started": {
+      "cases": {
+        "z9_acolyte": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z9_cantor": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z9_censor": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z9_zealot": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z9_preacher": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        }
+      }
+    }
+  }
+}

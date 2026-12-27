@@ -1,0 +1,233 @@
+{
+  "z9_acolyte_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "L’encensoir revient dans vos côtes."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Baisser la tête avec lui",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il ralentit le balancier."
+          }
+        },
+        {
+          "id": "reassure",
+          "mercy": 2,
+          "min_mercy": 1,
+          "retry_on_failure": true,
+          "label": "Lui dire que l’office est fini",
+          "skill": "persuasion",
+          "dc": 11,
+          "effects": {
+            "stun": true,
+            "text": "Il cherche l’horaire sur sa poitrine."
+          },
+          "advantage_flag": "z9_office_board"
+        },
+        {
+          "id": "provoke",
+          "label": "Renverser l’encensoir",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "torch": 1
+        }
+      }
+    }
+  },
+  "z9_cantor_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "La note monte jusqu’au sang."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Se taire jusqu’au bout du couplet",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Le porte-voix reprend son souffle."
+          }
+        },
+        {
+          "id": "reassure",
+          "mercy": 2,
+          "min_mercy": 1,
+          "retry_on_failure": true,
+          "label": "Chanter l’ancienne dernière ligne",
+          "skill": "performance",
+          "dc": 12,
+          "effects": {
+            "stun": true,
+            "text": "Il connaissait une autre fin."
+          },
+          "advantage_flag": "z9_hymnal_read"
+        },
+        {
+          "id": "provoke",
+          "label": "Chanter faux exprès",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z9_censor_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 4,
+        "text": "Les lames claquent près de votre gorge."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Poser un doigt sur vos lèvres",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Les ciseaux s’arrêtent."
+          }
+        },
+        {
+          "id": "reassure",
+          "mercy": 2,
+          "min_mercy": 1,
+          "retry_on_failure": true,
+          "label": "Lui montrer qu’il peut enlever sa cagoule",
+          "skill": "insight",
+          "dc": 12,
+          "effects": {
+            "stun": true,
+            "text": "Sa main monte vers les coutures."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Crier un aveu",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 3,
+        "items": {
+          "bandage": 1
+        }
+      }
+    }
+  },
+  "z9_zealot_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 4,
+        "text": "Le masque rit. La pique ne s’arrête pas."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Ne pas rendre son sourire",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Le masque penche, déçu."
+          }
+        },
+        {
+          "id": "reassure",
+          "mercy": 2,
+          "min_mercy": 1,
+          "retry_on_failure": true,
+          "label": "Demander qui lui a cousu ce visage",
+          "skill": "persuasion",
+          "dc": 13,
+          "effects": {
+            "stun": true,
+            "text": "Sous le rire, quelqu’un pleure."
+          },
+          "advantage_flag": "z9_votive_seen"
+        },
+        {
+          "id": "provoke",
+          "label": "Rire avec lui",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 3
+      }
+    }
+  },
+  "z9_preacher_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 4,
+      "reprisal": {
+        "die": 8,
+        "bonus": 4,
+        "text": "L’écran s’embrase : « À genoux ! »"
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Rester debout sans répondre",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il attend que vos genoux plient."
+          }
+        },
+        {
+          "id": "reassure",
+          "mercy": 3,
+          "min_mercy": 1,
+          "retry_on_failure": true,
+          "label": "Opposer à sa voix une consigne contraire",
+          "skill": "history",
+          "dc": 13,
+          "effects": {
+            "stun": true,
+            "text": "Deux ordres se heurtent. Il se fige."
+          },
+          "advantage_flag": "z9_ledger_read"
+        },
+        {
+          "id": "provoke",
+          "label": "Répondre « amen »",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 4,
+        "items": {
+          "potion": 1
+        }
+      }
+    }
+  }
+}
