@@ -110,6 +110,16 @@
           "name": "Porte intérieure",
           "range": 1,
           "encounter": "z1_tollkeeper"
+        },
+        {
+          "id": "jester_z1_stage",
+          "name": "Le Bouffon sur la borne",
+          "x": 11,
+          "y": 13,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z1_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

@@ -44,6 +44,16 @@
           "fragment": "z4_tract_seen",
           "once": true,
           "text": "« Elle a retenu le père. » Plus bas, à l’encre pâlie : « Ordre de Medusa : rester au laboratoire. »"
+        },
+        {
+          "id": "jester_z4_betrayal",
+          "name": "La boîte-surprise du Bouffon",
+          "x": 5,
+          "y": 4,
+          "range": 2,
+          "glyph": "!",
+          "dialogue": "z11_jester_z4_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

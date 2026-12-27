@@ -502,6 +502,24 @@
         "title": "Devenir le relais",
         "text": "Un seul envoyé franchit les portes. Il sourit en prenant la route de l’autre royaume.",
         "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_jester_relay",
+        "title": "Le relais du Bouffon",
+        "text": "Le Bouffon prend la place du relais à la sortie du Cœur. Les trois envoyés franchissent les portes libres, pendant qu’un dernier sourire peint s’éloigne seul dans la brume.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_jester_pull_key",
+        "title": "La clé retirée avec le Bouffon",
+        "text": "Guidés par le Bouffon, vous coupez les bons câbles avant de retirer la clé. Medusa se rallume sans mascotte, et le vieux clown pose enfin son masque au pied de la colonne.",
+        "status": "[PROPOSITION]"
+      },
+      {
+        "flag": "z7_ending_jester_silent_heart",
+        "title": "Le Cœur sans mascotte",
+        "text": "Sans le sourire du Bouffon sur les écrans, la colonne de Medusa ne trouve plus de visage joyeux pour masquer l’horreur. Le royaume se tait pour de bon.",
+        "status": "[PROPOSITION]"
       }
     ],
     "credits": [

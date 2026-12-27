@@ -65,6 +65,16 @@
           "fragment": "LORE_Z2_TRM_01",
           "once": true,
           "text": "Durée de séjour : deux heures. Entrée suivante : six mois. Dernière entrée : trente-deux ans, séjour en cours. Humanisme : relevé indisponible."
+        },
+        {
+          "id": "jester_z2_bargain",
+          "name": "Le Bouffon près des cuves",
+          "x": 8,
+          "y": 5,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z2_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

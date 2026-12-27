@@ -1,0 +1,65 @@
+{
+  "proposition": "[PROPOSITION]",
+  "cutscenes": [
+    {
+      "id": "z11_jester_box_death",
+      "title": "LA BOÎTE-SURPRISE",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "spring",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "LE BOUFFON",
+          "text": "Le loquet cède. Une lame montée sur ressort jaillit du coffret avec un tintement de grelot, frappant {hero} de plein fouet.",
+          "duration": 2.6,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "laugh",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "« Joyeux anniversaire ! » Le rire de la mascotte résonne dans les bas-fonds tandis que {hero} s’effondre. La cordée ne survit pas à la perte.",
+          "duration": 3.0,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "id": "z11_candle_death",
+      "title": "LA BOUGIE CÂBLÉE",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "arc",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "LE BOUFFON",
+          "text": "À peine {hero} se penche-t-il sur le gâteau que le câble de Medusa décharge un arc vert dans la cire fondue.",
+          "duration": 2.6,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "ash",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "Le chapiteau s’illumine d’un seul coup. {hero} retombe contre la table pétrifiée. L’expédition s’arrête ici.",
+          "duration": 3.0,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    }
+  ]
+}
