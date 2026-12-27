@@ -1,1 +1,79 @@
-{}
+{
+  "z3_mist_crawler": {
+    "name": "Rampant de la brume",
+    "actions": 3,
+    "hp": 30,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 6,
+        "aim": -5
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 5,
+        "aim": -3
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 5,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z3_hook",
+        "name": "Crochet de fer",
+        "zone": "right_arm",
+        "hit": 5,
+        "die": 6,
+        "bonus": 5
+      },
+      {
+        "id": "z3_lunge",
+        "name": "Heurt d’épaule",
+        "zone": "torso",
+        "hit": 4,
+        "die": 4,
+        "bonus": 5
+      }
+    ],
+    "talk": [
+      {
+        "id": "z3_back_off",
+        "label": "Le faire reculer",
+        "skill": "intimidation",
+        "dc": 13,
+        "effects": {
+          "retreat": true
+        }
+      },
+      {
+        "id": "z3_hold_still",
+        "label": "Lui parler sans bouger",
+        "skill": "insight",
+        "dc": 12,
+        "effects": {
+          "stun": true
+        }
+      }
+    ],
+    "loot": {
+      "scrap": 1,
+      "bandage": 1
+    }
+  }
+}

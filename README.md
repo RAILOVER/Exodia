@@ -19,39 +19,30 @@ Maquettes fixes, pas encore dans le jeu. Scripts et sources pour les reproduire 
 
 ## État du jeu
 
-| Domaine | Fait (dans `main`) | Docs / code |
+| Domaine | État de l’alpha | Docs / code |
 |---|---|---|
 | Lore et storyboard | Bible du lore, révélations progressives, zones Z0 à Z7, scènes S1 à S10, pistes de fins | `docs/lore/` |
 | Game design | Fiche D&D (27 points, lignées, historiques, 8 classes, 18 dons), Humanisme, combat à deux rangs, membres ciblables, 6 rencontres spéciales, co-op | `docs/design/` |
-| Gameplay | Création des 3 fiches, Humanisme et implants, combat, Belle égarée, cuve, dialogues ciblés, défaite des trois et retour au feu de camp, sauvegarde au feu de camp, zones Portes et Ville haute | `game/systems/`, `game/data/` |
+| Gameplay | Campagne Z0–Z7 et cinq fins. Même interface pour les dialogues à jets, les rencontres, les cuves et le combat. En combat, on peut attaquer, parler, effectuer des jets, utiliser des objets ou épargner. Les choix modifient les blessures, l’Humanisme et les possibilités à venir. | `game/systems/`, `game/data/` |
 | Réseau | Solo sans socket, co-op ENet avec code de salon et UPnP, lobby Steam prévu (GodotSteam), reprise de place après déconnexion, chargement de sauvegarde en co-op, timeout hôte, refus de version incompatible | `game/net/`, `docs/dev/NETWORK.md` |
-| Builds | ZIP Windows et Linux qui démarrent, CI d'export | `tools/`, `.github/` |
-| Rendu | Couche ASCII Godot de référence (prototype), maquettes de la DA validée | `game/ui/ascii_canvas.gd`, `docs/art/` |
+| Builds | Exports ZIP pour Windows et Linux, CI d’export | `tools/`, `.github/` |
+| Rendu | Exploration et combats en ASCII coloré, menus au thème commun, cinématiques de cuve et de pièges | `game/ui/`, `docs/art/` |
 | Audio | Bible sonore, 170 sons CC0, son branché dans le jeu (`AudioDirector`, `sound_map.json`, bus) | `game/audio/`, `docs/audio/` |
 
-**Jouable aujourd'hui** : lobby (solo ou à 3) puis création des 3 fiches, puis la tranche « Les Portes ». L'affichage est encore provisoire : la carte jouable est en texte brut, sans le rendu ASCII validé.
+**Jouable aujourd’hui** : la campagne complète, des Portes (Z0) au cœur de Medusa (Z7), en solo ou à trois. La démo « Les Portes » reste au menu. La mort d’un seul envoyé met fin à la tentative ; on peut reprendre au dernier feu de camp si un point de reprise existe.
 
-### Bestiaire
+Difficulté : [docs/design/DIFFICULTY.md](docs/design/DIFFICULTY.md).
 
-- **Dans les données** (`game/data/zones/*/enemies.json`) : Patrouille automatique, Fidèle du contrôle, Péager en alarme, Sentinelle greffée, Mariée-mante (vraie forme de la Belle égarée).
-- **Écrits seulement** : pantins, Refaits, Revenus, essais du laboratoire, la Meute, le Démon.
+### Bestiaire et rencontres
 
-### Rencontres spéciales
-
-- **Jouables** : la Belle égarée, la cuve.
-- **Écrites seulement** : le Péager, la Meute, le Supplicié, le Reflet (`docs/design/SPECIAL_ENCOUNTERS.md`).
+Ennemis des zones Z0 à Z7 dans `game/data/zones/*/enemies.json`, rencontres spéciales dans `encounters.json`.
 
 ## Reste à faire
 
-1. Brancher le rendu ASCII validé dans le jeu : carte, combat, sprites des héros et des ennemis, HUD (`game/ui/`, `game/gameplay/gates.gd`).
-2. Corriger les 7 défauts audio relevés par la revue de la [PR #10](https://github.com/RAILOVER/Exodia/pull/10), fusionnée telle quelle : pas de son dans les parties lancées depuis le lobby, ambiances qui ne s'arrêtent pas, musique et ambiance qui continuent pendant la défaite et le piège, sons de porte manquants à la première entrée. Le dernier commit de tests audio de la Ville haute est incomplet.
-3. Produire les sprites, décors et animations de chaque zone.
-4. Musique composée (thème principal, chœur) et voix.
-5. Zones Z2 à Z7 : jardins des cuves, passage, bas-fonds, maison, laboratoire, cœur de Medusa ; trancher les fins.
-6. Les 4 rencontres spéciales restantes et le reste du bestiaire.
-7. Décisions en attente : peuples (humains seuls ou aussi des elfes), relais réseau pour itch.io, nombre de jets pour la Belle égarée.
-8. QA : agent pas encore lancé, rapports prévus dans `docs/qa/`.
-9. Publication : AppID Steamworks, page itch.io, `butler`.
+1. Validation des captures et de l'équilibrage par le créateur.
+2. Animations, cinématiques des scènes S8 à S10, musique composée et voix.
+3. Décisions en attente : peuples, relais réseau pour itch.io, nombre de jets pour la Belle égarée.
+4. Publication : AppID Steamworks, page itch.io, `butler`.
 
 ## Agents déployés
 
@@ -67,14 +58,31 @@ Chaque agent a travaillé sur sa propre branche et ouvert des PR vers `main`. To
 | Dev réseau | [0e4754ab](https://app.devin.ai/sessions/0e4754abf61945dc872a73f6cbbe5a12) | [#5](https://github.com/RAILOVER/Exodia/pull/5), [#8](https://github.com/RAILOVER/Exodia/pull/8), [#11](https://github.com/RAILOVER/Exodia/pull/11), [#12](https://github.com/RAILOVER/Exodia/pull/12) |
 | QA | pas encore lancé | - |
 
-## Lancer la démo
+## Lancer
 
-Depuis la racine du dépôt, lancer avec Godot 4.8 :
+Depuis la racine du dépôt, avec Godot 4.8 :
 
 ```sh
+godot --headless --path game --import
 godot --path game
 ```
 
-Le menu propose la démo « Les Portes », une nouvelle partie, le co-op ou la sortie. En jeu, utilisez les flèches ou ZQSD pour marcher, le clic pour agir et Échap pour ouvrir le menu de pause. La démo s’achève après le franchissement des Portes, au corps de garde.
+Choisissez **Nouvelle partie** et validez les trois fiches pour commencer. **Charger** affiche les trois emplacements manuels et la sauvegarde automatique du dernier feu. En solo, la sauvegarde manuelle est disponible au feu de camp depuis la pause. Pour jouer à trois, ouvrez **Co-op**, créez un salon ENet et partagez l’adresse d’invitation avec les deux autres joueurs. En co-op, interagissez avec un feu de camp pour sauvegarder chez l’hôte ; l’hôte peut ensuite choisir **Charger le dernier feu** dans le salon.
+
+| Action | Clavier / souris | Manette |
+|---|---|---|
+| Se déplacer | Flèches ou ZQSD (WASD en QWERTY) | Stick gauche ou croix directionnelle |
+| Interagir en exploration | E, Entrée ou clic sur l’action | — |
+| Naviguer et valider dans les menus | Flèches, Entrée ou clic | Croix directionnelle, A |
+| Pause / retour | Échap | B |
+| Inventaire en exploration | I | Menu de pause |
+
+Exports Windows et Linux (modèles d'export 4.8 requis) :
+
+```sh
+bash tools/build/export_pc.sh --version 0.1.0
+```
+
+Tests de parcours : `bash tools/run_zone_tests.sh` (dont la partie complète `systems/tests/test_alpha_e2e.gd`).
 
 Ouvrir `game/project.godot` avec Godot 4.8. Détails réseau et exports : [docs/dev/NETWORK.md](docs/dev/NETWORK.md) ; gameplay : [docs/dev/GAMEPLAY.md](docs/dev/GAMEPLAY.md).

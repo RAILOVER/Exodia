@@ -81,9 +81,16 @@ static func distance(tile: Array, interaction: Dictionary) -> int:
 	return absi(int(tile[0]) - int(interaction.x)) + absi(int(tile[1]) - int(interaction.y))
 
 
+static func done_flag(interaction: Dictionary, field: String) -> String:
+	return interaction.get("done_flag", str(interaction[field]) + "_done")
+
+
 static func available(interaction: Dictionary, flags: Dictionary, check_locked: bool = true) -> bool:
 	if interaction.has("requires_flag") and not flags.has(interaction.requires_flag):
 		return false
+	for flag: String in interaction.get("requires_all_flags", []):
+		if not flags.has(flag):
+			return false
 	if check_locked and interaction.has("requires_any_flag"):
 		var found := false
 		for flag: String in interaction.requires_any_flag:
@@ -91,6 +98,6 @@ static func available(interaction: Dictionary, flags: Dictionary, check_locked: 
 		if not found:
 			return false
 	for field: String in ["enemy", "dialogue", "encounter"]:
-		if interaction.has(field) and flags.has(interaction[field] + "_done"):
+		if interaction.has(field) and flags.has(done_flag(interaction, field)):
 			return false
 	return not (interaction.get("once", false) and flags.has(interaction.get("fragment")))

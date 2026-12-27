@@ -3,13 +3,16 @@ extends Control
 const Session = preload("res://systems/session.gd")
 const BattleScreen = preload("res://ui/battle_screen.gd")
 const ExploreScreen = preload("res://ui/explore_screen.gd")
+const CutscenePlayer = preload("res://ui/cutscene/cutscene_player.gd")
+const Cutscene = preload("res://systems/cutscene.gd")
 const MenuList = preload("res://ui/menu_list.gd")
+const PauseMenu = preload("res://ui/menus/pause_menu.gd")
+const GameOverMenu = preload("res://ui/menus/game_over_menu.gd")
+const ThemeStyle = preload("res://ui/theme/exodia_theme.gd")
 const Characters = preload("res://systems/characters.gd")
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
-const ZoneArt = preload("res://ui/zone_art.gd")
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
-const Combat = preload("res://systems/combat.gd")
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
@@ -20,6 +23,10 @@ const SIGILS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%&*"
 
 var demo := false
 var seed_value := -1
+var initial_checkpoint: Dictionary = {}
+var initial_checkpoint_loaded := false
+var save_slot_index := -1
+var saved_play_time_sec := 0
 var _session: Session
 var _coop: CoopSession
 var _data: Dictionary
@@ -29,18 +36,19 @@ var _page := 0
 var _draft: Dictionary
 var _actions: VBoxContainer
 var _view: Label
-var _story_sprite: TextureRect
 var _title: Label
 var _log: Label
 var _margin: MarginContainer
 var _battle: Control
 var _explore: Control
+var _cutscene_player: CutscenePlayer
 var _lines: Array[String] = []
-var _combat_card := false
-var _trap_playing := false
-var _trap_revision := -1
-var _pause_overlay: Control
+var _pause_overlay: PauseMenu
 var _pause_menu: MenuList
+var _pause_previous_focus: WeakRef
+var _game_over: GameOverMenu
+var _play_started_at_ms := Time.get_ticks_msec()
+var _primary_context: Dictionary = {}
 var _end_card_overlay: Control
 var _end_menu: MenuList
 var _end_card_visible := false
@@ -75,14 +83,8 @@ func _ready() -> void:
 	var story_column := VBoxContainer.new()
 	story_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_child(story_column)
-	_story_sprite = TextureRect.new()
-	_story_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_story_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_story_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_story_sprite.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_story_sprite.visible = false
-	story_column.add_child(_story_sprite)
 	_view = Label.new()
+	_view.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_view.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	story_column.add_child(_view)
@@ -103,6 +105,12 @@ func _ready() -> void:
 	_explore.visible = false
 	_explore.command_requested.connect(_send)
 	add_child(_explore)
+	_cutscene_player = CutscenePlayer.new()
+	_cutscene_player.z_index = 120
+	_cutscene_player.visible = false
+	_cutscene_player.finished.connect(func(_id: String) -> void:
+		if not _state.is_empty(): _render(_current_state()))
+	add_child(_cutscene_player)
 	if _coop == null:
 		if demo:
 			_start_demo_party()
@@ -110,6 +118,11 @@ func _ready() -> void:
 			_preset(0)
 		_session.state_changed.connect(_render)
 		_session.event_emitted.connect(_event)
+		if not initial_checkpoint.is_empty():
+			initial_checkpoint_loaded = _session.dispatch({"type": "load", "actor": 0,
+				"revision": _session.snapshot().revision, "checkpoint": initial_checkpoint})
+			if initial_checkpoint_loaded:
+				return
 	else:
 		_coop.state_updated.connect(_render)
 		_coop.event_received.connect(_event)
@@ -145,6 +158,8 @@ func _on_lobby_updated(_players: Array[Dictionary]) -> void:
 		_render(_current_state())
 
 func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
+	if _cutscene_player.visible:
+		return
 	var command: Dictionary = fields.duplicate(true)
 	command.merge({"type": kind, "actor": actor, "revision": _state.revision}, true)
 	var accepted: bool
@@ -159,6 +174,12 @@ func _send(kind: String, actor: int, fields: Dictionary = {}) -> void:
 		if DisplayServer.get_name() != "headless" and audio != null and audio.has_method("play_cue"):
 			audio.call("play_cue", "ui_back")
 		_log.text = "Action indisponible pour cet envoyé.\n" + "\n".join(_lines)
+		if _explore.visible:
+			var lines := _lines.duplicate()
+			lines.push_front("Action indisponible pour cet envoyé.")
+			_explore.set_log_lines(lines)
+		if _battle.visible:
+			_battle.show_feedback("Action indisponible pour cet envoyé.")
 
 func _host() -> Control:
 	if _explore != null and _explore.visible:
@@ -166,7 +187,7 @@ func _host() -> Control:
 	return _actions
 
 
-func _button(label: String, action: Callable, parent: Node = null) -> void:
+func _button(label: String, action: Callable, parent: Node = null) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -177,12 +198,13 @@ func _button(label: String, action: Callable, parent: Node = null) -> void:
 	)
 	button.pressed.connect(action)
 	(_host() if parent == null else parent).add_child(button)
+	return button
 
-func _action(label: String, type: String, actor: int, fields: Dictionary = {}) -> void:
-	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return
+func _action(label: String, type: String, actor: int, fields: Dictionary = {}, parent: Node = null) -> Button:
+	if _state.mode not in ["creation", "defeat"] and _state.party[actor].hp <= 0: return null
 	if _coop != null and not (_coop.is_game_host() if type == "start" else _coop.can_control_slot(actor)):
-		return
-	_button(label, _send.bind(type, actor, fields))
+		return null
+	return _button(label, _send.bind(type, actor, fields), parent)
 
 func _heading(text: String) -> void:
 	var label := Label.new()
@@ -193,33 +215,48 @@ func _render(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_state = snapshot
-	_story_sprite.hide()
 	if _end_card_visible:
+		return
+	if _state.mode != "defeat" and _game_over != null:
+		_game_over.hide()
+		_game_over.queue_free()
+		_game_over = null
+	if _state.mode == "defeat":
+		_discard_pause()
+		if not _cutscene_player.visible:
+			_show_game_over()
 		return
 	if demo and _state.get("map", "") == "z0_guardroom":
 		_end_card_visible = true
 		_show_demo_end_card()
 		return
-	if _state.mode == "combat":
+	var finale: Dictionary = _data.zones.get(_state.get("zone", ""), {}).get("finale", {})
+	for ending: Dictionary in finale.get("endings", []):
+		if _state.get("flags", {}).has(ending.flag):
+			_end_card_visible = true
+			_show_zone_ending(ending, finale.get("credits", []))
+			return
+	if _state.mode in ["combat", "dialogue", "special", "vat"]:
 		_margin.visible = false
 		if _explore.visible:
 			_explore.visible = false
-		_battle.show_snapshot(snapshot, _data)
+		_battle.show_snapshot(snapshot, _data, _can_control_actor)
+		if _state.mode == "vat":
+			var story: Control = _battle._story_panel
+			_render_vat(story._passage, story._choices)
 		return
 	if _battle.visible:
 		_battle.visible = false
-	# mode carte : l'ecran d'exploration pre-cuit prend le pas sur l'interface
-	# texte — les actions y sont construites par _render_map comme avant,
-	# seule leur conteneur change
 	if _state.mode == "map":
 		for child: Node in _explore.actions_container().get_children():
+			_explore.actions_container().remove_child(child)
 			child.queue_free()
 		_margin.visible = false
 		_explore.show_snapshot(snapshot, _data)
 		_explore.set_log_lines(_lines)
-		if _coop != null:
-			_button("Quitter la partie", _coop.leave_lobby)
 		_render_map()
+		if _pause_overlay != null and _pause_overlay.visible:
+			_update_pause()
 		return
 	_explore.visible = false
 	_margin.visible = true
@@ -235,30 +272,6 @@ func _render(snapshot: Dictionary) -> void:
 	_view.remove_theme_font_override("font")
 	_title.text = _data.rooms[_state.map].name
 	match _state.mode:
-		"map": _render_map()
-		"combat": _render_combat()
-		"dialogue", "special": _render_story()
-		"vat": _render_vat()
-		"defeat":
-			var hero: Dictionary = _state.party[_state.context.actor]
-			if _trap_playing:
-				_title.text = "La Belle égarée"
-				_view.text = "          @   @\n           @ @\n            &\n\nLes silhouettes se rejoignent. Puis le silence."
-				if _trap_revision != int(_state.revision):
-					_trap_revision = int(_state.revision)
-					_play_trap()
-			else:
-				_title.text = "Défaite des trois"
-				_view.text = "%s est mort.\nLes autres ne peuvent pas continuer." % hero.name
-				if _state.context.cause == "z0_lost_beauty_death":
-					_view.text = "            o\n          / † \\\n\nLa lame surgit. La tête roule aux pieds des témoins.\n\n" + _view.text
-				if _coop == null:
-					var action_row := HBoxContainer.new()
-					_actions.add_child(action_row)
-					_button("Reprendre au dernier feu", _send.bind("restore", _state.leader), action_row)
-					_button("Retour au menu", _return_to_title, action_row)
-				else:
-					_action("Reprendre au dernier feu", "restore", _state.leader)
 		"summary":
 			_title.text = "Les Portes — Bilan"
 			_view.text = _party_text() + "\n\nPas : %d\nPoterne : %s\nSentinelle : %s\nCuve : traversée" % [
@@ -266,12 +279,24 @@ func _render(snapshot: Dictionary) -> void:
 				"neutralisée" if _state.flags.has("z0_sentinel_done") else "évitée"]
 			_action("Revenir au corps de garde", "continue", _state.leader)
 
-func _play_trap() -> void:
-	await get_tree().create_timer(0.9).timeout
-	_view.text = ""
-	await get_tree().create_timer(1.0).timeout
-	_trap_playing = false
-	if _state.mode == "defeat": _render(_current_state())
+func _can_control_actor(actor: int) -> bool:
+	return _coop == null or _coop.can_control_slot(actor)
+
+func _show_game_over() -> void:
+	var can_retry := _session.has_checkpoint() if _coop == null else _coop.can_control_slot(int(_state.leader))
+	if _game_over != null:
+		_game_over.has_checkpoint = can_retry
+		return
+	_margin.hide()
+	_battle.hide()
+	_explore.hide()
+	_game_over = GameOverMenu.new()
+	_game_over.z_index = 110
+	_game_over.state = _state
+	_game_over.has_checkpoint = can_retry
+	_game_over.retry_camp.connect(func() -> void: _send("restore", int(_state.leader)))
+	_game_over.return_to_title.connect(_return_to_title)
+	add_child(_game_over)
 
 func _event(event: Dictionary) -> void:
 	match event.type:
@@ -283,10 +308,19 @@ func _event(event: Dictionary) -> void:
 				event.label, str(event.faces), event.natural, ", ".join(bonuses), event.total, event.dc,
 				"réussi" if event.success else "raté"])
 		"damage_roll":
-			_lines.append("Dégâts : %s → %d" % [str(event.roll.faces), event.roll.total])
+			var faces: String = str(event.roll.faces) + " → " if event.roll.has("faces") else ""
+			_lines.append("Dégâts : %s%d" % [faces, event.roll.total])
 			if _battle.visible: _battle.flash_damage()
 		"cutscene":
-			if event.id == "z0_lost_beauty_death": _trap_playing = true
+			var cid := str(event.get("id", ""))
+			if _cutscene_player != null and Cutscene.has_cutscene(cid):
+				var state := _current_state()
+				var actor_idx := int(event.get("actor", state.get("leader", 0)))
+				var hero: Dictionary = state.party[actor_idx] if state.has("party") and actor_idx >= 0 and actor_idx < state.party.size() else {}
+				var anchor_name := str(_data.characters.anchors.get(hero.get("anchor", ""), ""))
+				_discard_pause()
+				get_viewport().gui_release_focus()
+				_cutscene_player.play_cutscene(cid, hero, anchor_name)
 		"telegraph": _lines.append("%s vise le bras de %s." % [event.attack, _current_state().party[event.actor].name])
 		"witness_clue": pass
 		"restored": _lines.clear()
@@ -297,6 +331,8 @@ func _event(event: Dictionary) -> void:
 			if event.has("text"): _lines.append(event.text)
 	while _lines.size() > 4: _lines.pop_front()
 	_log.text = "\n".join(_lines)
+	if _explore.visible:
+		_explore.set_log_lines(_lines)
 
 func _preset(index: int) -> void:
 	_draft = _data.characters.presets[index].duplicate(true)
@@ -471,144 +507,186 @@ func _render_map() -> void:
 	var leader: int = _state.leader
 	var position: Array = _state.positions[leader]
 	var mist: Dictionary = _state.get("mist", {})
-	var nearby: Dictionary = {}
+	var nearby: Array[Dictionary] = []
+	_primary_context.clear()
 	for event: Dictionary in map.interactions:
 		if not ZoneCatalog.available(event, _state.flags, false): continue
 		if event.has("light"): continue
 		if event.has("enemy") and not event.has("action") and Mist.level_at(mist, [event.x, event.y]) < Mist.DIM: continue
 		if event.has("name") and ZoneCatalog.distance(position, event) <= int(event.get("range", 1)):
-			nearby[event.id] = event
-	_heading("Meneur : " + _state.party[leader].name + " · flèches pour marcher")
-	var directions := {"north": "Nord", "south": "Sud", "west": "Ouest", "east": "Est"}
-	for direction: String in Session.DELTAS:
-		_action(directions[direction], "move", leader, {"option": direction})
-	_action("Attendre un tic", "advance_clock", leader)
+			nearby.append(event)
+	nearby.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_distance := ZoneCatalog.distance(position, a)
+		var b_distance := ZoneCatalog.distance(position, b)
+		return a_distance < b_distance if a_distance != b_distance else str(a.id) < str(b.id))
 	var has_help: bool = Session.has_two_standing_heroes(_state.party)
-	for id: String in nearby:
-		var event: Dictionary = nearby[id]
+	for event in nearby:
+		var id: String = event.id
+		var tile: Array = [event.x, event.y]
 		var action: String = event.get("action", "")
-		if action != "table": _action(event.name, "interact", leader, {"option": id})
+		if action == "vat":
+			_context_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"}, tile)
+		if action != "table":
+			_context_action(event.name, "interact", leader, {"option": id}, tile)
 		match action:
 			"winch":
 				if has_help:
-					_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"})
-			"vat":
-				_action("Examiner le verre", "interact", leader, {"option": id, "method": "examine"})
+					_context_action("Treuil : agir à deux", "interact", leader, {"option": id, "method": "assist"}, tile)
 			"camp":
-				_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"})
-				for hero: Dictionary in _state.party: _action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"})
+				_context_action("Repos long (1 ration par envoyé)", "interact", leader, {"option": id, "method": "rest"}, tile)
+				for hero: Dictionary in _state.party:
+					_context_action(hero.name + " : contempler l’Ancrage", "interact", hero.slot, {"option": id, "method": "anchor"}, tile)
 			"bridge":
 				if has_help:
-					_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"})
+					_context_action("Discrétion de groupe", "interact", leader, {"option": id, "method": "stealth"}, tile)
 			"table":
-				_heading(event.name)
 				if _state.flags.has("z0_implant_used"): continue
 				for hero: Dictionary in _state.party:
 					for skill: String in ["medicine", "technology"]:
-						_action(hero.name + " : poser le Bras armé (" + _data.characters.skills[skill].name + ")", "interact", hero.slot, {"option": id, "method": skill})
-	for hero: Dictionary in _state.party:
-		for item: String in ["ration", "torch", "potion"]:
-			if item == "torch" and Mist.holds_light(hero): continue
-			if int(hero.items.get(item, 0)) > 0:
-				_action("%s : %s (%d)" % [hero.name, ITEM_NAMES.get(item, item), hero.items[item]],
-					"use", hero.slot, {"option": item})
-		if hero.get("torch_lit", false):
-			_action(hero.name + " : éteindre la torche", "light", hero.slot, {"option": "extinguish_torch"})
-		elif not Mist.holds_light(hero) and hero.get("torch_steps", 0) > 0:
-			_action(hero.name + " : rallumer la torche", "light", hero.slot, {"option": "light_torch"})
-		if int(hero.items.get("lantern", 0)) > 0:
-			if not Mist.holds_light(hero) and int(hero.items.get("oil", 0)) > 0:
-				_action(hero.name + " : allumer la lanterne", "light", hero.slot, {"option": "light_lantern"})
-			_action(hero.name + " : poser la lanterne", "light", hero.slot, {"option": "drop_lantern"})
-		elif not Mist.holds_light(hero):
-			for lantern: Dictionary in mist.get("ground_lanterns", []):
-				if lantern.position == position:
-					_action(hero.name + " : ramasser la lanterne", "light", hero.slot,
-						{"option": "pick_lantern", "target": lantern.id})
-		_action("%s : changer de rang" % hero.name, "rank", hero.slot, {"option": "back" if hero.rank == "front" else "front"})
+						_context_action("%s : %s [%s]" % [hero.name, "Bras armé", _data.characters.skills[skill].name],
+							"interact", hero.slot, {"option": id, "method": skill}, tile)
+	for lantern: Dictionary in mist.get("ground_lanterns", []):
+		if lantern.position != position: continue
+		for hero: Dictionary in _state.party:
+			if int(hero.items.get("lantern", 0)) > 0 or (lantern.ticks > 0 and not _has_light_hand(hero)):
+				continue
+			_context_action(hero.name + " : ramasser la lanterne", "light", hero.slot,
+				{"option": "pick_lantern", "target": lantern.id}, position)
 	for light: Dictionary in map.lights:
 		var tile: Array = light.get("position", [light.get("x"), light.get("y")])
 		if light.get("toggleable", false) and ZoneCatalog.distance(position, {"x": tile[0], "y": tile[1]}) <= 1:
 			var lit: bool = mist.get("sources", []).any(func(source: Dictionary) -> bool: return source.id == light.id)
-			_action(light.get("name", "Brasero") + (" : éteindre" if lit else " : allumer"), "light", leader,
-				{"option": "toggle_fixed", "target": light.id})
-	if _state.flags.has("z0_vat_done"): _action("Bilan", "summary", leader)
+			_context_action(light.get("name", "Brasero") + (" : éteindre" if lit else " : allumer"), "light", leader,
+				{"option": "toggle_fixed", "target": light.id}, tile)
+	if _state.flags.has("z0_vat_done"): _context_action("Bilan", "summary", leader, {}, [])
+	_explore.finish_context(_primary_context.get("tile", []))
+
+func _context_action(label: String, kind: String, actor: int, fields: Dictionary, tile: Array) -> void:
+	var primary := _primary_context.is_empty()
+	var button := _action(("[E]  " if primary else "     ") + label, kind, actor, fields)
+	if button != null and primary:
+		_primary_context = {"kind": kind, "actor": actor, "fields": fields, "tile": tile}
+
+func _has_light_hand(hero: Dictionary) -> bool:
+	return not Mist.holds_light(hero) and hero.injuries.get("left_arm") != "lost"
 
 func _input(event: InputEvent) -> void:
+	if _cutscene_player.visible or _end_card_visible or _state.get("mode") == "defeat":
+		return
+	var map_key: bool = _state.get("mode") == "map" and event is InputEventKey and event.pressed and not event.echo
+	if map_key and event.keycode == KEY_I:
+		get_viewport().set_input_as_handled()
+		if _pause_overlay != null and _pause_overlay.visible:
+			_pause_overlay._close_child()
+		_toggle_pause()
+		if _pause_overlay.visible:
+			_pause_overlay.open_inventory()
+		return
+	if _pause_overlay != null and _pause_overlay.visible:
+		return
 	if event.is_action_pressed("ui_cancel"):
-		if not _end_card_visible:
-			_toggle_pause()
+		get_viewport().set_input_as_handled()
+		_toggle_pause()
+		return
+	if _battle.visible and _battle.finish_story_on_key(event):
 		get_viewport().set_input_as_handled()
 		return
-	if _end_card_visible or (_pause_overlay != null and _pause_overlay.visible):
+	if _state.get("mode") != "map" or event.is_echo():
 		return
-	if _state.get("mode") != "map" or not event is InputEventKey or not event.pressed or event.echo: return
-	var directions: Dictionary = {KEY_UP: "north", KEY_DOWN: "south", KEY_LEFT: "west", KEY_RIGHT: "east"}
-	if event.keycode in directions:
-		if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
-		_send("move", _state.leader, {"option": directions[event.keycode]})
+	for entry: Array in [["move_up", "ui_up", "north"], ["move_down", "ui_down", "south"],
+			["move_left", "ui_left", "west"], ["move_right", "ui_right", "east"]]:
+		var action: String = entry[0] if InputMap.has_action(entry[0]) else entry[1]
+		if event.is_action_pressed(action):
+			if _coop == null or _coop.can_control_slot(int(_state.leader)):
+				get_viewport().set_input_as_handled()
+				_send("move", _state.leader, {"option": entry[2]})
+			return
+	if not map_key: return
+	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
+		if not _primary_context.is_empty():
+			_send(_primary_context.kind, _primary_context.actor, _primary_context.fields)
+		get_viewport().set_input_as_handled()
+		return
+	if _coop != null and not _coop.can_control_slot(int(_state.leader)): return
+	if event.keycode == KEY_T:
+		_send("advance_clock", _state.leader)
 		get_viewport().set_input_as_handled()
 
 func _toggle_pause() -> void:
-	if _end_card_visible:
+	if _end_card_visible or _state.get("mode") == "defeat":
 		return
+	if _pause_overlay != null and _pause_overlay.visible:
+		_close_pause()
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	_pause_previous_focus = weakref(focused) if focused != null else null
 	if _pause_overlay == null:
 		_build_pause_overlay()
-	_pause_overlay.visible = not _pause_overlay.visible
-	if _pause_overlay.visible:
-		get_viewport().gui_release_focus()
+	else:
+		_update_pause()
+		_pause_overlay.show()
+		_pause_overlay.restore_focus()
+		ThemeStyle.fade_in(_pause_overlay)
 
 func _build_pause_overlay() -> void:
-	_pause_overlay = Control.new()
-	_pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_overlay = PauseMenu.new()
 	_pause_overlay.z_index = 100
+	_pause_overlay.allow_local_save = _is_offline()
+	_pause_overlay.inventory_actions = _inventory_actions
+	_update_pause()
+	_pause_overlay.resumed.connect(_close_pause)
+	_pause_overlay.return_to_title_requested.connect(_return_to_title)
+	_pause_overlay.quit_requested.connect(get_tree().quit)
+	_pause_overlay.saved_to_slot.connect(_on_pause_saved)
 	add_child(_pause_overlay)
+	_pause_menu = _pause_overlay.menu
 
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.82)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_overlay.add_child(shade)
+func _update_pause() -> void:
+	var state := _current_state()
+	_pause_overlay.update_state(state)
+	_pause_overlay.at_camp = Session.is_at_camp(state, _data.rooms)
+	@warning_ignore("integer_division")
+	_pause_overlay.play_time_sec = saved_play_time_sec + (Time.get_ticks_msec() - _play_started_at_ms) / 1000
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	_pause_overlay.add_child(center)
+func _on_pause_saved(slot_index: int) -> void:
+	save_slot_index = slot_index
+	if _session != null:
+		_session.remember_camp_checkpoint()
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 0)
-	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
-	center.add_child(panel)
+func _inventory_actions(hero: Dictionary, parent: Control) -> void:
+	if _state.mode != "map" or hero.hp <= 0 or not _can_control_actor(hero.slot):
+		return
+	var light_hand := _has_light_hand(hero)
+	for item: String in ITEM_NAMES:
+		var count := int(hero.items.get(item, 0))
+		if count > 0 and (item != "torch" or light_hand):
+			_action("%s ×%d" % [ITEM_NAMES[item].capitalize(), count], "use", hero.slot, {"option": item}, parent)
+	if hero.get("torch_lit", false):
+		_action("Éteindre la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "extinguish_torch"}, parent)
+	elif light_hand and hero.get("torch_steps", 0) > 0:
+		_action("Rallumer la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "light_torch"}, parent)
+	if int(hero.items.get("lantern", 0)) > 0:
+		if light_hand and int(hero.items.get("oil", 0)) > 0:
+			_action("Allumer la lanterne", "light", hero.slot, {"option": "light_lantern"}, parent)
+		_action("Poser la lanterne (%d)" % hero.lantern_ticks, "light", hero.slot, {"option": "drop_lantern"}, parent)
+	_action("Passer à l’arrière" if hero.rank == "front" else "Passer à l’avant", "rank", hero.slot,
+		{"option": "back" if hero.rank == "front" else "front"}, parent)
 
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	panel.add_child(content)
+func _discard_pause() -> void:
+	if _pause_overlay != null:
+		_pause_overlay.hide()
+		_pause_overlay.queue_free()
+		_pause_overlay = null
+		_pause_menu = null
+		_pause_previous_focus = null
 
-	var tag := Label.new()
-	tag.text = " PAUSE "
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_override("font", load(FONT_PATH))
-	tag.add_theme_font_size_override("font_size", 24)
-	tag.add_theme_color_override("font_color", BONE)
-	content.add_child(tag)
-
-	_pause_menu = MenuList.new()
-	_pause_menu.font_size = 24
-	var entries: Array[String] = ["Reprendre", "Retour au menu", "Quitter"]
-	_pause_menu.set_entries(entries)
-	_pause_menu.activated.connect(_on_pause_menu_activated)
-	content.add_child(_pause_menu)
-	_pause_overlay.visible = false
-
-func _on_pause_menu_activated(index: int) -> void:
-	match index:
-		0:
-			_pause_overlay.visible = false
-		1:
-			_return_to_title()
-		2:
-			get_tree().quit()
+func _close_pause() -> void:
+	_pause_overlay.hide()
+	if _pause_previous_focus != null:
+		var focused := _pause_previous_focus.get_ref() as Control
+		if focused != null and focused.is_visible_in_tree():
+			focused.grab_focus()
+	_pause_previous_focus = null
 
 func _show_demo_end_card() -> void:
 	_margin.visible = false
@@ -674,6 +752,73 @@ func _show_demo_end_card() -> void:
 	_end_menu.activated.connect(_on_end_menu_activated)
 	panel.add_child(_end_menu)
 
+func _show_zone_ending(ending: Dictionary, credits: Array) -> void:
+	_margin.hide()
+	_battle.hide()
+	_explore.hide()
+	if _pause_overlay != null:
+		_pause_overlay.hide()
+	get_viewport().gui_release_focus()
+
+	_end_card_overlay = ColorRect.new()
+	_end_card_overlay.color = Color.BLACK
+	_end_card_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_end_card_overlay.z_index = 110
+	add_child(_end_card_overlay)
+
+	var frame := MarginContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["top", "bottom", "left", "right"]:
+		frame.add_theme_constant_override("margin_" + side, 24)
+	_end_card_overlay.add_child(frame)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	frame.add_child(content)
+
+	content.add_child(_ending_label("EXODIA  /  FIN", RED, 18))
+	content.add_child(_ending_label(ending.title, BONE, 36))
+	var closing := _ending_label(ending.text, BONE, 20)
+	closing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(closing)
+
+	var viewport := Control.new()
+	viewport.clip_contents = true
+	viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(viewport)
+	var roll := VBoxContainer.new()
+	roll.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	roll.add_theme_constant_override("separation", 12)
+	for line: String in credits:
+		roll.add_child(_ending_label(line, GREY, 18))
+	viewport.add_child(roll)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 360
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.add_theme_stylebox_override("panel", _overlay_panel_style())
+	content.add_child(panel)
+	_end_menu = MenuList.new()
+	_end_menu.set_entries(["Retour au menu", "Quitter"])
+	_end_menu.activated.connect(_on_end_menu_activated)
+	panel.add_child(_end_menu)
+	_roll_ending_credits.call_deferred(viewport, roll)
+
+func _ending_label(copy: String, color: Color, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = copy
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", load(FONT_PATH))
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+func _roll_ending_credits(viewport: Control, roll: Control) -> void:
+	await get_tree().process_frame
+	var start := viewport.size.y
+	var finish := start * 0.5 - roll.size.y
+	roll.position.y = start
+	create_tween().tween_property(roll, "position:y", finish, (start - finish) / 26.0)
+
 func _on_end_menu_activated(index: int) -> void:
 	if index == 0:
 		_return_to_title()
@@ -699,151 +844,47 @@ func _return_to_title() -> void:
 		audio.call("unbind_session")
 	get_tree().change_scene_to_file(TITLE_SCENE)
 
-func _render_combat() -> void:
-	var c: Dictionary = _state.context
-	var enemy: Dictionary = _data.enemies[c.id]
-	var actor: int = c.order[c.index]
-	var hero: Dictionary = _state.party[actor]
-	_title.text = "Affrontement — " + enemy.name
-	var front: Array[String] = []
-	var back: Array[String] = []
-	for member: Dictionary in _state.party:
-		if member.rank == "front": front.append(member.name)
-		else: back.append(member.name)
-	var zones: Array[String] = []
-	if not c.get("darkness", false):
-		for zone: String in enemy.zones:
-			zones.append("%s : %d" % [enemy.zones[zone].name, c.foe.zones[zone]])
-	_view.text = "Round %d — %s\n\nEnnemi %s : %d PV (%s)\n%s\n\nAvant : %s\nArrière : %s\n\n%s" % [
-		c.round, c.terrain, enemy.name, c.foe.hp, "avant" if c.foe.rank == "front" else "arrière",
-		"\n".join(zones), ", ".join(front), ", ".join(back), _party_text()]
-	_heading("Tour de " + hero.name)
-	var weapons: Dictionary = _data.characters.weapons
-	var can_attack: bool = Combat.can_attack_with(hero, weapons, c.foe)
-	var can_attack_secondary: bool = Combat.can_attack_with(hero, weapons, c.foe, true)
-	for option: String in ["torso"] if c.get("darkness", false) else ["torso"] + enemy.zones.keys():
-		if option != "torso" and int(c.foe.zones[option]) == 0: continue
-		var zone: String = "Torse" if option == "torso" else enemy.zones[option].name
-		if can_attack:
-			_action("Attaquer : " + zone, "combat", actor, {"option": "attack", "target": option})
-			if hero.feat == "great_weapon_master" and weapons[hero.weapon].get("two_handed", false):
-				_action("Attaque puissante : " + zone, "combat", actor, {"option": "attack", "target": option, "power": true})
-		if can_attack_secondary: _action("Arme secondaire : " + zone, "combat", actor, {"option": "attack", "target": option, "secondary": true})
-	if hero.torch_lit: _action("Éteindre la torche", "combat", actor, {"option": "extinguish_torch"})
-	if hero.lantern_ticks > 0: _action("Poser la lanterne", "combat", actor, {"option": "drop_lantern"})
-	for option: Array in [["swap", "Changer de rang"], ["guard", "Se protéger"], ["flee", "Fuir"]]:
-		_action(option[1], "combat", actor, {"option": option[0]})
-	if hero.feat == "brawler": _action("Frapper du poing", "combat", actor, {"option": "brawl"})
-	for member: Dictionary in _state.party:
-		if member.slot == actor or member.rank != hero.rank: continue
-		_action("Bandage : " + member.name, "combat", actor, {"option": "heal", "target": member.slot})
-		var action: String = "aid" if member.hp == 0 else "assist"
-		_action(("Relever : " if action == "aid" else "Aider : ") + member.name, "combat", actor, {"option": action, "target": member.slot})
-		if hero.feat == "field_medic" and member.hp == 0 and member.death_successes < 3 and not c.get("medic_used", false):
-			_action("Stabiliser : " + member.name, "combat", actor, {"option": "stabilize", "target": member.slot})
-	for row: Dictionary in enemy.get("talk", []):
-		if not c.talked.has(row.id) and (not row.has("class_id") or row.class_id == hero.class_id):
-			_action("%s (DD %d)" % [row.label, row.dc], "combat", actor, {"option": "talk", "target": row.id})
-	if c.terrain == "bridge": _action("Pousser dans les douves", "combat", actor, {"option": "push"})
-	if c.terrain == "esplanade":
-		for pair: Array in [["oil", "Baril d’huile"], ["ignite", "Renverser le brasero"], ["water", "Baril d’eau"]]:
-			_action(pair[1], "combat", actor, {"option": pair[0]})
-
-func _render_story() -> void:
-	var c: Dictionary = _state.context
-	var special: bool = _state.mode == "special"
-	var def: Dictionary = _data.encounters[c.id] if special else _data.dialogues[c.id]
-	var npc_id := str(def.get("npc", ""))
-	if not npc_id.is_empty():
-		_story_sprite.texture = ZoneArt.npc(npc_id)
-		_story_sprite.show()
-	_title.text = def.name
-	var actor: int = c.engaged if special and c.engaged >= 0 else c.actor
-	var options: Array = def.verbs if special else def.nodes[c.node].options
-	var rows: Array[String] = [def.prompt if special else def.nodes[c.node].text, "Interpellé : " + _state.party[actor].name]
-	if special:
-		var names: Dictionary = {}
-		for clue: Dictionary in def.clues:
-			if c.clues.has(clue.id):
-				if clue.has("names_track"): names[clue.names_track] = def.tracks[clue.names_track].name
-				if clue.get("reaction", false): rows.append("[Témoins] " + clue.text)
-				else: rows.append(clue.text)
-		for track: String in def.tracks:
-			rows.append("%s %s%s" % [names.get(track, "·"), "*".repeat(c.tracks[track]), ".".repeat(int(def.tracks[track].length) - int(c.tracks[track]))])
-	for key: String in c.gestures:
-		rows.append("%s : %s %s" % [_state.party[int(key)].name, c.gestures[key].kind, c.gestures[key].get("choice", "")])
-	_view.text = "\n\n".join(rows)
-	for slot in range(3):
-		var hero: Dictionary = _state.party[slot]
-		_heading(hero.name)
-		for row: Dictionary in options:
-			var allowed: bool = (not row.has("class_id") or row.class_id == hero.class_id) and (not row.has("min_humanism") or hero.humanism >= row.min_humanism) and (not row.has("max_humanism") or hero.humanism <= row.max_humanism) and (not row.has("requires_flag") or _state.flags.has(row.requires_flag))
-			if row.has("min_chrome") and hero.chrome < row.min_chrome and not hero.implants.values().has("auxiliary_cortex"): continue
-			if row.has("requires_track") and c.get("unlocked_track") != row.requires_track: continue
-			if c.has("unlocked_track") and not row.has("requires_track") and row.get("outcome") != "leave": continue
-			if not allowed: continue
-			if not special and c.options_used.has(row.id): continue
-			if special and ((row.get("engaged_only", false) and c.engaged != slot) or (row.get("engage", false) and c.engaged >= 0)): continue
-			if special or slot == actor:
-				var label: String = row.label
-				if row.has("dc"): label += " · DD %d" % row.dc
-				_action(label, "choose", slot, {"option": row.id})
-			if slot != actor:
-				_action("Avis : " + row.label, "gesture", slot, {"option": "advice", "choice": row.id})
-		if slot != actor:
-			var gestures: Array[String] = ["breath", "interpose"]
-			if special:
-				gestures.append("restraint")
-			for gesture: String in gestures:
-				_action({"breath": "Souffle", "interpose": "S’interposer", "restraint": "Retenue"}[gesture], "gesture", slot, {"option": gesture})
-		if special:
-			for clue: Dictionary in def.clues:
-				if clue.has("skill") and not c.clues.has(clue.id) and (not clue.has("requires_flag") or _state.flags.has(clue.requires_flag)):
-					_action("Lire : " + _data.characters.skills[clue.skill].name, "read", slot, {"option": clue.id})
-
-func _render_vat() -> void:
+func _render_vat(passage: Label, choices: Control) -> void:
 	var c: Dictionary = _state.context
 	var hero: Dictionary = _state.party[c.actor]
-	_title.text = "La cuve — " + hero.name
 	match c.phase:
 		"call":
 			if c.has("prompt"):
-				_view.text = "[Murmure isolé : %s]\n%s\n\nLes témoins te voient fixer le verre." % [hero.name, c.prompt]
-				_action(c.options.resist, "vat", c.actor, {"option": "resist"})
+				passage.text = "[Murmure isolé : %s]\n%s\n\nLes témoins te voient fixer le verre." % [hero.name, c.prompt]
+				_action(c.options.resist, "vat", c.actor, {"option": "resist"}, choices)
 			else:
-				_view.text = "%s fixe le verre. Vous n’entendez pas le murmure." % hero.name
+				passage.text = "%s fixe le verre. Vous n’entendez pas le murmure." % hero.name
 		"charmed":
-			_view.text = "La main de %s s’approche de la vitre.\nRound %d / 2" % [hero.name, c.round]
+			passage.text = "La main de %s s’approche de la vitre.\nTour %d / 2" % [hero.name, c.round]
 			if not c.turn_used.has(str(c.actor)):
-				_action(hero.name + " : Résister", "vat", c.actor, {"option": "resist"})
+				_action(hero.name + " : Résister", "vat", c.actor, {"option": "resist"}, choices)
 			for ally: Dictionary in _state.party:
 				if ally.slot == c.actor or c.turn_used.has(str(ally.slot)): continue
-				_action(ally.name + " : Retenir", "vat", ally.slot, {"option": "hold"})
-				_action(ally.name + " : Attendre", "vat", ally.slot, {"option": "wait"})
+				_action(ally.name + " : Retenir", "vat", ally.slot, {"option": "hold"}, choices)
+				_action(ally.name + " : Attendre", "vat", ally.slot, {"option": "wait"}, choices)
 		"inside":
 			if _coop != null and not c.has("sleep"):
-				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
+				passage.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
 				if not c.turn_used.has(str(c.actor)):
-					_action(c.options.wake, "vat", c.actor, {"option": "wake"})
-					_action(c.options.stay, "vat", c.actor, {"option": "stay"})
+					_action(c.options.wake, "vat", c.actor, {"option": "wake"}, choices)
+					_action(c.options.stay, "vat", c.actor, {"option": "stay"}, choices)
 					return
 				for slot: int in range(3):
 					if slot != int(c.actor) and _coop.can_control_slot(slot):
-						_render_vat_witness(_coop.hosted_gameplay_view(slot).context)
+						_render_vat_witness(_coop.hosted_gameplay_view(slot).context, passage, choices)
 						break
 				return
 			if c.has("prompt") and not c.turn_used.has(str(c.actor)):
-				_view.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
-				_action(c.options.wake, "vat", c.actor, {"option": "wake"})
-				_action(c.options.stay, "vat", c.actor, {"option": "stay"})
+				passage.text = "[Vision : %s]\n%s" % [hero.name, c.prompt]
+				_action(c.options.wake, "vat", c.actor, {"option": "wake"}, choices)
+				_action(c.options.stay, "vat", c.actor, {"option": "stay"}, choices)
 			else:
-				_render_vat_witness(c)
+				_render_vat_witness(c, passage, choices)
 
-func _render_vat_witness(c: Dictionary) -> void:
-	_view.text = "Témoins : le verre est froid. Derrière, un sourire immobile.\nSommeil : %d · Verre : %d PV · Câbles : %d" % [c.sleep, c.glass_hp, c.cables]
+func _render_vat_witness(c: Dictionary, passage: Label, choices: Control) -> void:
+	passage.text = "Témoins : le verre est froid. Derrière, un sourire immobile.\nSommeil : %d · Verre : %d PV · Câbles : %d" % [c.sleep, c.glass_hp, c.cables]
 	for ally: Dictionary in _state.party:
 		if ally.slot == c.actor or c.turn_used.has(str(ally.slot)): continue
-		_heading(ally.name)
 		for pair: Array in [["call_anchor", "Appeler par son Ancrage"], ["break_glass", "Briser le verre"],
 				["cut_cables", "Débrancher les câbles"], ["attack_cables", "Attaquer les câbles"], ["wait", "Attendre"]]:
-			_action(pair[1], "vat", ally.slot, {"option": pair[0]})
+			_action(ally.name + " · " + pair[1], "vat", ally.slot, {"option": pair[0]}, choices)

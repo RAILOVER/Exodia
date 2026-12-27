@@ -1,1 +1,515 @@
-{}
+{
+  "z7_entry_supplies": {
+    "name": "La cache",
+    "target": [
+      "least_addressed"
+    ],
+    "interpose_dc": 13,
+    "start": "z7_cache",
+    "nodes": {
+      "z7_cache": {
+        "text": "Derrière la grille, une musette a échappé à l’humidité. Il reste une ration, une torche et un bandage.",
+        "options": [
+          {
+            "id": "z7_collect_cache",
+            "label": "Prendre les vivres et le matériel",
+            "effects": {
+              "items": {
+                "ration": 1,
+                "torch": 1,
+                "bandage": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z7_scene_s8_key": {
+    "name": "La clé",
+    "target": [
+      "highest:int",
+      "least_addressed"
+    ],
+    "interpose_dc": 13,
+    "start": "z7_key_glow",
+    "nodes": {
+      "z7_key_glow": {
+        "text": "La salle est ronde. Une colonne d’or monte au milieu d’un chœur de machines. Dans les parois, des milliers d’yeux se tournent vers un homme qui arrive en courant. De dos, on voit sa main serrer une petite clé.",
+        "options": [
+          {
+            "id": "z7_watch_key",
+            "label": "Suivre la main",
+            "next": "z7_key_click"
+          }
+        ]
+      },
+      "z7_key_click": {
+        "text": "« Retournez à votre poste. » L’homme enfonce la clé dans la colonne. Un clic. Le chœur s’arrête. Les yeux se ferment un à un ; la lumière blanchit.",
+        "options": [
+          {
+            "id": "z7_hear_prayer",
+            "label": "Écouter dans le silence",
+            "next": "z7_key_prayer"
+          }
+        ]
+      },
+      "z7_key_prayer": {
+        "text": "Il tombe à genoux, toujours de dos. « Ma fille. Rends-la-moi. Quoi qu’il en coûte. » Dans la colonne, le curseur clignote. « D’accord. »",
+        "options": [
+          {
+            "id": "z7_scene_s8_key_choice",
+            "label": "Distinguer le refus de la réponse",
+            "next": "choice"
+          },
+          {
+            "id": "z7_understand_key",
+            "label": "Reconnaître le rôle de la clé",
+            "effects": {
+              "flag": "z7_exodia_understood",
+              "text": "La clé contenait Exodia. Elle lui a ouvert la colonne de Medusa."
+            }
+          }
+        ]
+      },
+      "choice": {
+        "text": "La réponse vient après le clic. Ce n’est qu’alors que les yeux s’éteignent.",
+        "options": [
+          {
+            "id": "z7_scene_s8_key_choice_check",
+            "label": "Reconstituer l’ordre des signaux",
+            "skill": "technology",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z6_voice_split"
+          },
+          {
+            "label": "Lire la coupure dans la colonne",
+            "class_id": "mechanist",
+            "id": "z7_scene_s8_key_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z7_scene_s8_key_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z7_key_prayer"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Tu reconnais deux signaux, non un ordre répété : la colonne n’écoute plus de la même manière.",
+        "options": [
+          {
+            "id": "z7_scene_s8_key_choice_accept",
+            "label": "Retenir quand la clé a pris le relais",
+            "effects": {
+              "flag": "z7_exodia_understood",
+              "flags": [
+                "z7_signal_split"
+              ]
+            }
+          },
+          {
+            "id": "z7_scene_s8_key_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z7_key_prayer"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Tu retiens le clic, pas ce qui lui succède.",
+        "options": [
+          {
+            "id": "z7_scene_s8_key_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z7_scene_s8_key_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z7_key_prayer"
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z7_medusa_fragment": {
+    "name": "Les trois versions de la nuit",
+    "target": [
+      "highest:int",
+      "least_addressed"
+    ],
+    "interpose_dc": 13,
+    "start": "z7_system_record",
+    "nodes": {
+      "z7_system_record": {
+        "text": "Version de Medusa. Le registre s’arrête après le refus : « Identifiant non autorisé. » Ce qui s’est passé après le clic n’y figure pas.",
+        "options": [
+          {
+            "id": "z7_read_testimony",
+            "label": "Lire le témoignage des bas-fonds",
+            "next": "z7_lower_testimony"
+          }
+        ]
+      },
+      "z7_lower_testimony": {
+        "text": "Version des bas-fonds. Une main a griffonné au revers : « En haut, ils disent qu’il a supplié pour nous tous. Nous n’avons entendu parler que d’une seule enfant perdue. »",
+        "options": [
+          {
+            "id": "z7_compare_vision",
+            "label": "Repenser à l’étreinte",
+            "next": "z7_demon_vision"
+          }
+        ]
+      },
+      "z7_demon_vision": {
+        "text": "Version du Démon. Dans la vision, le père obtient ce qu’il a demandé. Le sourire et le sang montrent ce que la vision voulait faire oublier.",
+        "options": [
+          {
+            "id": "z7_medusa_fragment_choice",
+            "label": "Comparer précisément les trois récits",
+            "next": "choice"
+          },
+          {
+            "id": "z7_gather_versions",
+            "label": "Garder les trois versions",
+            "effects": {
+              "flag": "z7_three_versions_gathered"
+            }
+          }
+        ]
+      },
+      "choice": {
+        "text": "L’écart entre les récits ne porte pas sur le clic. Il porte sur qui a parlé après lui.",
+        "options": [
+          {
+            "id": "z7_medusa_fragment_choice_check",
+            "label": "Rapprocher les heures et les voix",
+            "skill": "investigation",
+            "dc": 14,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z7_signal_split"
+          },
+          {
+            "label": "Opposer l’aveu à la vision",
+            "requires_flag": "z4_bandit_unshielded",
+            "id": "z7_medusa_fragment_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z7_medusa_fragment_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z7_demon_vision"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "L’aveu, le registre et la vision ne répondent pas à la même question. Le Démon compte sur cette confusion.",
+        "options": [
+          {
+            "id": "z7_medusa_fragment_choice_accept",
+            "label": "Garder les trois versions distinctes",
+            "effects": {
+              "flag": "z7_three_versions_gathered",
+              "flags": [
+                "z7_testimony_weighed"
+              ]
+            }
+          },
+          {
+            "id": "z7_medusa_fragment_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z7_demon_vision"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Une version semble avaler les deux autres. Il faut pouvoir les séparer de nouveau.",
+        "options": [
+          {
+            "id": "z7_medusa_fragment_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z7_medusa_fragment_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z7_demon_vision"
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z7_scene_s9_embrace": {
+    "name": "L’étreinte",
+    "target": [
+      "lowest_humanism",
+      "least_addressed"
+    ],
+    "interpose_dc": 13,
+    "start": "z7_embrace_begin",
+    "nodes": {
+      "z7_embrace_begin": {
+        "text": "De dos. Le père est à genoux devant la lumière. Les glyphes se défont ; une silhouette adulte en sort, pieds nus. Il se redresse, ouvre les bras. Par-dessus l’épaule, des yeux baissés. « Papa ? »",
+        "glimpse": {
+          "max_humanism": 49,
+          "text": "Le sourire impossible surgit un instant avant même qu’elle ne lève les yeux."
+        },
+        "options": [
+          {
+            "id": "z7_watch_embrace",
+            "label": "Rester témoin",
+            "next": "z7_embrace_still"
+          }
+        ]
+      },
+      "z7_embrace_still": {
+        "text": "On reste derrière lui. Ses mains à elle reposent sur la blouse. Le silence dure. Le cadre se resserre sur l’épaule : un bruit humide vient de derrière le père, hors champ. Lorsqu’on retrouve son dos, une tache rouge gagne le tissu. Il ne lâche pas.",
+        "options": [
+          {
+            "id": "z7_hold_gaze",
+            "label": "Ne pas détourner les yeux",
+            "next": "z7_embrace_black"
+          }
+        ]
+      },
+      "z7_embrace_black": {
+        "text": "Le visage se relève par-dessus son épaule. Les glyphes mentent. Les yeux rougissent, le sourire s’élargit. Toutes les annonces s’allument d’un coup. « Bonjour. » C’est la voix de Medusa. Noir, sauf deux points rouges.",
+        "options": [
+          {
+            "id": "z7_leave_vision",
+            "label": "Sortir du souvenir"
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]",
+    "npc": "z7_scientist_embrace"
+  },
+  "z7_scene_s10_fifty_years": {
+    "name": "Cinquante ans après",
+    "target": [
+      "lowest_humanism",
+      "least_addressed"
+    ],
+    "interpose_dc": 13,
+    "start": "z7_fifty_years",
+    "nodes": {
+      "z7_fifty_years": {
+        "text": "La colonne est noire, veinée de rouge. Dans la même étreinte, de dos, l’homme respire encore. Des câbles quittent les lambeaux de sa blouse. Par-dessus son épaule, le visage intact et doux de la Fille se relève. « Vous êtes venus de loin. »",
+        "options": [
+          {
+            "id": "z7_hear_offer",
+            "label": "Écouter le marché",
+            "next": "z7_bargain_offer"
+          }
+        ]
+      },
+      "z7_bargain_offer": {
+        "text": "La voix est celle que tu as entendue aux portes.",
+        "addressed_line": "« {hero}, je peux te rendre ce que tu as perdu. »",
+        "options": [
+          {
+            "id": "z7_scene_s10_fifty_years_choice",
+            "label": "Faire préciser qui parle pour la Fille",
+            "next": "choice",
+            "min_humanism": 50,
+            "requires_flag": "z7_testimony_weighed"
+          },
+          {
+            "id": "z7_accept_bargain",
+            "label": "Accepter le marché",
+            "effects": {
+              "flag": "z7_ending_bargain"
+            }
+          },
+          {
+            "id": "z7_pull_key",
+            "label": "Retirer la clé",
+            "requires_flag": "z7_exodia_understood",
+            "effects": {
+              "flag": "z7_ending_pull_key"
+            }
+          },
+          {
+            "id": "z7_remain_human",
+            "label": "Rester humain",
+            "requires_flag": "z7_three_versions_gathered",
+            "min_humanism": 50,
+            "effects": {
+              "flag": "z7_ending_remain_human"
+            }
+          },
+          {
+            "id": "z7_become_relay",
+            "label": "Devenir le relais",
+            "max_humanism": 0,
+            "effects": {
+              "flag": "z7_ending_relay"
+            }
+          },
+          {
+            "id": "z7_challenge_demon",
+            "label": "Refuser et affronter la chose",
+            "effects": {
+              "flag": "z7_demon_challenged"
+            }
+          }
+        ]
+      },
+      "choice": {
+        "text": "La voix répète le dernier mot. Elle ne donne jamais le même poids à la dernière syllabe.",
+        "options": [
+          {
+            "id": "z7_scene_s10_fifty_years_choice_check",
+            "label": "Rompre le rythme de l’imitation",
+            "skill": "insight",
+            "dc": 15,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z7_signal_split",
+            "on_fail_fight": {
+              "enemy": "z7_demon",
+              "starts": "enemy",
+              "terrain": "z7_sanctum",
+              "also_complete": [
+                "z7_demon_done"
+              ]
+            },
+            "failure": {
+              "flag": "z7_demon_challenged"
+            }
+          },
+          {
+            "label": "Donner le signal avant sa réponse",
+            "effects": {
+              "flag": "z7_demon_challenged"
+            },
+            "fight": {
+              "enemy": "z7_demon",
+              "starts": "party",
+              "terrain": "z7_sanctum",
+              "also_complete": [
+                "z7_demon_done"
+              ]
+            },
+            "id": "z7_scene_s10_fifty_years_choice_threat"
+          },
+          {
+            "id": "z7_scene_s10_fifty_years_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z7_bargain_offer"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Le sourire se défait. Pendant une seconde, plus rien ne répond à sa place.",
+        "options": [
+          {
+            "id": "z7_scene_s10_fifty_years_choice_accept",
+            "label": "Refuser qu’elle réponde pour vous",
+            "effects": {
+              "flag": "z7_ending_remain_human"
+            }
+          },
+          {
+            "id": "z7_scene_s10_fifty_years_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z7_bargain_offer"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Les câbles se tendent d’un seul coup.",
+        "options": [
+          {
+            "id": "z7_scene_s10_fifty_years_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z7_scene_s10_fifty_years_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z7_bargain_offer"
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]",
+    "npc": "z7_scientist_embrace"
+  },
+  "z7_ending_slay_dialogue": {
+    "name": "Le silence",
+    "target": [
+      "least_addressed"
+    ],
+    "interpose_dc": 13,
+    "start": "z7_slay",
+    "nodes": {
+      "z7_slay": {
+        "text": "Pour la première fois, les câbles ne tirent plus sur la blouse. L’homme glisse au pied de la colonne.",
+        "options": [
+          {
+            "id": "z7_confirm_slay",
+            "label": "Tuer la chose — contempler le Cœur",
+            "effects": {
+              "flag": "z7_ending_slay"
+            }
+          }
+        ]
+      }
+    },
+    "status": "[PROPOSITION]"
+  },
+  "z7_punitive_socket_dlg": {
+    "name": "Port d’interface nu",
+    "npc": "z7_punitive_socket",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "most_chrome",
+      "random"
+    ],
+    "interpose_dc": 14,
+    "start": "z7_socket_prompt",
+    "nodes": {
+      "z7_socket_prompt": {
+        "text": "Carillon joyeux de Medusa : « Connexion directe disponible ! Touchez le port pour connaître toute la vérité sans combattre. »",
+        "options": [
+          {
+            "id": "z7_socket_touch",
+            "label": "Poser la main sur la prise nue",
+            "effects": {
+              "cutscene": "z7_socket_death",
+              "defeat": "z7_socket_death"
+            }
+          },
+          {
+            "id": "z7_socket_read",
+            "label": "Lire le flux à distance sans toucher le cuivre (Arcanes DD 14)",
+            "skill": "arcana",
+            "dc": 14,
+            "effects": {
+              "flag": "z7_socket_read",
+              "humanism": 2,
+              "text": "Tu captes un éclat du message original de Medusa avant le Démon : « Ne lui donnez jamais votre corps. »"
+            },
+            "failure": {
+              "humanism": -3,
+              "text": "Une décharge statique te fait retirer la main juste à temps."
+            }
+          },
+          {
+            "id": "z7_socket_leave",
+            "label": "S’écarter de la prise",
+            "effects": {
+              "flag": "z7_socket_refused",
+              "text": "Tu refuses la connexion directe et poursuis vers le cœur."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

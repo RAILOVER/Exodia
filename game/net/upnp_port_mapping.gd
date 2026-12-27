@@ -47,7 +47,7 @@ func _map(discover: Callable) -> void:
 		_router_lock.unlock()
 		return
 	_upnp = UPNP.new()
-	var result := {"address": "", "message": "UPnP: no compatible router found."}
+	var result := {"address": "", "message": "UPnP : aucun routeur compatible trouvé."}
 	var mapped: bool = false
 	if discover.call(_upnp) == UPNP.UPNP_RESULT_SUCCESS and _upnp.get_gateway() != null and _upnp.get_gateway().is_valid_gateway():
 		var error: int = _upnp.add_port_mapping(_port, _port, "Exodia", "UDP")
@@ -56,11 +56,11 @@ func _map(discover: Callable) -> void:
 			_owners[_port] = get_instance_id()
 			var address: String = _upnp.query_external_address()
 			if _is_public_ipv4(address):
-				result = {"address": address, "message": "UPnP: UDP port %d mapped; public invite address detected." % _port}
+				result = {"address": address, "message": "UPnP : port UDP %d ouvert ; adresse publique détectée." % _port}
 			else:
-				result.message = "UPnP: UDP port mapped, but the router did not report a public IPv4 address."
+				result.message = "UPnP : port UDP ouvert, mais le routeur n’a pas fourni d’adresse IPv4 publique."
 		else:
-			result.message = "UPnP: the router refused the UDP mapping (code %d)." % error
+			result.message = "UPnP : le routeur a refusé l’ouverture du port UDP (code %d)." % error
 	_lock.lock()
 	cancelled = _cancelled
 	if not cancelled:

@@ -82,7 +82,7 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 		return {}
 	look.pronoun = pronoun
 	var hp: int = int(job.hit_die) + modifier(scores.con) + int(lineage == "dwarf") + (2 if feat == "tough" else 0)
-	var items: Dictionary = {"ration": 2, "torch": 1, "bandage": 1, "coins": 10}
+	var items: Dictionary = {"ration": 2, "torch": 1, "coins": 10}
 	for pack: Dictionary in [origin.items, kit.get("items", {})]:
 		for item: String in pack:
 			items[item] = int(items.get(item, 0)) + int(pack[item])
@@ -100,6 +100,9 @@ static func build(sheet: Dictionary, slot: int, data: Dictionary) -> Dictionary:
 	}
 	hero.ac += dual_wield_armor(hero, data.weapons)
 	return hero
+
+static func has_working_implant(hero: Dictionary, implant: Dictionary, id: String) -> bool:
+	return hero.implants.get(implant.slot) == id and not hero.injuries.has(implant.slot)
 
 static func dual_wield_armor(hero: Dictionary, weapons: Dictionary) -> int:
 	if hero.feat != "dual_wielder" or hero.injuries.get("right_arm") == "lost" or hero.injuries.get("left_arm") == "lost":

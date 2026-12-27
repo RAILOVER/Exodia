@@ -95,6 +95,7 @@ func _host() -> void:
 	while _session.state.party.any(func(hero: Dictionary) -> bool: return hero.is_empty()):
 		await process_frame
 	if not _send("start", 0): return
+	ZoneTestBase.soften(_session._gameplay)
 	if not _send("light", 0, {"option": "light_torch"}) or not _walk("north", 1): return
 	if not _send("light", 0, {"option": "extinguish_torch"}) or not _walk("north", 3) or not _walk("west", 6): return
 	if not _send("interact", 0, {"option": "z0_camp"}): return
@@ -299,7 +300,7 @@ func _test_upnp_fallback(port: int) -> bool:
 	while status.is_empty() and Time.get_ticks_msec() < deadline:
 		await process_frame
 		host.poll()
-	if not _check(status.size() == 1 and "forward UDP manually" in status[0]
+	if not _check(status.size() == 1 and "redirigez le port UDP manuellement" in status[0]
 			and host.get_join_address() == invite, "UPnP failure reports manual forwarding and preserves the invite"):
 		host.leave_lobby()
 		return false

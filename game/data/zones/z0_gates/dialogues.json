@@ -14,6 +14,12 @@
         "text": "« Pas toi. Toi, tu as encore un visage. »",
         "options": [
           {
+            "id": "z0_refugee_route_open",
+            "label": "Demander par où passait la relève",
+            "dialogue": "z0_refugee_route",
+            "excludes_flag": "z0_refugee_route_done"
+          },
+          {
             "id": "ask",
             "label": "Que s’est-il passé ici ?",
             "next": "n2",
@@ -40,6 +46,11 @@
       "n2": {
         "text": "Il serre une vieille clé. « Vous auriez à manger ? »",
         "options": [
+          {
+            "id": "z0_refugee_choice",
+            "label": "Négocier sans prendre la clé de force",
+            "next": "choice"
+          },
           {
             "id": "ration",
             "label": "Lui donner une ration",
@@ -119,6 +130,246 @@
             "effects": {
               "humanism": -5
             }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Il tient toujours la clé, mais il a cessé de regarder vos armes.",
+        "options": [
+          {
+            "id": "z0_refugee_choice_check",
+            "label": "Lui promettre que sa plaie ne sera pas cachée",
+            "skill": "persuasion",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z0_refugee_wound",
+            "disadvantage_flag": "z0_refugee_wary",
+            "failure": {
+              "flag": "z0_refugee_wary"
+            }
+          },
+          {
+            "label": "Guider sa respiration",
+            "class_id": "confessor",
+            "min_humanism": 75,
+            "id": "z0_refugee_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z0_refugee_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "n2"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« Prenez-la. Le mot qu’ils attendaient est le même que jadis. »",
+        "options": [
+          {
+            "id": "z0_refugee_choice_accept",
+            "label": "Prendre la clé et retenir le mot",
+            "effects": {
+              "flag": "z0_password_hint",
+              "items": {
+                "postern_key": 1
+              },
+              "humanism": 2
+            }
+          },
+          {
+            "id": "z0_refugee_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "n2"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Il ferme les doigts. « Les autres aussi promettaient. »",
+        "options": [
+          {
+            "id": "z0_refugee_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z0_refugee_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "n2"
+          }
+        ]
+      }
+    }
+  },
+  "z0_refugee_route": {
+    "status": "[PROPOSITION]",
+    "name": "La relève",
+    "target": [
+      "class:huntsman",
+      "highest:wis"
+    ],
+    "interpose_dc": 12,
+    "start": "start",
+    "nodes": {
+      "start": {
+        "text": "Le réfugié te montre dans la poussière un chemin qu’il efface du talon.",
+        "options": [
+          {"id": "z0_refugee_route_leave", "label": "Revenir à l’échange précédent"},
+          {
+            "id": "z0_refugee_route_choice",
+            "label": "Suivre les marques du doigt",
+            "next": "choice"
+          }
+        ]
+      },
+      "choice": {
+        "text": "Les marques du sol s’arrêtent là où la Sentinelle peut voir la poterne.",
+        "options": [
+          {
+            "id": "z0_refugee_route_choice_check",
+            "label": "Lire le trajet à rebours",
+            "skill": "survival",
+            "dc": 11,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "dark_disadvantage": true
+          },
+          {
+            "label": "Reconstituer une ronde",
+            "class_id": "huntsman",
+            "id": "z0_refugee_route_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z0_refugee_route_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Une encoche sert de repère à la relève. Il te la fait recopier.",
+        "options": [
+          {
+            "id": "z0_refugee_route_choice_accept",
+            "label": "Retenir l’encoche de la relève",
+            "effects": {
+              "flag": "z0_relief_mark"
+            }
+          },
+          {
+            "id": "z0_refugee_route_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Les traces les plus fraîches ne vont nulle part : quelqu’un est revenu en arrière.",
+        "options": [
+          {
+            "id": "z0_refugee_route_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z0_refugee_route_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "start"
+          }
+        ]
+      }
+    }
+  },
+  "z0_beauty_test": {
+    "status": "[PROPOSITION]",
+    "name": "La voix sous les arbres",
+    "target": [
+      "lowest_humanism"
+    ],
+    "interpose_dc": 12,
+    "start": "start",
+    "nodes": {
+      "start": {
+        "text": "La femme détourne la tête. Son ombre tarde à la suivre.",
+        "options": [
+          {"id": "z0_beauty_test_leave", "label": "Revenir à l’échange précédent"},
+          {
+            "id": "z0_beauty_test_choice",
+            "label": "Écouter le prénom qu’elle retient",
+            "next": "choice"
+          }
+        ]
+      },
+      "choice": {
+        "text": "« Tu peux t’approcher. » La voix semble venir de derrière toi, bien qu’elle ne bouge pas.",
+        "options": [
+          {
+            "id": "z0_beauty_test_choice_check",
+            "label": "Comparer la voix à son souffle",
+            "skill": "insight",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z0_relief_mark",
+            "dark_disadvantage": true,
+            "on_fail_fight": {
+              "enemy": "z0_mantis_bride",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": [
+                "z0_lost_beauty_done"
+              ]
+            },
+            "failure": {
+              "text": "Tu tournes la tête. Elle était déjà derrière toi."
+            }
+          },
+          {
+            "label": "Donner le signal à la cordée",
+            "fight": {
+              "enemy": "z0_mantis_bride",
+              "starts": "party",
+              "terrain": "east_trail",
+              "also_complete": [
+                "z0_lost_beauty_done"
+              ]
+            },
+            "id": "z0_beauty_test_choice_threat"
+          },
+          {
+            "id": "z0_beauty_test_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Elle se tait. Pour une seconde, elle ne sait plus à qui elle s’adresse.",
+        "options": [
+          {
+            "id": "z0_beauty_test_choice_accept",
+            "label": "Retenir le décalage de la voix",
+            "effects": {
+              "flag": "z0_beauty_voice"
+            }
+          },
+          {
+            "id": "z0_beauty_test_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le sous-bois redevient immobile.",
+        "options": [
+          {
+            "id": "z0_beauty_test_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z0_beauty_test_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "start"
           }
         ]
       }

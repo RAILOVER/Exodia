@@ -1,0 +1,226 @@
+{
+  "proposition": "[PROPOSITION]",
+  "cutscenes": [
+    {
+      "id": "z1_chute_death",
+      "title": "TRAPPE DE CONFORMITÉ",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "fall",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "MEDUSA",
+          "text": "« Merci pour votre confiance, {hero} ! Dépôt express confirmé. » La trappe se verrouille au-dessus avant même la fin de la glissade.",
+          "duration": 2.8,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "crush",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "Les mâchoires du compacteur s’ébranlent dans le noir. Personne ne peut redescendre chercher {hero}. L’expédition est perdue.",
+          "duration": 3.2,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "id": "z3_well_death",
+      "title": "CONDUIT SANS RETOUR",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "drop",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "{hero} saute dans le conduit étroit. La corde pourrie cède aussitôt ; la chute s’achève dans la vase froide, dix mètres plus bas.",
+          "duration": 2.8,
+          "dissolve": "glyph_fade",
+          "tint": "bone",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "trapped",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "Les parois glissantes n’offrent aucune prise. L’objet brillant n’était qu’un morceau de verre. L’eau monte lentement autour de {hero}.",
+          "duration": 3.2,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "horror_hit",
+          "shake": false
+        }
+      ]
+    },
+    {
+      "id": "z4_chair_death",
+      "title": "REMPLACEMENT INTÉGRAL",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "lock",
+          "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+          "speaker": "MEDUSA",
+          "text": "« Installation confirmée, {hero}. Remplacement complet à 100 %. Aucune douleur ne sera enregistrée ! » Les sangles d’acier claquent.",
+          "duration": 2.8,
+          "dissolve": "glyph_corrupt",
+          "tint": "toxic",
+          "cue": "trap_snap",
+          "shake": true
+        },
+        {
+          "id": "possessed",
+          "frame": "res://assets/baked/cutscenes/vat_04_consumed.png",
+          "speaker": "",
+          "text": "Les bras chirurgicaux achèvent leur œuvre. Quand le fauteuil s’ouvre, ce qui se relève n’est plus {hero} — deux yeux rouges fixent le groupe.",
+          "duration": 3.2,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "id": "z5_cake_death",
+      "title": "L’ASSIETTE DU SOUVENIR",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "illusion",
+          "frame": "res://assets/baked/cutscenes/vat_02_bliss.png",
+          "speaker": "VOIX DOUCE",
+          "text": "« Goûte, {hero}. Elle l’a préparé avant que le monde ne s’arrête. » L’odeur de sucre chaud efface la poussière de la salle.",
+          "duration": 2.8,
+          "dissolve": "glyph_fade",
+          "tint": "gold",
+          "cue": "vat_vision",
+          "shake": false
+        },
+        {
+          "id": "glass",
+          "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+          "speaker": "",
+          "text": "Le mirage casse net. Ce sont des éclats de verre calcifié et du fil noir que {hero} avale. La gorge se ferme avant qu’un soin n’agisse.",
+          "duration": 3.2,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "horror_hit",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "id": "z6_vial_death",
+      "title": "ESSAI 19 — RÉÉCRITURE CELLULAIRE",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "inject",
+          "frame": "res://assets/baked/cutscenes/vat_04_consumed.png",
+          "speaker": "",
+          "text": "Le liquide vert acide brûle la veine de {hero}. Pendant une seconde, toutes les blessures semblent se refermer.",
+          "duration": 2.6,
+          "dissolve": "glyph_corrupt",
+          "tint": "toxic",
+          "cue": "vat_tear",
+          "shake": true
+        },
+        {
+          "id": "stop",
+          "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+          "speaker": "",
+          "text": "Puis la chair continue de pousser à l’intérieur. Quatre secondes exactement, comme l’indiquait la note barrée. {hero} ne respire plus.",
+          "duration": 3.2,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "id": "z7_socket_death",
+      "title": "CONNEXION DIRECTE À EXODIA",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "surge",
+          "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+          "speaker": "MEDUSA",
+          "text": "« Accès accordé, {hero} ! Réception intégrale du réseau. » Le cuivre chauffe à blanc et soude la paume à la prise.",
+          "duration": 2.8,
+          "dissolve": "glyph_corrupt",
+          "tint": "red",
+          "cue": "vat_maw",
+          "shake": true
+        },
+        {
+          "id": "burnout",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "Tout ce que le Démon a enfermé dans le royaume traverse {hero} en un battement. Son cœur s’arrête, les yeux déjà rouges.",
+          "duration": 3.2,
+          "dissolve": "blackout",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "id": "z0_lost_beauty_death",
+      "title": "LE PIÈGE DE LA BELLE ÉGARÉE",
+      "proposition": "[PROPOSITION]",
+      "lethal": true,
+      "beats": [
+        {
+          "id": "silhouettes",
+          "frame": "res://assets/baked/cutscenes/vat_02_bliss.png",
+          "speaker": "",
+          "text": "Deux silhouettes proches dans l’ombre. Un sourire qui dure une seconde de trop ; {hero} baisse sa garde.",
+          "duration": 2.2,
+          "dissolve": "glyph_fade",
+          "tint": "gold",
+          "cue": "vat_vision",
+          "shake": false
+        },
+        {
+          "id": "blackout",
+          "frame": "res://assets/baked/cutscenes/vat_03_horror.png",
+          "speaker": "",
+          "text": "Noir brutal. Deux points rouges s’allument dans le silence.",
+          "duration": 1.8,
+          "dissolve": "blackout",
+          "tint": "red",
+          "cue": "vat_tear",
+          "shake": true
+        },
+        {
+          "id": "decapitation",
+          "frame": "res://assets/baked/cutscenes/punitive_abyss.png",
+          "speaker": "",
+          "text": "Un bruit sec. Le corps de {hero} s’effondre. L’expédition s’arrête ici.",
+          "duration": 2.8,
+          "dissolve": "blood_spread",
+          "tint": "red",
+          "cue": "vat_scream",
+          "shake": true
+        }
+      ]
+    }
+  ]
+}

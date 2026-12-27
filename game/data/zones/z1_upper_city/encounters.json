@@ -1,6 +1,102 @@
 {
+  "z1_clockwork_patrol_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le faisceau s’éteint juste avant le choc."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Couper le reflet de sa lampe",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Le faisceau cherche votre contour."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Présenter le signal de ronde",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "technology",
+          "dc": 12,
+          "advantage_flag": "z1_patrol_signal",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "La patrouille reprend son trajet."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Faire briller une lame",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z1_tollkeeper_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le guichet claque contre le battant."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Garder les mains au-dessus du guichet",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il attend encore le paiement."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Montrer une pièce de ferraille",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "persuasion",
+          "dc": 12,
+          "advantage_flag": "z1_watch_alarm",
+          "requires_item": "scrap",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Il rouvre le passage d’un cran."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Donner un faux ordre de passage",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
   "z1_tollkeeper": {
     "name": "Le Péager",
+    "npc": "z1_tollkeeper",
     "target": [
       "most_chrome",
       "least_addressed",
@@ -161,6 +257,7 @@
         "id": "wires",
         "skill": "technology",
         "dc": 12,
+        "map_flag": "z1_relay_read",
         "text": "« Mise en conformité » signifie greffe.",
         "names_track": "failure"
       },
@@ -168,9 +265,61 @@
         "id": "eyes",
         "skill": "investigation",
         "dc": 12,
+        "map_flag": "z1_glass_eyes_clue",
         "text": "Les corps ont tous les mêmes yeux de verre.",
         "names_track": "authorization"
       }
     ]
+  },
+  "z1_obedient_enforcer_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il te frappe avant la fin de la consigne."
+      },
+      "acts": [
+        {
+          "id": "leave_pause",
+          "label": "Laisser un silence",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il attend la prochaine syllabe."
+          }
+        },
+        {
+          "id": "recite_rest",
+          "label": "Redonner la consigne de repos",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La matraque redescend le long de sa jambe."
+          },
+          "min_mercy": 1,
+          "skill": "performance",
+          "dc": 11,
+          "advantage_flag": "z1_faithful_pause",
+          "retry_on_failure": true
+        },
+        {
+          "id": "repeat_louder",
+          "label": "Crier l’ordre de marche",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z1_faithful_spared",
+        "items": {
+          "scrap": 1
+        }
+      },
+      "killed_effects": {
+        "flag": "z1_faithful_slain"
+      }
+    }
   }
 }

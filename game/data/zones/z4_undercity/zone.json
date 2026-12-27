@@ -5,14 +5,14 @@
   "entry_room": "z4_room",
   "rooms": {
     "z4_room": {
-      "name": "Bas-fonds",
+      "name": "Seuil des bas-fonds",
       "size": [
-        7,
-        6
+        11,
+        8
       ],
       "spawn": [
-        3,
-        3
+        4,
+        4
       ],
       "formation": [
         [
@@ -25,29 +25,475 @@
         ]
       ],
       "tiles": [
-        "#######",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#.....#",
-        "#######"
+        "###########",
+        "#..##.....#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#....###..#",
+        "###########"
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "z4_tract",
+          "name": "Tract des bas-fonds",
+          "glyph": "?",
+          "x": 6,
+          "y": 2,
+          "fragment": "z4_tract_seen",
+          "once": true,
+          "text": "« Elle a retenu le père. » Plus bas, à l’encre pâlie : « Ordre de Medusa : rester au laboratoire. »"
+        }
+      ],
       "exits": [
         {
           "id": "z4_to_z3",
-          "x": 1,
-          "y": 2,
-          "glyph": ">",
           "name": "Le passage",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
           "range": 1,
-          "to_room": "z3_room",
           "to_zone": "z3_passage",
+          "to_room": "z3_room",
           "set_flag": "z4_returned_from_below"
+        },
+        {
+          "id": "z4_to_market",
+          "name": "Le marché du métal",
+          "glyph": ">",
+          "x": 9,
+          "y": 4,
+          "to_room": "z4_market",
+          "to_spawn": [
+            2,
+            4
+          ]
         }
       ],
-      "lights": [],
-      "fog_density": 0.0
+      "lights": [
+        {
+          "id": "z4_entry_brazier",
+          "x": 5,
+          "y": 3,
+          "radius": 4,
+          "lit": true,
+          "toggleable": true,
+          "name": "Brasero du seuil"
+        }
+      ],
+      "fog_density": 0.45
+    },
+    "z4_market": {
+      "name": "Le marché du métal",
+      "size": [
+        13,
+        9
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "tiles": [
+        "#############",
+        "#..##...##..#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#......##...#",
+        "#...........#",
+        "#..##.......#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z4_camp_fire",
+          "name": "Feu du marché",
+          "glyph": "*",
+          "x": 4,
+          "y": 6,
+          "action": "camp"
+        },
+        {
+          "id": "z4_merchant",
+          "name": "Le ferrailleur",
+          "glyph": "M",
+          "x": 8,
+          "y": 3,
+          "dialogue": "z4_merchant"
+        },
+        {
+          "id": "z4_witness",
+          "name": "La vieille des bas-fonds",
+          "glyph": "V",
+          "x": 4,
+          "y": 2,
+          "dialogue": "z4_witness"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z4_market_to_entry",
+          "name": "Seuil des bas-fonds",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z4_room",
+          "to_spawn": [
+            8,
+            4
+          ]
+        },
+        {
+          "id": "z4_market_to_workshop",
+          "name": "L’atelier de greffe",
+          "glyph": ">",
+          "x": 6,
+          "y": 1,
+          "to_room": "z4_workshop",
+          "to_spawn": [
+            5,
+            6
+          ]
+        },
+        {
+          "id": "z4_market_to_alley",
+          "name": "Ruelle des chiens",
+          "glyph": ">",
+          "x": 11,
+          "y": 4,
+          "to_room": "z4_alley",
+          "to_spawn": [
+            2,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z4_market_hearth",
+          "x": 6,
+          "y": 4,
+          "radius": 5,
+          "lit": true,
+          "toggleable": false
+        },
+        {
+          "id": "z4_market_camp_light",
+          "x": 4,
+          "y": 6,
+          "radius": 3,
+          "lit": true,
+          "toggleable": false
+        },
+        {
+          "id": "z4_market_torch",
+          "x": 10,
+          "y": 2,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Torche du marché"
+        }
+      ],
+      "fog_density": 0.25
+    },
+    "z4_workshop": {
+      "name": "L’atelier de greffe",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        5,
+        6
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#..#......#",
+        "#.........#",
+        "#.........#",
+        "#..=...=..#",
+        "#..=...=..#",
+        "#.........#",
+        "#####.#####"
+      ],
+      "events": [
+        {
+          "id": "z4_grafter_event",
+          "name": "La greffeuse",
+          "glyph": "G",
+          "x": 4,
+          "y": 3,
+          "encounter": "z4_grafter_offer"
+        },
+        {
+          "id": "z4_refait_event",
+          "name": "Client refait",
+          "glyph": "R",
+          "x": 8,
+          "y": 2,
+          "enemy": "z4_complete_refait",
+          "terrain": "z4_workshop"
+        },
+        {
+          "id": "z4_chair_clue",
+          "glyph": "?",
+          "x": 2,
+          "y": 2,
+          "name": "Billet sur le fauteuil",
+          "proposition": "[PROPOSITION]",
+          "text": "Des sangles d’acier à verrouillage automatique. Un vieux billet griffonné avertit : « Ne t’assois pas sur le siège du fond. Il ne s’arrête qu’à 100 % de métal. »"
+        },
+        {
+          "id": "z4_punitive_chair",
+          "dialogue": "z4_punitive_chair_dlg",
+          "glyph": "X",
+          "x": 1,
+          "y": 2,
+          "name": "Fauteuil de greffe intégrale",
+          "proposition": "[PROPOSITION]"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z4_workshop_to_market",
+          "name": "Le marché du métal",
+          "glyph": ">",
+          "x": 5,
+          "y": 7,
+          "to_room": "z4_market",
+          "to_spawn": [
+            6,
+            2
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z4_workshop_lamp",
+          "x": 5,
+          "y": 3,
+          "radius": 4,
+          "lit": true,
+          "toggleable": true,
+          "name": "Lampe de l’atelier"
+        }
+      ],
+      "fog_density": 0.35
+    },
+    "z4_alley": {
+      "name": "Ruelle des chiens",
+      "size": [
+        13,
+        8
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "tiles": [
+        "#############",
+        "#.....###...#",
+        "#.....#.....#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#..######...#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z4_pack_bones",
+          "name": "Restes dans la brume",
+          "glyph": "?",
+          "x": 5,
+          "y": 4,
+          "fragment": "z4_pack_bones_seen",
+          "once": true,
+          "text": "Des os rongés. À côté, deux corps encore armés : pas une marque de dents."
+        },
+        {
+          "id": "z4_pack_event",
+          "name": "La Meute",
+          "glyph": "!",
+          "x": 8,
+          "y": 4,
+          "trigger": "contact",
+          "encounter": "z4_the_pack",
+          "reset_pass_on_leave": true
+        }
+      ],
+      "exits": [
+        {
+          "id": "z4_alley_to_market",
+          "name": "Le marché du métal",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z4_market",
+          "to_spawn": [
+            10,
+            4
+          ]
+        },
+        {
+          "id": "z4_alley_to_den",
+          "name": "Repaire de la bande",
+          "glyph": ">",
+          "x": 11,
+          "y": 4,
+          "to_room": "z4_den",
+          "to_spawn": [
+            2,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z4_alley_brazier",
+          "x": 4,
+          "y": 2,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true,
+          "name": "Brasero de la ruelle"
+        }
+      ],
+      "fog_density": 0.78
+    },
+    "z4_den": {
+      "name": "Repaire de la bande",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#..###....#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#....==...#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z4_gang_event",
+          "name": "Cogneur de bande",
+          "glyph": "!",
+          "x": 5,
+          "y": 4,
+          "enemy": "z4_gang_enforcer",
+          "terrain": "z4_den"
+        },
+        {
+          "id": "z4_bandit_event",
+          "name": "Le vieux bandit",
+          "glyph": "V",
+          "x": 8,
+          "y": 3,
+          "dialogue": "z4_old_bandit"
+        },
+        {
+          "id": "z4_den_stash",
+          "name": "Pierre descellée",
+          "glyph": "?",
+          "x": 8,
+          "y": 6,
+          "passive_check": {
+            "skill": "investigation",
+            "dc": 12,
+            "set_flag": "z4_den_stash_found"
+          },
+          "fragment": "z4_den_stash_seen",
+          "once": true,
+          "text": "Sous la pierre, un billet graisseux : « La part des absents reste sous la dalle. Pas au feu. »"
+        },
+        {
+          "id": "z4_den_mark",
+          "name": "Dalle de la cache",
+          "glyph": "?",
+          "x": 9,
+          "y": 6,
+          "requires_flag": "z4_den_stash_found",
+          "fragment": "z4_den_mark_seen",
+          "once": true,
+          "text": "La dalle est creuse. Au fond, trois entailles et plus rien à prendre."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z4_den_to_alley",
+          "name": "Ruelle des chiens",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z4_alley",
+          "to_spawn": [
+            10,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z4_den_brazier",
+          "x": 6,
+          "y": 4,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "Brasero du repaire"
+        }
+      ],
+      "fog_density": 0.55
     }
   }
 }

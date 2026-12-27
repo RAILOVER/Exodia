@@ -79,27 +79,27 @@ func _build_screen() -> void:
 	layout.add_theme_constant_override("separation", 10)
 	center.add_child(layout)
 
-	var heading: Label = _label(layout, "EXODIA // PARTY TERMINAL", ACCENT)
+	var heading: Label = _label(layout, "EXODIA // SALON DE LA CORDÉE", ACCENT)
 	heading.add_theme_font_size_override("font_size", 30)
-	_label(layout, "Connect up to three players. Keep all three heroes alive.", MUTED)
+	_label(layout, "Réunissez jusqu’à trois joueurs. Gardez les trois envoyés en vie.", MUTED)
 
 	var identity: HBoxContainer = HBoxContainer.new()
 	layout.add_child(identity)
 	_mode = OptionButton.new()
-	for title: String in ["Solo / offline", "Co-op ENet / itch.io", "Co-op Steam"]:
+	for title: String in ["Solo / hors ligne", "Co-op ENet / itch.io", "Co-op Steam"]:
 		_mode.add_item(title)
 	identity.add_child(_mode)
 	_mode.item_selected.connect(_on_mode_changed)
-	_name_input = _line(identity, "Player name")
+	_name_input = _line(identity, "Nom du joueur")
 	_name_input.max_length = 32
-	_name_input.text = "Player"
+	_name_input.text = "Joueur"
 
 	_host_row = HBoxContainer.new()
 	layout.add_child(_host_row)
-	_label(_host_row, "Advertised host", MUTED)
-	_public_host = _line(_host_row, "Public IP, LAN IP, or VPN name")
+	_label(_host_row, "Adresse de l’hôte", MUTED)
+	_public_host = _line(_host_row, "IP publique, IP locale ou nom VPN")
 	_public_host.text = "127.0.0.1"
-	_label(_host_row, "UDP port", MUTED)
+	_label(_host_row, "Port UDP", MUTED)
 	_port = SpinBox.new()
 	_port.min_value = 1
 	_port.max_value = 65535
@@ -108,35 +108,35 @@ func _build_screen() -> void:
 
 	var actions: HBoxContainer = HBoxContainer.new()
 	layout.add_child(actions)
-	_create = _button(actions, "Create lobby", _on_create)
-	_leave = _button(actions, "Leave", _session.leave_lobby)
+	_create = _button(actions, "Créer un salon", _on_create)
+	_leave = _button(actions, "Quitter", _session.leave_lobby)
 
 	_join_row = HBoxContainer.new()
 	layout.add_child(_join_row)
 	_address = _line(_join_row, "")
 	_address.text_submitted.connect(_on_join_entered)
-	_code_input = _line(_join_row, "Separate code")
+	_code_input = _line(_join_row, "Code séparé")
 	_code_input.max_length = NetProtocol.CODE_LENGTH
 	_code_input.size_flags_horizontal = Control.SIZE_FILL
-	_join = _button(_join_row, "Join", _on_join)
+	_join = _button(_join_row, "Rejoindre", _on_join)
 
 	_share_row = HBoxContainer.new()
 	layout.add_child(_share_row)
-	_label(_share_row, "Invite address", MUTED)
+	_label(_share_row, "Adresse d’invitation", MUTED)
 	_share = _line(_share_row, "")
 	_share.editable = false
-	_button(_share_row, "Copy", _copy_address)
+	_button(_share_row, "Copier", _copy_address)
 
 	layout.add_child(HSeparator.new())
-	_label(layout, "PARTY // 3 HEROES", ACCENT)
+	_label(layout, "CORDÉE // 3 ENVOYÉS", ACCENT)
 	for slot: int in range(NetProtocol.MAX_PLAYERS):
 		_roster.append(_label(layout, ""))
 	var party_buttons: HBoxContainer = HBoxContainer.new()
 	layout.add_child(party_buttons)
-	_invite = _button(party_buttons, "Invite", _on_invite)
-	_ready_button = _button(party_buttons, "Ready", _on_ready_pressed)
+	_invite = _button(party_buttons, "Inviter", _on_invite)
+	_ready_button = _button(party_buttons, "Prêt", _on_ready_pressed)
 	_ready_button.toggle_mode = true
-	_start = _button(party_buttons, "Start game", _session.start_game)
+	_start = _button(party_buttons, "Lancer la partie", _session.start_game)
 	_load_camp = _button(party_buttons, "Charger le dernier feu", _on_load_camp)
 
 	layout.add_child(HSeparator.new())
@@ -150,10 +150,7 @@ func _build_screen() -> void:
 
 
 func _lobby_theme() -> Theme:
-	var result: Theme = Theme.new()
-	var monospace: SystemFont = SystemFont.new()
-	monospace.font_names = PackedStringArray(["DejaVu Sans Mono", "Consolas", "Liberation Mono"])
-	result.default_font = monospace
+	var result := ExodiaTheme.load_theme().duplicate() as Theme
 	result.default_font_size = 15
 	for kind: String in ["Button", "OptionButton", "LineEdit"]:
 		result.set_stylebox("normal", kind, _style(Color("#231c20"), Color("#54434b")))
@@ -212,20 +209,20 @@ func _on_mode_changed(index: int) -> void:
 	_code_input.clear()
 	match MODES[index]:
 		NetTransport.MODE_SOLO:
-			_write_status("SOLO // No network connection.")
+			_write_status("SOLO // Aucune connexion réseau.")
 		NetTransport.MODE_ENET:
-			_address.placeholder_text = "CODE@host:port or host:port"
-			_write_status("ENET // Use 127.0.0.1 for local testing; use a reachable host for remote guests.")
+			_address.placeholder_text = "CODE@hôte:port ou hôte:port"
+			_write_status("ENET // Utilisez 127.0.0.1 pour un essai local, ou une adresse accessible aux invités à distance.")
 		NetTransport.MODE_STEAM:
-			_address.placeholder_text = "Steam lobby ID"
+			_address.placeholder_text = "Identifiant du salon Steam"
 			if not Engine.has_singleton("Steam"):
-				_write_status("STEAM UNAVAILABLE // GodotSteam is not installed in this build.")
+				_write_status("STEAM INDISPONIBLE // GodotSteam n’est pas installé dans cette version.")
 			else:
 				var error: Error = _session.listen_for_steam_invites()
 				if error == OK:
-					_write_status("STEAM // Create or join a lobby, or accept a friend's invitation.")
+					_write_status("STEAM // Créez ou rejoignez un salon, ou acceptez l’invitation d’un ami.")
 				else:
-					_show_error("Steam initialization", error)
+					_show_error("Initialisation de Steam", error)
 	_refresh()
 
 
@@ -235,17 +232,17 @@ func _on_create() -> void:
 	if mode == NetTransport.MODE_ENET:
 		var host: String = _public_host.text.strip_edges()
 		if host.is_empty() or host.contains("@") or host.contains(" "):
-			_write_status("ERROR // Enter a valid advertised host without a port.")
+			_write_status("ERREUR // Saisissez une adresse d’hôte valide sans le port.")
 			return
 		if host.begins_with("[") and host.ends_with("]"):
 			host = host.substr(1, host.length() - 2)
 		if host.is_empty() or "/" in host or "[" in host or "]" in host or (":" in host and not host.is_valid_ip_address()):
-			_write_status("ERROR // Enter the advertised host without a port.")
+			_write_status("ERREUR // Saisissez l’adresse de l’hôte sans le port.")
 			return
 		options = {"public_host": host, "port": int(_port.value), "enable_upnp": true}
 	_join_key = ""
 	_active_address = ""
-	_write_status("Creating lobby…")
+	_write_status("Création du salon…")
 	_session.create_lobby(mode, _name_input.text, options)
 	_refresh()
 
@@ -264,13 +261,13 @@ func _on_join() -> void:
 		var code: String = (fields[0] if fields.size() == 2 else _code_input.text).strip_edges().to_upper()
 		var endpoint: String = fields[-1].strip_edges()
 		if not NetProtocol.is_valid_lobby_code(code) or endpoint.is_empty() or endpoint.contains("@"):
-			_write_status("ERROR // Enter CODE@host:port, or host:port plus its six-character code.")
+			_write_status("ERREUR // Saisissez CODE@hôte:port, ou hôte:port et son code à six caractères.")
 			return
 		address = "%s@%s" % [code, endpoint]
 		key = mode + "/" + address.to_lower()
 	elif mode == NetTransport.MODE_STEAM:
 		if not address.is_valid_int() or address.to_int() <= 0:
-			_write_status("ERROR // Enter a valid Steam lobby ID.")
+			_write_status("ERREUR // Saisissez un identifiant de salon Steam valide.")
 			return
 		key = mode + "/" + address
 	else:
@@ -279,7 +276,7 @@ func _on_join() -> void:
 	_join_key = key
 	_active_address = address
 	var token: String = str(_reconnect_tokens.get(key, ""))
-	_write_status("Reconnecting…" if not token.is_empty() else "Joining lobby…")
+	_write_status("Reconnexion…" if not token.is_empty() else "Connexion au salon…")
 	_session.join_lobby(mode, address, _name_input.text, token)
 	_refresh()
 
@@ -290,13 +287,13 @@ func _on_connected() -> void:
 	if _session.transport.is_host() and _selected_mode() != NetTransport.MODE_SOLO:
 		_active_address = _session.transport.get_join_address()
 	if _selected_mode() == NetTransport.MODE_ENET and not _active_address.is_empty():
-		_write_status("CONNECTED // Salon code: " + _active_address.get_slice("@", 0))
+		_write_status("CONNECTÉ // Code du salon : " + _active_address.get_slice("@", 0))
 		if _session.transport is ENetTransport and _session.transport.is_host():
 			var enet: ENetTransport = _session.transport
 			enet.upnp_finished.connect(_on_upnp_finished)
-			_write_status("UPnP: checking the router; the entered address is available now.")
+			_write_status("UPnP : vérification du routeur ; l’adresse saisie est déjà disponible.")
 	else:
-		_write_status("CONNECTED // Hero slot %d." % (_session.local_slot + 1))
+		_write_status("CONNECTÉ // Place de l’envoyé : %d." % (_session.local_slot + 1))
 	_refresh()
 
 
@@ -308,12 +305,12 @@ func _on_upnp_finished(message: String) -> void:
 
 func _on_connection_failed(error: Error) -> void:
 	if not _session.connection_error_message.is_empty():
-		_write_status("ERROR // " + _session.connection_error_message)
+		_write_status("ERREUR // " + _session.connection_error_message)
 	elif error == ERR_UNAUTHORIZED and _reconnect_tokens.has(_join_key):
 		_reconnect_tokens.erase(_join_key)
-		_write_status("ERROR // Previous seat could not be reclaimed. Join again to request a free seat.")
+		_write_status("ERREUR // Impossible de reprendre votre place. Rejoignez à nouveau le salon pour demander une place libre.")
 	else:
-		_show_error("Connection", error)
+		_show_error("Connexion", error)
 	_refresh()
 
 
@@ -324,7 +321,7 @@ func _on_session_ended() -> void:
 		_game_view = null
 		for panel: Control in _lobby_panels:
 			panel.show()
-	_write_status("DISCONNECTED // Session closed.")
+	_write_status("DÉCONNECTÉ // Session fermée.")
 	_refresh()
 
 
@@ -343,7 +340,7 @@ func _on_game_started() -> void:
 func _on_load_camp() -> void:
 	var error: Error = _session.load_last_campfire()
 	if error == ERR_INVALID_DATA:
-		_write_status("ERROR // Le dernier feu est introuvable ou sa sauvegarde est incompatible.")
+		_write_status("ERREUR // Le dernier feu est introuvable ou sa sauvegarde est incompatible.")
 	elif error != OK:
 		_show_error("Charger le dernier feu", error)
 
@@ -361,9 +358,9 @@ func _open_game_view() -> void:
 func _on_event(event: Dictionary) -> void:
 	match event["type"]:
 		NetProtocol.PLAYER_DISCONNECTED:
-			_write_status("The host is controlling hero %d." % (int(event["slot"]) + 1))
+			_write_status("L’hôte contrôle l’envoyé %d." % (int(event["slot"]) + 1))
 		NetProtocol.PLAYER_RECONNECTED:
-			_write_status("Hero %d returned to player control." % (int(event["slot"]) + 1))
+			_write_status("Le joueur a repris le contrôle de l’envoyé %d." % (int(event["slot"]) + 1))
 
 
 func _on_invite() -> void:
@@ -372,24 +369,24 @@ func _on_invite() -> void:
 	elif _session.transport != null:
 		var error: Error = _session.transport.invite_friend()
 		if error == OK:
-			_write_status("STEAM // Opened the friends invitation overlay.")
+			_write_status("STEAM // Fenêtre d’invitation ouverte.")
 		else:
-			_show_error("Steam invitation", error)
+			_show_error("Invitation Steam", error)
 
 
 func _on_steam_invite(lobby_id: String, _friend_id: int) -> void:
 	if _selected_mode() == NetTransport.MODE_STEAM:
 		if _session.transport == null:
 			_address.text = lobby_id
-			_write_status("STEAM INVITE // Lobby ID received. Select Join to accept.")
+			_write_status("INVITATION STEAM // Identifiant reçu. Sélectionnez Rejoindre pour accepter.")
 		else:
-			_write_status("STEAM INVITE // Leave the current lobby before joining %s." % lobby_id)
+			_write_status("INVITATION STEAM // Quittez le salon actuel avant de rejoindre %s." % lobby_id)
 
 
 func _copy_address() -> void:
 	if not _active_address.is_empty():
 		DisplayServer.clipboard_set(_active_address)
-		_write_status("Invite address copied.")
+		_write_status("Adresse d’invitation copiée.")
 
 
 func _on_ready_pressed() -> void:
@@ -407,7 +404,7 @@ func _refresh() -> void:
 	_mode.disabled = occupied
 	_name_input.editable = not occupied
 	_host_row.visible = is_enet and not occupied
-	_create.text = "Create solo party" if is_solo else "Create lobby"
+	_create.text = "Créer une cordée solo" if is_solo else "Créer un salon"
 	_create.disabled = occupied or not available
 	_leave.disabled = not occupied
 	_join_row.visible = not is_solo and not occupied
@@ -425,13 +422,13 @@ func _refresh() -> void:
 		var connected: bool = bool(seat.get("online", false))
 		var pending: bool = bool(seat.get("pending", false))
 		var ready: bool = bool(seat.get("ready", false))
-		var role: String = "Leader" if slot == leader else "Follower"
+		var role: String = "Meneur" if slot == leader else "Suiveur"
 		var player_name: String = str(seat.get("name", "")) if connected else "-"
-		var control: String = "Human" if connected and not pending else "Host"
+		var control: String = "Joueur" if connected and not pending else "Hôte"
 		if is_solo and online:
-			control = "Human"
-			player_name = _name_input.text if slot == 0 else "(shared control)"
-		var readiness: String = "Pending" if pending else ("Ready" if ready else ("Not ready" if connected else "-"))
+			control = "Joueur"
+			player_name = _name_input.text if slot == 0 else "(contrôle partagé)"
+		var readiness: String = "En attente" if pending else ("Prêt" if ready else ("Pas prêt" if connected else "-"))
 		_roster[slot].text = "[%d]  %-8s  %-5s  %-11s  %s" % [slot + 1, role, control, readiness, player_name]
 		if connected and not ready:
 			all_ready = false
@@ -444,7 +441,7 @@ func _refresh() -> void:
 
 
 func _show_error(operation: String, error: Error) -> void:
-	_write_status("ERROR // %s: %s" % [operation, error_string(error)])
+	_write_status("ERREUR // %s : %s" % [operation, error_string(error)])
 
 
 func _write_status(message: String) -> void:

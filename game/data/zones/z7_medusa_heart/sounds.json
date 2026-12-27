@@ -1,1 +1,99 @@
-{}
+{
+  "music": {
+    "map:z7_room": "music_explore_castle",
+    "map:z7_conduit": null,
+    "map:z7_archive": null,
+    "map:z7_antechamber": null,
+    "map:z7_sanctum": "music_demon",
+    "dialogue:z7_scene_s8_key": null,
+    "dialogue:z7_scene_s9_embrace": null,
+    "dialogue:z7_scene_s10_fifty_years": "music_demon",
+    "dialogue:z7_ending_slay_dialogue": null,
+    "combat:z7_demon": "music_combat_boss",
+    "special:z7_the_whisperer": "music_special"
+  },
+  "ambience": {
+    "map:z7_room": "amb_guardroom",
+    "map:z7_conduit": "amb_summary",
+    "map:z7_archive": "amb_summary",
+    "map:z7_antechamber": "amb_special",
+    "map:z7_sanctum": "amb_summary",
+    "dialogue:z7_scene_s8_key": null,
+    "dialogue:z7_scene_s9_embrace": null,
+    "dialogue:z7_ending_slay_dialogue": null,
+    "special:z7_the_whisperer": "amb_special"
+  },
+  "footsteps": {
+    "z7_room": "step_stone",
+    "z7_conduit": "step_stone",
+    "z7_archive": "step_stone",
+    "z7_antechamber": "step_stone",
+    "z7_sanctum": "step_stone"
+  },
+  "ambience_details": {
+    "map:z7_room": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [9, 16]
+    },
+    "map:z7_conduit": {
+      "cues": [
+        "detail_electric",
+        "detail_drip"
+      ],
+      "interval": [7, 12]
+    },
+    "map:z7_archive": {
+      "cues": [
+        "detail_electric"
+      ],
+      "interval": [12, 20]
+    },
+    "map:z7_antechamber": {
+      "cues": [
+        "detail_drip",
+        "detail_screams"
+      ],
+      "interval": [8, 17]
+    },
+    "map:z7_sanctum": {
+      "cues": [
+        "detail_electric"
+      ],
+      "interval": [7, 13]
+    }
+  },
+  "map_transitions": {
+    "z7_room>z6_room": {
+      "cue": "door_enter_castle"
+    },
+    "z7_room>z7_conduit": {
+      "cue": "door_enter_castle"
+    },
+    "z7_conduit>z7_room": {
+      "cue": "door_enter_castle"
+    },
+    "z7_conduit>z7_archive": {
+      "cue": "door_enter_castle"
+    },
+    "z7_conduit>z7_antechamber": {
+      "cue": "door_enter_castle"
+    },
+    "z7_archive>z7_conduit": {
+      "cue": "door_enter_castle"
+    },
+    "z7_antechamber>z7_conduit": {
+      "cue": "door_enter_castle"
+    },
+    "z7_antechamber>z7_sanctum": {
+      "cue": "door_enter_castle"
+    },
+    "z7_sanctum>z7_antechamber": {
+      "cue": "door_enter_castle"
+    },
+    "z6_room>z7_room": {
+      "cue": "door_close_heavy"
+    }
+  }
+}

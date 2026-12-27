@@ -1,1 +1,140 @@
-{}
+{
+  "z3_echo_witness": {
+    "name": "Le veilleur muet",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "npc": "z3_echo_witness",
+    "interpose_dc": 12,
+    "prompt": "Le veilleur fixe l’un de vous. Une main est levée. L’autre tient le crochet contre son tablier.",
+    "spared_text": "Il pose le crochet. La main retombe. Il s’efface dans la brume.",
+    "fight_enemy": "z3_mist_crawler",
+    "terrain": "z3_alcove",
+    "tracks": {
+      "z3_calm": {
+        "name": "Apaisement",
+        "length": 2,
+        "outcome": "spared"
+      },
+      "z3_alarm": {
+        "name": "Alarme",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "verbs": [
+      {
+        "id": "z3_witness_words_open",
+        "label": "Regarder ce que montre sa main",
+        "dialogue": "z3_witness_words",
+        "excludes_flag": "z3_witness_words_done",
+        "actor_only": true
+      },
+      {
+        "id": "z3_show_hands",
+        "label": "Montrer ses mains",
+        "on_success": {
+          "z3_calm": 1
+        }
+      },
+      {
+        "id": "z3_slow_down",
+        "label": "Lui demander de poser le crochet",
+        "skill": "insight",
+        "dc": 12,
+        "clue_auto": true,
+        "on_success": {
+          "z3_calm": 2
+        },
+        "on_failure": {
+          "z3_alarm": 1
+        }
+      },
+      {
+        "id": "z3_shout",
+        "label": "Lui ordonner de s’écarter",
+        "on_success": {
+          "z3_alarm": 1
+        }
+      },
+      {
+        "id": "z3_withdraw",
+        "label": "Reculer sans lui tourner le dos",
+        "outcome": "leave"
+      },
+      {
+        "id": "z3_attack_witness",
+        "label": "Attaquer",
+        "outcome": "fight"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z3_open_hand",
+        "text": "Sa main levée ne vise personne. Il vous fait signe de ne plus avancer.",
+        "skill": "perception",
+        "dc": 11,
+        "names_track": "z3_calm"
+      },
+      {
+        "id": "z3_tense_fingers",
+        "text": "Quand on élève la voix, ses doigts se referment sur le crochet.",
+        "skill": "insight",
+        "dc": 11,
+        "names_track": "z3_alarm"
+      }
+    ]
+  },
+  "z3_mist_crawler_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il vient droit sur le bruit."
+      },
+      "acts": [
+        {
+          "id": "hold_still",
+          "label": "Cesser tout mouvement",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Le crochet n’avance plus."
+          }
+        },
+        {
+          "id": "wait_pause",
+          "label": "Laisser l’écho se perdre",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Le frottement repart vers le drain."
+          },
+          "min_mercy": 1,
+          "skill": "stealth",
+          "dc": 11,
+          "advantage_flag": "z3_drain_pause",
+          "retry_on_failure": true
+        },
+        {
+          "id": "tap_wall",
+          "label": "Taper contre la paroi",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z3_crawler_spared",
+        "items": {
+          "torch": 1
+        }
+      },
+      "killed_effects": {
+        "flag": "z3_crawler_slain"
+      }
+    }
+  }
+}

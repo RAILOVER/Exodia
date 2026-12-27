@@ -2,6 +2,7 @@ class_name ZoneTestBase
 extends SceneTree
 
 const Session = preload("res://systems/session.gd")
+const STEPS := {"north": Vector2i(0, -1), "south": Vector2i(0, 1), "west": Vector2i(-1, 0), "east": Vector2i(1, 0)}
 
 var session: Session
 var _checks := 0
@@ -34,7 +35,15 @@ func spawn_solo(seed_value: int = 39) -> bool:
 		sheet.bond = (slot + 1) % 3
 		if not command("create", {"sheet": sheet}, slot):
 			return false
+	soften(session)
 	return command("start", {}, 0)
+
+## Les tests de parcours vérifient les règles, pas la difficulté (systems/balance.gd la mesure).
+static func soften(target: RefCounted) -> void:
+	for def: Dictionary in target._data.enemies.values():
+		def.actions = 1
+		for attack: Dictionary in def.attacks:
+			attack.bonus = 0
 
 func state() -> Dictionary:
 	return session.snapshot()
@@ -65,3 +74,38 @@ func expect_room(zone: String, room: String) -> bool:
 	var current := state()
 	return expect(current.get("zone") == zone and current.get("map") == room,
 		"expected %s/%s, got %s/%s" % [zone, room, current.get("zone"), current.get("map")])
+
+func leader_tile() -> Vector2i:
+	var current := state()
+	var tile: Array = current.positions[current.leader]
+	return Vector2i(int(tile[0]), int(tile[1]))
+
+func approach(id: String) -> bool:
+	var room: Dictionary = session.catalog().rooms[state().map]
+	var target: Dictionary
+	for row: Dictionary in room.interactions:
+		if row.id == id: target = row
+	var goal := Vector2i(int(target.x), int(target.y))
+	var queue: Array = [[leader_tile(), []]]
+	var seen := {leader_tile(): true}
+	while not queue.is_empty():
+		var entry: Array = queue.pop_front()
+		var tile: Vector2i = entry[0]
+		var distance: int = absi(tile.x - goal.x) + absi(tile.y - goal.y)
+		if distance <= int(target.get("range", 1)):
+			for direction: String in entry[1]:
+				if state().mode != "map": break
+				if not walk(direction): return false
+			return true
+		for direction: String in STEPS:
+			var next: Vector2i = tile + STEPS[direction]
+			if seen.has(next) or room.tiles[next.y][next.x] in ["#", "="]: continue
+			seen[next] = true
+			queue.append([next, entry[1] + [direction]])
+	return expect(false, "no path to " + id)
+
+func use(id: String) -> bool:
+	return approach(id) and interact(id)
+
+func say(option: String) -> bool:
+	return command("choose", {"option": option}, int(state().context.actor))

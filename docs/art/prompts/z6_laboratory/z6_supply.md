@@ -1,0 +1,9 @@
+# Prompt — Réserve grillagée (`z6_supply`)
+
+Format de génération : `1536x1024`.
+
+Destination : `game/art_source/zones/z6_laboratory/z6_supply.png`.
+
+## Prompt à copier dans le générateur
+
+> N’imite PAS une image existante : composition entièrement nouvelle, fidèle à la description de la salle ci-dessous ; laboratoire souterrain (paillasses, cuves, pompes, étagères), pas de bannière rouge, pas de potence, pas de traînée de sang au sol. Peinture numérique semi-réaliste, dark fantasy cyberpunk médiéval, style RPG d’horreur 2D. Réserve grillagée. Étagère en fer et caisse étroite sur x3–5 y1, piles basses de caisses sur x4–5 y4. Boîte plate en fer sur le bord de l’étagère à (5,2), lampe chaude près du sol à (3,3), seuil grillagé à l’ouest en (1,3). Sol sec, allées dégagées. Vue de dessus 3/4, nord en haut, salle entière ; projection quasi orthographique sans toiture, profondeur des murs peu saillante. Grille d’occupation de 9 colonnes × 6 rangées, sans marge au-delà des murs. Origine en haut à gauche, coordonnées (x,y) à partir de zéro ; # = mur périphérique, = = obstacle fixe, . = sol praticable. Grille de composition à ne pas dessiner en caractères : ######### / #..===..# / #.......# / #.......# / #...==..# / #########. Représenter les sorties intérieures indiquées comme des seuils libres alignés sur une porte ou un accès affleurant ; ne placer aucune masse sur un trajet praticable. Palette : gris-brun, beige, rouille, violet sombre, rouge sang ponctuel, vert toxique réservé aux cuves et aux écrans de Medusa. Éclairage chaud et directionnel de torches, ombres profondes, demi-teintes bien visibles. Pas de style cartoon ni chibi. Aucun texte, aucun logo. Dalles mates aux joints marqués ; formes très lisibles, chaque élément séparé par un filet fin d’espace noir vide, sans gros cerne ; le monde reste plus gris que les héros. Pas de personnage, d’interface, de brume opaque ni d’ASCII dessiné : le jeu les ajoute.

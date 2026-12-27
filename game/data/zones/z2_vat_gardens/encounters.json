@@ -1,1 +1,261 @@
-{}
+{
+  "z2_vat_emergent_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le verre sonne dans ton dos."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Imiter la pause des pompes",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La silhouette s’arrête lorsque les pompes s’arrêtent."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Laisser la silhouette reprendre son souffle",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "medicine",
+          "dc": 12,
+          "advantage_flag": "z2_sleeper_breath_hint",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Elle se retire dans la buée."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Lui ordonner de replonger",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z2_mire_leech_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Elle remonte le courant d’un seul coup."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Cesser de remuer l’eau",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Les rides de l’eau s’aplatissent."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Se retirer hors du courant",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "survival",
+          "dc": 12,
+          "advantage_flag": "z2_drain_quiet",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "La grille se referme derrière elle."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Battre l’eau pour l’éloigner",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z2_great_vat": {
+    "kind": "vat",
+    "name": "La grande cuve des jardins",
+    "target": [
+      "lowest_humanism",
+      "most_chrome",
+      "random"
+    ],
+    "pull_dc": 13,
+    "wake_dc": 14,
+    "wake_increment": 2,
+    "glass_ac": 10,
+    "glass_hp": 16,
+    "cable_dc": 12,
+    "cable_ac": 12,
+    "cable_hp": 4,
+    "cables": 2,
+    "anchor_dc": 12,
+    "min_loss": 5,
+    "rounds": 5,
+    "drain_humanism": 3,
+    "drain_hp": 2,
+    "enter_cutscene": "vat_enter"
+  },
+  "z2_vat_caretaker": {
+    "name": "La Gardienne des cuves",
+    "npc": "z2_vat_caretaker",
+    "target": [
+      "highest:cha",
+      "random"
+    ],
+    "prompt": "La Gardienne pose un doigt sur ses lèvres et te désigne les cuves. « Ils dorment. Vous pouvez parler bas ? »",
+    "interpose_dc": 12,
+    "tracks": {
+      "z2_soothe": {
+        "name": "Apaisement",
+        "length": 2,
+        "outcome": "spared"
+      },
+      "z2_provoke": {
+        "name": "Alarme",
+        "length": 2,
+        "outcome": "fight"
+      }
+    },
+    "spared_text": "Elle relâche le levier. Derrière les vitres, les dormeurs sourient encore.",
+    "spared_effects": {
+      "flag": "z2_caretaker_calmed",
+      "humanism": 2
+    },
+    "fight_enemy": "z2_vat_warden",
+    "terrain": "z2_vat_nursery",
+    "verbs": [
+      {
+        "id": "z2_caretaker_breath_open",
+        "label": "Demander qui veille sur les dormeurs",
+        "dialogue": "z2_caretaker_breath",
+        "excludes_flag": "z2_caretaker_breath_done",
+        "actor_only": true
+      },
+      {
+        "id": "z2_caretaker_lower_voice",
+        "label": "Parler à voix basse",
+        "on_success": {
+          "z2_soothe": 1
+        }
+      },
+      {
+        "id": "z2_caretaker_follow_rhythm",
+        "label": "Prendre le rythme des respirations",
+        "skill": "insight",
+        "dc": 12,
+        "clue_auto": true,
+        "on_success": {
+          "z2_soothe": 1
+        },
+        "on_failure": {
+          "z2_provoke": 1
+        }
+      },
+      {
+        "id": "z2_caretaker_threaten",
+        "label": "Menacer de vider les cuves",
+        "skill": "intimidation",
+        "dc": 13,
+        "on_success": {
+          "z2_provoke": 1
+        },
+        "on_failure": {
+          "z2_provoke": 2
+        }
+      },
+      {
+        "id": "z2_caretaker_leave",
+        "label": "Reculer sans bruit",
+        "outcome": "leave"
+      }
+    ],
+    "clues": [
+      {
+        "id": "z2_caretaker_breath",
+        "text": "Sa main se détend quand le souffle des cuves ralentit.",
+        "skill": "insight",
+        "dc": 11,
+        "map_flag": "LORE_Z2_VIS_01",
+        "names_track": "z2_soothe"
+      },
+      {
+        "id": "z2_caretaker_gauge",
+        "text": "L’aiguille monte au moindre bruit. Sa main guette le levier d’alarme.",
+        "skill": "perception",
+        "dc": 11,
+        "names_track": "z2_provoke"
+      }
+    ]
+  },
+  "z2_vat_warden_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le métal heurte le bord de la cuve."
+      },
+      "acts": [
+        {
+          "id": "lower_breath",
+          "label": "Accorder son souffle aux pompes",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La Gardienne attend le battement suivant."
+          }
+        },
+        {
+          "id": "measure_breath",
+          "label": "Battre la mesure du dormeur",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Le mouvement dans le verre cesse."
+          },
+          "min_mercy": 1,
+          "advantage_flag": "z2_sleeper_breath_hint",
+          "skill": "medicine",
+          "dc": 11,
+          "retry_on_failure": true
+        },
+        {
+          "id": "threaten_glass",
+          "label": "Menacer de briser le verre",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z2_warden_spared",
+        "humanism": 3
+      },
+      "killed_effects": {
+        "flag": "z2_warden_slain"
+      }
+    }
+  }
+}

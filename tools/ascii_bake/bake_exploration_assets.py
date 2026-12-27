@@ -8,11 +8,15 @@ le décor de jeu et les sprites de la cordée sont cuits séparément.
 
 Usage : python3 tools/ascii_bake/bake_exploration_assets.py
 """
+import argparse
+import json
 import os
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
-from bake import bake_sprite
+from bake import bake_map, bake_sprite, glyph_dims
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MOCK = os.path.join(ROOT, "tools", "ascii_mock")
@@ -21,6 +25,8 @@ FONT = os.path.join(ROOT, "game", "assets", "fonts", "JetBrainsMono-Bold.ttf")
 HERO_SOURCE = os.path.join(MOCK, "v7", "heroes_src.png")
 HERO_CROPS = [(100, 180, 520, 820), (600, 180, 950, 820), (1080, 180, 1420, 820)]
 ROOM_DIR = os.path.join(os.path.dirname(OUT), "zones", "z0_gates")
+ROOM_SOURCE = os.path.join(ROOT, "game", "art_source", "zones")
+ZONE_DATA = os.path.join(ROOT, "game", "data", "zones")
 
 # parametres de la maquette validee (README)
 P, QN, LT, DK = 97.0, 12, 0.10, 0.16
@@ -138,11 +144,63 @@ def bake_courtyard(out_path, compose_heroes):
     print(os.path.basename(out_path), img.size)
 
 
+def bake_exploration_room(source, out_path):
+    cw, ch, fs = 5, 8, 8
+    _, gw, gh = glyph_dims(fs)
+    with tempfile.TemporaryDirectory() as temporary:
+        prepared = os.path.join(temporary, "room.png")
+        painting = Image.open(source).convert("RGB")
+        painting.filter(ImageFilter.UnsharpMask(radius=2, percent=115, threshold=4)).save(prepared)
+        baked = bake_map(prepared, prepared, cell=(cw, ch), fs=fs, p=99, qn=18, lt=0.16)
+
+    cols, rows = baked.width // gw, baked.height // gh
+    source_cells = np.asarray(painting.crop((0, 0, cols * cw, rows * ch)).resize((cols, rows), Image.Resampling.BOX))
+    pixels = np.asarray(baked).reshape(rows, gh, cols, gw, 3).astype(np.float32)
+    ink = pixels.max(axis=(1, 3, 4)) > 22
+    ink &= (pixels.max(axis=(1, 3, 4)) - pixels.min(axis=(1, 3, 4))) > 20
+    underpaint = (source_cells * 0.43) * ink[:, :, None]
+    result = np.maximum(pixels, underpaint[:, None, :, None, :])
+    image = Image.fromarray(result.reshape(baked.height, baked.width, 3).astype(np.uint8))
+    image.save(out_path, optimize=True)
+    print(out_path, image.size)
+
+
 def main():
-    bake_courtyard(os.path.join(OUT, "courtyard.png"), compose_heroes=True)
-    bake_courtyard(os.path.join(ROOM_DIR, "z0_outside.png"), compose_heroes=False)
-    for slot, crop in enumerate(HERO_CROPS):
-        bake_sprite(HERO_SOURCE, os.path.join(OUT, f"hero_{slot}.png"), crop=crop, height=90)
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--heroes-only", action="store_true")
+    group.add_argument("--rooms-only", action="store_true")
+    parser.add_argument("--jobs", type=int, default=1)
+    args = parser.parse_args()
+    if not (args.heroes_only or args.rooms_only):
+        bake_courtyard(os.path.join(OUT, "courtyard.png"), compose_heroes=True)
+    if not args.heroes_only:
+        jobs = []
+        for zone in sorted(os.listdir(ZONE_DATA)):
+            zone_file = os.path.join(ZONE_DATA, zone, "zone.json")
+            if not os.path.isfile(zone_file):
+                continue
+            with open(zone_file, encoding="utf-8") as definition:
+                rooms = json.load(definition)["rooms"]
+            for room in rooms:
+                source = os.path.join(ROOM_SOURCE, zone, room + ".png")
+                if room == "z0_outside":
+                    source = os.path.join(MOCK, "v9", "map_src2.png")
+                if os.path.isfile(source):
+                    out = os.path.join(os.path.dirname(ROOM_DIR), zone, room + ".png")
+                    jobs.append((source, out))
+                else:
+                    print("Salle sans peinture source :", room)
+        if args.jobs == 1:
+            for source, out in jobs:
+                bake_exploration_room(source, out)
+        else:
+            with ProcessPoolExecutor(max_workers=args.jobs) as executor:
+                for job in [executor.submit(bake_exploration_room, *paths) for paths in jobs]:
+                    job.result()
+    if not args.rooms_only:
+        for slot, crop in enumerate(HERO_CROPS):
+            bake_sprite(HERO_SOURCE, os.path.join(OUT, f"hero_{slot}.png"), crop=crop, height=180)
     print("Assets exploration produits dans", os.path.relpath(OUT, ROOT))
 
 
