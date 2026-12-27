@@ -62,6 +62,7 @@ func _run() -> void:
 	_title_demo_and_pause()
 	_out_of_game_menus()
 	_automatic_camp_save()
+	_coop_pause_save()
 	await _demo_reaches_guardroom()
 	await _long_story_text_keeps_actions_on_screen()
 	_graft_advice_follows_the_speaker()
@@ -329,6 +330,26 @@ func _automatic_camp_save() -> void:
 	DirAccess.remove_absolute(session._save_path)
 	slots.delete_slot(1)
 	DirAccess.remove_absolute(directory)
+
+func _coop_pause_save() -> void:
+	var session: Session = _new(4)
+	session._state.positions[0] = [3, 33]
+	var coop := CoopSession.new()
+	coop.transport = NetTransport.new()
+	coop.transport.mode = NetTransport.MODE_ENET
+	coop.transport._is_host = true
+	coop._gameplay = session
+	coop.state = session.snapshot()
+	var gates := Gates.new()
+	gates.bind_coop(coop)
+	root.add_child(gates)
+	gates._toggle_pause()
+	var pause: Control = gates._pause_overlay
+	_expect(pause.at_camp and not pause.menu.is_entry_enabled(5), "network co-op cannot save to local slots at a camp")
+	pause.menu.activated.emit(5)
+	_expect(pause._child == null, "network co-op cannot open the local save screen")
+	gates.free()
+	coop.free()
 
 func _menu_button(parent: Node, copy: String) -> Button:
 	for button: Button in parent.find_children("*", "Button", true, false):

@@ -13,13 +13,14 @@ const SaveLoadMenu = preload("res://ui/menus/save_load_menu.gd")
 
 var state: Dictionary = {}
 var inventory_actions: Callable
+var allow_local_save := true
 var at_camp := false:
 	set(available):
 		at_camp = available
 		if menu != null:
-			menu.set_entry_enabled(5, available)
+			menu.set_entry_enabled(5, allow_local_save and available)
 		if _camp_notice != null:
-			_camp_notice.visible = not available
+			_camp_notice.visible = not allow_local_save or not available
 var play_time_sec := 0
 
 var menu: MenuList
@@ -41,12 +42,14 @@ func _build() -> void:
 	menu.font_size = 19
 	menu.set_entries(["Reprendre", "Inventaire", "Personnages", "Journal", "Options",
 		"Sauvegarder", "Retour au menu", "Quitter"])
-	menu.set_entry_enabled(5, at_camp)
+	menu.set_entry_enabled(5, allow_local_save and at_camp)
 	menu.activated.connect(_activate)
 	body.add_child(menu)
 	watch_focus(menu, false)
-	_camp_notice = make_label("Sauvegarde possible uniquement à un feu de camp.", Style.GREY, 15)
-	_camp_notice.visible = not at_camp
+	var notice := "Sauvegarde possible uniquement à un feu de camp." if allow_local_save \
+		else "En co-op, utilisez un feu de camp pour sauvegarder la partie chez l’hôte."
+	_camp_notice = make_label(notice, Style.GREY, 15)
+	_camp_notice.visible = not allow_local_save or not at_camp
 	body.add_child(_camp_notice)
 	footer.hide()
 
@@ -68,7 +71,7 @@ func _activate(index: int) -> void:
 		4:
 			_open(OptionsMenu.new())
 		5:
-			if at_camp:
+			if allow_local_save and at_camp:
 				var screen := SaveLoadMenu.new()
 				screen.mode = "save"
 				screen.at_camp = true

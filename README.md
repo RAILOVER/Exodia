@@ -67,7 +67,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Choisissez **Nouvelle partie** et validez les trois fiches pour commencer. **Charger** ouvre les trois emplacements de sauvegarde ; la sauvegarde manuelle est disponible au feu de camp depuis la pause. Pour jouer à trois, ouvrez **Co-op**, créez un salon ENet et partagez l’adresse d’invitation avec les deux autres joueurs.
+Choisissez **Nouvelle partie** et validez les trois fiches pour commencer. **Charger** affiche les trois emplacements manuels et la sauvegarde automatique du dernier feu. En solo, la sauvegarde manuelle est disponible au feu de camp depuis la pause. Pour jouer à trois, ouvrez **Co-op**, créez un salon ENet et partagez l’adresse d’invitation avec les deux autres joueurs. En co-op, interagissez avec un feu de camp pour sauvegarder chez l’hôte ; l’hôte peut ensuite choisir **Charger le dernier feu** dans le salon.
 
 | Action | Clavier / souris | Manette |
 |---|---|---|

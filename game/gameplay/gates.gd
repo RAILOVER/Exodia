@@ -630,6 +630,7 @@ func _toggle_pause() -> void:
 func _build_pause_overlay() -> void:
 	_pause_overlay = PauseMenu.new()
 	_pause_overlay.z_index = 100
+	_pause_overlay.allow_local_save = _is_offline()
 	_pause_overlay.inventory_actions = _inventory_actions
 	_update_pause()
 	_pause_overlay.resumed.connect(_close_pause)
