@@ -61,6 +61,7 @@ func _run() -> void:
 	_host_leader_transfer()
 	_title_demo_and_pause()
 	_out_of_game_menus()
+	_automatic_camp_save()
 	await _demo_reaches_guardroom()
 	await _long_story_text_keeps_actions_on_screen()
 	_graft_advice_follows_the_speaker()
@@ -307,6 +308,27 @@ func _out_of_game_menus() -> void:
 	DirAccess.remove_absolute(directory.path_join("settings.cfg"))
 	DirAccess.remove_absolute(directory)
 
+
+func _automatic_camp_save() -> void:
+	var directory := "user://camp-menu-test-%d" % Time.get_ticks_usec()
+	_expect(DirAccess.make_dir_absolute(directory) == OK, "create isolated camp save directory")
+	var slots := SaveSlots.new(directory)
+	var session: Session = _new(4)
+	_expect(slots.save_slot(1, session.snapshot()), "write an older manual save")
+	session._save_path = directory.path_join(SaveSlots.LEGACY_FILENAME)
+	session._state.positions[0] = [3, 33]
+	session._state.flags.test_auto_save = true
+	_expect(_send(session, "interact", 0, {"option": "z0_camp"}), "write newer automatic camp save")
+	var latest := slots.load_slot(slots.latest_slot_index())
+	_expect(latest.get("snapshot", {}).get("flags", {}).has("test_auto_save"),
+		"Continue selects the newer automatic camp save even with an occupied manual slot")
+	var found_camp := slots.list_slots().any(func(record: Dictionary) -> bool:
+		return not record.empty and record.snapshot.flags.has("test_auto_save"))
+	_expect(found_camp, "Load lists the automatic camp save alongside the manual save")
+	_expect(not slots.load_slot(1).snapshot.flags.has("test_auto_save"), "automatic saving preserves the manual slot")
+	DirAccess.remove_absolute(session._save_path)
+	slots.delete_slot(1)
+	DirAccess.remove_absolute(directory)
 
 func _menu_button(parent: Node, copy: String) -> Button:
 	for button: Button in parent.find_children("*", "Button", true, false):

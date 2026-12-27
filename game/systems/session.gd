@@ -775,7 +775,8 @@ func _write_checkpoint() -> bool:
 	var temporary: String = _save_path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null: return false
-	file.store_string(JSON.stringify({"version": SAVE_VERSION, "checkpoint": _checkpoint}))
+	file.store_string(JSON.stringify({"version": SAVE_VERSION, "checkpoint": _checkpoint,
+		"saved_at": Time.get_unix_time_from_system()}, "", true, true))
 	var written: bool = file.get_error() == OK
 	file.close()
 	return written and DirAccess.rename_absolute(temporary, _save_path) == OK

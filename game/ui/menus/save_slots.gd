@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SLOT_COUNT := 3
+const AUTOMATIC_SLOT := SLOT_COUNT + 1
 const DEFAULT_DIRECTORY := "user://"
 const LEGACY_FILENAME := "camp-save.json"
 const LEGACY_ROOMS := {"outside": "z0_outside", "guardroom": "z0_guardroom", "upper_city": "z1_upper_city"}
@@ -16,14 +17,15 @@ func _init(directory := DEFAULT_DIRECTORY) -> void:
 	base_dir = directory
 
 
-func list_slots() -> Array[Dictionary]:
+func list_slots(include_automatic := true) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
-	var has_slot_file := _has_slot_file()
 	for slot in range(1, SLOT_COUNT + 1):
 		var record := _read_slot(slot)
-		if slot == 1 and not has_slot_file:
-			record = _load_legacy()
 		slots.append({"slot": slot, "empty": true} if record.is_empty() else record)
+	if include_automatic:
+		var automatic := _load_automatic()
+		if not automatic.is_empty():
+			slots.append(automatic)
 	return slots
 
 
@@ -61,20 +63,19 @@ func save_slot(slot: int, snapshot: Dictionary, play_time_sec: int = 0) -> bool:
 
 
 func load_slot(slot: int) -> Dictionary:
+	if slot == AUTOMATIC_SLOT:
+		return _load_automatic()
 	if not _valid_slot(slot):
 		return {}
-	if slot == 1 and not _has_slot_file():
-		return _load_legacy()
 	return _read_slot(slot)
 
 
 func delete_slot(slot: int) -> bool:
+	if slot == AUTOMATIC_SLOT:
+		return DirAccess.remove_absolute(base_dir.path_join(LEGACY_FILENAME)) == OK
 	if not _valid_slot(slot):
 		return false
-	var path := _slot_path(slot)
-	if slot == 1 and not _has_slot_file() and not _load_legacy().is_empty():
-		path = base_dir.path_join(LEGACY_FILENAME)
-	return DirAccess.remove_absolute(path) == OK
+	return DirAccess.remove_absolute(_slot_path(slot)) == OK
 
 
 static func format_play_time(seconds: int) -> String:
@@ -87,13 +88,6 @@ func _slot_path(slot: int) -> String:
 	return base_dir.path_join("save_slot_%d.json" % slot)
 
 
-func _has_slot_file() -> bool:
-	for slot in range(1, SLOT_COUNT + 1):
-		if FileAccess.file_exists(_slot_path(slot)):
-			return true
-	return false
-
-
 func _read_slot(slot: int) -> Dictionary:
 	var parsed := _read_json(_slot_path(slot))
 	if parsed.get("slot") != slot or not parsed.get("snapshot") is Dictionary \
@@ -102,12 +96,15 @@ func _read_slot(slot: int) -> Dictionary:
 	return _record(slot, parsed.snapshot, _integer_value(parsed.get("play_time_sec")), parsed.saved_at)
 
 
-func _load_legacy() -> Dictionary:
+func _load_automatic() -> Dictionary:
 	var path := base_dir.path_join(LEGACY_FILENAME)
 	var parsed := _read_json(path)
 	if parsed.get("version") != 1 or not parsed.get("checkpoint") is Dictionary:
 		return {}
-	return _record(1, parsed.checkpoint, 0, _timestamp(FileAccess.get_modified_time(path)))
+	var saved_at: Variant = parsed.get("saved_at")
+	var timestamp := float(saved_at) if (saved_at is float or saved_at is int) \
+		and is_finite(float(saved_at)) else float(FileAccess.get_modified_time(path))
+	return _record(AUTOMATIC_SLOT, parsed.checkpoint, 0, _timestamp(timestamp))
 
 
 static func _record(slot: int, snapshot: Dictionary, play_time_sec: int, saved_at: String) -> Dictionary:

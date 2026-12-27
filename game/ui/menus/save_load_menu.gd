@@ -35,7 +35,7 @@ func _refresh(preferred_slot := 0, notice := "") -> void:
 	else:
 		_message.hide()
 		body.add_child(_message)
-	for record: Dictionary in slots.list_slots():
+	for record: Dictionary in slots.list_slots(mode == "load"):
 		_add_slot(record, preferred_slot)
 	make_back_button()
 	restore_focus()
@@ -46,7 +46,9 @@ func _add_slot(record: Dictionary, preferred_slot: int) -> void:
 	var card := make_panel(body, Style.DIM)
 	var header := HBoxContainer.new()
 	card.add_child(header)
-	header.add_child(make_label("EMPLACEMENT %d" % slot_index, Style.GREY, 15))
+	var label := "DERNIER FEU · SAUVEGARDE AUTOMATIQUE" if slot_index == Slots.AUTOMATIC_SLOT \
+		else "EMPLACEMENT %d" % slot_index
+	header.add_child(make_label(label, Style.GREY, 15))
 	if not record.empty:
 		var timestamp := str(record.saved_at).get_slice(".", 0).replace("T", " · ")
 		header.add_child(make_label(timestamp + " UTC", Style.GREY, 15))
