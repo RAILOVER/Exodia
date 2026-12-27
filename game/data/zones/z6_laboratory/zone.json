@@ -78,6 +78,14 @@
             1,
             1
           ]
+        },
+        {
+          "id": "z6_merchant_renegade",
+          "name": "L’Assistant défroqué",
+          "x": 3,
+          "y": 2,
+          "glyph": "$",
+          "merchant": "merchant_z6_renegade"
         }
       ],
       "exits": [

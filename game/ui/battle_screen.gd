@@ -13,6 +13,7 @@ const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const BAKED := "res://assets/baked/battle/"
 const ZoneArt = preload("res://ui/zone_art.gd")
 const Combat = preload("res://systems/combat.gd")
+const Shop = preload("res://systems/shop.gd")
 const Checks = preload("res://systems/checks.gd")
 const StoryPanel = preload("res://ui/story_panel.gd")
 
@@ -318,7 +319,11 @@ func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Calla
 	_cmd_panel.visible = combat
 	_story_panel.visible = not combat
 	if combat:
-		_monster.texture = ZoneArt.enemy(c.id)
+		var merchant: Dictionary = _catalog.get("merchants", {}).get(str(c.id).trim_prefix("merchant_enemy_"), {})
+		if str(c.id).begins_with("merchant_enemy_") and not merchant.is_empty():
+			_monster.texture = load(merchant.portrait) as Texture2D
+		else:
+			_monster.texture = ZoneArt.enemy(c.id)
 		_fill_commands()
 		var notes: Array[String] = []
 		if not c.story_source.is_empty():
@@ -495,7 +500,8 @@ func _open_submenu(sub: String) -> void:
 				_close_target_panel()
 				return
 			_nav.secondary = attack_modes[0] == "secondaire"
-			var zones: Array = ["torso"] if c.get("darkness", false) else ["torso"] + enemy.zones.keys()
+			var limited: bool = c.get("darkness", false) and not Combat.has_implant_sight(_state, hero)
+			var zones: Array = ["torso"] if limited else ["torso"] + enemy.zones.keys()
 			for zone in zones:
 				if zone != "torso" and int(c.foe.zones[zone]) == 0:
 					continue
@@ -504,6 +510,10 @@ func _open_submenu(sub: String) -> void:
 					"fields": {"option": "attack", "target": zone}})
 			_target_panel.visible = true
 		"techniques":
+			for id: String in hero.implants.values():
+				var implant: Dictionary = _catalog.get("implants", {}).get(id, {})
+				if not implant.is_empty() and Shop.available_power(hero, implant, id, _state):
+					_submenu.append({"label": implant.name, "effect": "", "kind": "use_implant", "fields": {"target": id}})
 			if hero.feat == "brawler":
 				_submenu.append({"label": "Frapper du poing", "effect": "", "fields": {"option": "brawl"}})
 			if c.terrain == "bridge":
@@ -704,7 +714,7 @@ func _on_target_chosen(entry: Dictionary, sub: String) -> void:
 		if _nav.secondary:
 			fields.secondary = true
 	_close_target_panel()
-	command_requested.emit("combat", _actor, fields)
+	command_requested.emit(entry.get("kind", "combat"), _actor, fields)
 
 
 func _close_target_panel() -> void:

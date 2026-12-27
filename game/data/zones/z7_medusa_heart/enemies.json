@@ -118,6 +118,7 @@
   },
   "z7_demon": {
     "name": "Le Démon",
+    "feeds_on_mist": true,
     "actions": 2,
     "hp": 100,
     "ac": 14,
