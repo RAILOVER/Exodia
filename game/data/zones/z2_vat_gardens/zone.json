@@ -358,7 +358,8 @@
           "y": 8,
           "requires_flag": "z2_drain_cache_found",
           "name": "Coffret d’entretien"
-        }
+        },
+        {"id": "z2_pickup_drain_boots", "name": "Ramasser", "glyph": "*", "x": 13, "y": 3, "pickup": "it_drain_boots", "fragment": "z2_pickup_drain_boots_taken", "once": true}
       ],
       "exits": [
         {
@@ -454,7 +455,8 @@
           "fragment": "z2_conduit_log",
           "once": true,
           "text": "La ligne de retour est sèche. Celle qui monte hors des jardins n’a pas cessé de pulser."
-        }
+        },
+        {"id": "z2_pickup_surgeon_gloves", "name": "Ramasser", "glyph": "*", "x": 11, "y": 1, "pickup": "it_surgeon_gloves", "fragment": "z2_pickup_surgeon_gloves_taken", "once": true}
       ],
       "exits": [
         {
@@ -540,7 +542,9 @@
           "y": 8,
           "terrain": "z2_vat_conservatory",
           "name": "Garde-cuve"
-        }
+        },
+        {"id": "z2_pickup_vat_mask", "name": "Ramasser", "glyph": "*", "x": 1, "y": 1, "pickup": "it_vat_mask", "fragment": "z2_pickup_vat_mask_taken", "once": true},
+        {"id": "z2_pickup_vat_nectar", "name": "Ramasser", "glyph": "*", "x": 8, "y": 1, "pickup": "it_vat_nectar", "fragment": "z2_pickup_vat_nectar_taken", "once": true}
       ],
       "exits": [
         {

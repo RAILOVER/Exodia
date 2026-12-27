@@ -279,7 +279,8 @@
           "y": 3,
           "name": "Trappe de conformité",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z1_pickup_toll_seal", "name": "Ramasser", "glyph": "*", "x": 1, "y": 2, "pickup": "it_toll_seal", "fragment": "z1_pickup_toll_seal_taken", "once": true}
       ],
       "exits": [
         {
@@ -389,7 +390,8 @@
             "set_flag": "z1_kiosk_spotted"
           },
           "text": "Sous le comptoir, un laissez-passer est fendu à la place du sceau."
-        }
+        },
+        {"id": "z1_pickup_fair_ticket", "name": "Ramasser", "glyph": "*", "x": 6, "y": 13, "pickup": "it_fair_ticket", "fragment": "z1_pickup_fair_ticket_taken", "once": true}
       ],
       "exits": [
         {
@@ -490,7 +492,8 @@
           "name": "Ouvrir le casier",
           "glyph": "?",
           "dialogue": "z1_watch_locker_dlg"
-        }
+        },
+        {"id": "z1_pickup_rust_cleaver", "name": "Ramasser", "glyph": "*", "x": 13, "y": 9, "pickup": "it_rust_cleaver", "fragment": "z1_pickup_rust_cleaver_taken", "once": true}
       ],
       "exits": [
         {
@@ -574,7 +577,8 @@
           "fragment": "z1_compliance_log",
           "once": true,
           "text": "À côté de chaque autorisation, le registre distingue inspection et mise en conformité."
-        }
+        },
+        {"id": "z1_pickup_toll_pike", "name": "Ramasser", "glyph": "*", "x": 1, "y": 9, "pickup": "it_toll_pike", "fragment": "z1_pickup_toll_pike_taken", "once": true}
       ],
       "exits": [
         {

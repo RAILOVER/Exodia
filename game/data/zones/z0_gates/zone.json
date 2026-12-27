@@ -201,7 +201,8 @@
             "set_flag": "z0_sentinel_spotted"
           },
           "text": " ! Des pas de métal, de l’autre côté du pont."
-        }
+        },
+        {"id": "z0_pickup_padded_coat", "name": "Ramasser", "glyph": "*", "x": 18, "y": 38, "pickup": "it_padded_coat", "fragment": "z0_pickup_padded_coat_taken", "once": true}
       ],
       "exits": [
         {
@@ -362,7 +363,9 @@
           "range": 1,
           "action": "journal",
           "text": "Journal : « Nous étions trois. La porte s’est refermée derrière nous. »"
-        }
+        },
+        {"id": "z0_pickup_gauze_roll", "name": "Ramasser", "glyph": "*", "x": 10, "y": 11, "pickup": "it_gauze_roll", "fragment": "z0_pickup_gauze_roll_taken", "once": true},
+        {"id": "z0_pickup_watch_helm", "name": "Ramasser", "glyph": "*", "x": 1, "y": 10, "pickup": "it_watch_helm", "fragment": "z0_pickup_watch_helm_taken", "once": true}
       ],
       "exits": [
         {

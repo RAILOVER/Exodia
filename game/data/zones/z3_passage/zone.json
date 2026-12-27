@@ -195,7 +195,8 @@
           "requires_flag": "z4_returned_from_below",
           "fragment": "z3_flower_seen",
           "text": "Sous la lampe brisée, une fleur fraîche. De l’eau perle encore sur la tige."
-        }
+        },
+        {"id": "z3_pickup_gift_ribbon", "name": "Ramasser", "glyph": "*", "x": 3, "y": 4, "pickup": "it_gift_ribbon", "fragment": "z3_pickup_gift_ribbon_taken", "once": true}
       ],
       "exits": [
         {
@@ -299,7 +300,8 @@
             "set_flag": "z3_ledger_found"
           },
           "text": "Un registre est coincé sous le pupitre. Dernière ligne : « Lampe brisée. Remplacement refusé. »"
-        }
+        },
+        {"id": "z3_pickup_tallow_stub", "name": "Ramasser", "glyph": "*", "x": 1, "y": 4, "pickup": "it_tallow_stub", "fragment": "z3_pickup_tallow_stub_taken", "once": true}
       ],
       "exits": [
         {
@@ -500,7 +502,8 @@
           "y": 2,
           "dialogue": "z3_drain_cache",
           "requires_flag": "z3_drain_cache_marked"
-        }
+        },
+        {"id": "z3_pickup_rat_charm", "name": "Ramasser", "glyph": "*", "x": 5, "y": 2, "pickup": "it_rat_charm", "fragment": "z3_pickup_rat_charm_taken", "once": true}
       ],
       "exits": [
         {

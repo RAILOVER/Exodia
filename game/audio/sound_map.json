@@ -155,7 +155,10 @@
 		"party_defeated": {"sequence": "party_defeat"},
 		"implant_forced": {"sequence": "graft"},
 		"save_failed": {"cue": "save_failed"},
-		"leader_changed": {"cue": "leader_changed"}
+		"leader_changed": {"cue": "leader_changed"},
+		"item_found": {"cue": "clue"},
+		"item_used": {"cue": "terrain_prepare"},
+		"item_equipped": {"cue": "dialogue_open"}
 	},
 
 	"enter": {

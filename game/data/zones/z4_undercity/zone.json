@@ -273,7 +273,8 @@
           "y": 2,
           "name": "Fauteuil de greffe intégrale",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z4_pickup_nerve_spool", "name": "Ramasser", "glyph": "*", "x": 9, "y": 6, "pickup": "it_nerve_spool", "fragment": "z4_pickup_nerve_spool_taken", "once": true}
       ],
       "exits": [
         {
@@ -352,7 +353,8 @@
           "trigger": "contact",
           "encounter": "z4_the_pack",
           "reset_pass_on_leave": true
-        }
+        },
+        {"id": "z4_pickup_bone_dice", "name": "Ramasser", "glyph": "*", "x": 3, "y": 1, "pickup": "it_bone_dice", "fragment": "z4_pickup_bone_dice_taken", "once": true}
       ],
       "exits": [
         {
@@ -466,7 +468,9 @@
           "fragment": "z4_den_mark_seen",
           "once": true,
           "text": "La dalle est creuse. Au fond, trois entailles et plus rien à prendre."
-        }
+        },
+        {"id": "z4_pickup_nail_bow", "name": "Ramasser", "glyph": "*", "x": 6, "y": 1, "pickup": "it_nail_bow", "fragment": "z4_pickup_nail_bow_taken", "once": true},
+        {"id": "z4_pickup_bitter_tonic", "name": "Ramasser", "glyph": "*", "x": 3, "y": 6, "pickup": "it_bitter_tonic", "fragment": "z4_pickup_bitter_tonic_taken", "once": true}
       ],
       "exits": [
         {
