@@ -1,0 +1,33 @@
+{
+  "footsteps": {
+    "z11_fairground_gate": "step_gravel",
+    "z11_midway": "step_gravel",
+    "z11_mirror_maze": "step_stone",
+    "z11_puppet_stage": "step_stone",
+    "z11_cake_tent": "step_stone",
+    "z11_jester_ring": "step_gravel"
+  },
+  "music": {
+    "map:z11_fairground_gate": "music_explore_city",
+    "map:z11_midway": "music_explore_city",
+    "map:z11_mirror_maze": "music_explore_castle",
+    "map:z11_puppet_stage": "music_explore_castle",
+    "map:z11_cake_tent": "music_explore_castle",
+    "map:z11_jester_ring": "music_special",
+    "combat:z11_jester_boss": "music_combat_boss",
+    "special:z11_jester_duel": "music_special"
+  },
+  "ambience": {
+    "map:z11_fairground_gate": "amb_outside",
+    "map:z11_midway": "amb_outside",
+    "map:z11_mirror_maze": "amb_guardroom",
+    "map:z11_puppet_stage": "amb_guardroom",
+    "map:z11_cake_tent": "amb_guardroom",
+    "map:z11_jester_ring": "amb_special"
+  },
+  "ambience_details": {
+    "map:z11_midway": {"cues": ["detail_creak"], "interval": [8, 18]},
+    "map:z11_puppet_stage": {"cues": ["detail_creak"], "interval": [7, 16]},
+    "map:z11_jester_ring": {"cues": ["detail_drip"], "interval": [9, 20]}
+  }
+}

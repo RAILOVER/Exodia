@@ -71,6 +71,16 @@
           "fragment": "z3_grate_shut_seen",
           "once": true,
           "text": "La grille a été refermée de l’intérieur. Les barreaux vibrent encore."
+        },
+        {
+          "id": "jester_z3_boundary",
+          "name": "Le Bouffon à la lisière",
+          "x": 4,
+          "y": 3,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z3_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

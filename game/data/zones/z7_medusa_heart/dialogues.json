@@ -357,7 +357,7 @@
             "label": "Refuser et affronter la chose",
             "effects": {
               "flag": "z7_demon_challenged"
-            }
+              }
           },
           {
             "id": "z7_chrome_relay",
@@ -375,7 +375,31 @@
             "effects": {
               "humanism": -8,
               "flag": "z7_ending_pull_key"
+             }
+          },
+          {
+            "id": "z7_jester_take_relay",
+            "label": "Laisser le Bouffon prendre la place du relais",
+            "requires_flag": "z11_jester_ally",
+            "effects": {
+              "flag": "z7_ending_jester_relay"
             }
+          },
+          {
+            "id": "z7_jester_guide_key",
+            "label": "Suivre le Bouffon pour retirer la clé proprement",
+            "requires_flag": "z11_jester_key_guide",
+            "effects": {
+              "flag": "z7_ending_jester_pull_key"
+            }
+          },
+          {
+            "id": "z7_jester_silent_heart",
+            "label": "Briser l’écran muet (la mascotte est morte)",
+            "requires_flag": "z11_jester_killed",
+            "effects": {
+              "flag": "z7_ending_jester_silent_heart"
+             }
           }
         ]
       },

@@ -204,7 +204,17 @@
           },
           "text": " ! Des pas de métal, de l’autre côté du pont."
         },
-        {"id": "z0_pickup_padded_coat", "name": "Ramasser", "glyph": "*", "x": 18, "y": 38, "pickup": "it_padded_coat", "fragment": "z0_pickup_padded_coat_taken", "once": true}
+        {"id": "z0_pickup_padded_coat", "name": "Ramasser", "glyph": "*", "x": 18, "y": 38, "pickup": "it_padded_coat", "fragment": "z0_pickup_padded_coat_taken", "once": true},
+        {
+          "id": "jester_z0_screen",
+          "name": "Écran du Bouffon",
+          "x": 14,
+          "y": 34,
+          "range": 1,
+          "glyph": "?",
+          "dialogue": "z11_jester_z0_dlg",
+          "proposition": "[PROPOSITION]"
+        }
       ],
       "exits": [
         {
@@ -407,7 +417,13 @@
         }
       ],
       "lights": [
-        {"id": "z0_vat_glow", "x": 5, "y": 3, "radius": 2, "lit": true}
+        {
+          "id": "z0_vat_glow",
+          "x": 5,
+          "y": 3,
+          "radius": 2,
+          "lit": true
+        }
       ],
       "fog_density": 0.0,
       "on_first_entry": {

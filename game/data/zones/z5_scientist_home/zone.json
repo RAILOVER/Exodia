@@ -107,6 +107,16 @@
             7,
             3
           ]
+        },
+        {
+          "id": "z5_to_z11",
+          "name": "L’allée du Cirque du Bouffon",
+          "x": 6,
+          "y": 7,
+          "glyph": ">",
+          "range": 1,
+          "to_zone": "z11_circus",
+          "to_room": "z11_fairground_gate"
         }
       ],
       "lights": [

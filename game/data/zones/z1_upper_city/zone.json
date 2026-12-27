@@ -118,6 +118,16 @@
           "y": 12,
           "glyph": "$",
           "merchant": "merchant_z1_grafter"
+        },
+        {
+          "id": "jester_z1_stage",
+          "name": "Le Bouffon sur la borne",
+          "x": 11,
+          "y": 13,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z1_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

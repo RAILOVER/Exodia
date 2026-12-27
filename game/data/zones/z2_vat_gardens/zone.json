@@ -74,6 +74,16 @@
           "y": 4,
           "glyph": "$",
           "merchant": "merchant_z2_harvester"
+        },
+        {
+          "id": "jester_z2_bargain",
+          "name": "Le Bouffon près des cuves",
+          "x": 8,
+          "y": 5,
+          "range": 2,
+          "glyph": "?",
+          "dialogue": "z11_jester_z2_dlg",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
