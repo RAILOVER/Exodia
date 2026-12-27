@@ -26,19 +26,19 @@ func _build() -> void:
 	current_zone.add_child(make_label("Zone actuelle : %s" % zone_data.get("name", "Inconnue"), Style.BONE, 21))
 
 	var night := make_panel(body)
-	night.add_child(make_label("LES TROIS VERSIONS DE LA NUIT", Style.GREY, 15))
+	var has_docks_version := flags.has("z10_fourth_version")
+	var has_three_versions := flags.has("z7_three_versions_gathered")
+	night.add_child(make_label(
+		"LES VERSIONS DE LA NUIT" if has_docks_version else "LES TROIS VERSIONS DE LA NUIT", Style.GREY, 15))
 	var versions: Dictionary = catalog.dialogues.get("z7_medusa_fragment", {}).get("nodes", {})
 	for row: Array in NIGHT:
-		var discovered := flags.has("z7_three_versions_gathered")
+		var discovered := has_three_versions
 		for flag: String in row[2]:
 			discovered = discovered or flags.has(flag)
-		night.add_child(make_label(row[0], Style.BONE, 19))
-		var copy := "Non élucidée"
-		if discovered:
-			copy = "Élucidée"
-			if flags.has("z7_three_versions_gathered"):
-				copy = str(versions.get(row[1], {}).get("text", copy))
-		night.add_child(make_label(copy, Style.BONE if discovered else Style.GREY, 16))
+		var copy := str(versions.get(row[1], {}).get("text", "Élucidée")) if has_three_versions else ("Élucidée" if discovered else "Non élucidée")
+		_add_testimony(night, row[0], copy, discovered)
+	if has_docks_version:
+		_add_testimony(night, "Version de La Passeuse", str(versions.get("z7_docks_version", {}).get("text", "Élucidée")), true)
 
 	var notes := make_panel(body)
 	notes.add_child(make_label("NOTES & INDICES DÉCOUVERTS", Style.GREY, 15))
@@ -56,3 +56,8 @@ func _build() -> void:
 	if recorded.is_empty():
 		notes.add_child(make_label("Aucun indice consigné.", Style.GREY, 16))
 	add_reading_back_button()
+
+
+func _add_testimony(panel: VBoxContainer, title: String, copy: String, discovered: bool) -> void:
+	panel.add_child(make_label(title, Style.BONE, 19))
+	panel.add_child(make_label(copy, Style.BONE if discovered else Style.GREY, 16))

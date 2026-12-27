@@ -21,6 +21,7 @@ func run_zone() -> void:
 	_water_barrel()
 	_daughter_lamp()
 	_optional_zone_menus()
+	_docks_testimony()
 	_inventory_labels()
 
 
@@ -170,6 +171,29 @@ func _optional_zone_menus() -> void:
 		journal.queue_free()
 	slots.delete_slot(1)
 	DirAccess.remove_absolute(directory)
+
+
+func _docks_testimony() -> void:
+	var versions: Dictionary = Catalog.load_gameplay().dialogues.z7_medusa_fragment.nodes
+	var title := "Version de La Passeuse"
+	var transcript: String = versions.z7_docks_version.text
+	for flags: Dictionary in [{}, {"z7_three_versions_gathered": true}, {"z10_fourth_version": true},
+			{"z7_three_versions_gathered": true, "z10_fourth_version": true}]:
+		var journal := Journal.new()
+		journal.state = {"flags": flags}
+		root.add_child(journal)
+		var labels: Dictionary = {}
+		for label: Label in journal.body.find_children("*", "Label", true, false):
+			labels[label.text] = label
+		var has_docks := flags.has("z10_fourth_version")
+		expect(labels.has(title) == has_docks and labels.has(transcript) == has_docks, "the Docks flag alone reveals La Passeuse")
+		expect(labels.has(versions.z7_system_record.text) == flags.has("z7_three_versions_gathered"),
+			"the Docks flag does not reveal the original versions")
+		if labels.has(title) and labels.has(transcript):
+			expect(labels[title].get_theme_font_size("font_size") == labels["Version de Medusa"].get_theme_font_size("font_size")
+				and labels[transcript].get_theme_color("font_color") == Journal.Style.BONE,
+				"the Docks testimony uses the established journal style")
+		journal.free()
 
 
 func _inventory_labels() -> void:
