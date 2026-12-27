@@ -4,6 +4,7 @@ const Catalog = preload("res://systems/zone_catalog.gd")
 const ZoneArt = preload("res://ui/zone_art.gd")
 const ROOT := "res://data/bestiary"
 const COLUMNS := 8
+const CELL_SIZE := 100.0
 const WEAK_POINTS := {
 	"head": Rect2(38, 0, 24, 24), "torso": Rect2(34, 27, 32, 48), "left_arm": Rect2(68, 28, 12, 46),
 	"right_arm": Rect2(20, 28, 12, 46), "left_leg": Rect2(52, 78, 14, 54), "right_leg": Rect2(34, 78, 14, 54),
@@ -52,13 +53,14 @@ func _build() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(scroll)
 	scroll.add_child(grid)
+	scroll.resized.connect(_fit_grid.bind(grid))
 	var first := ""
 	for id: String in entries:
 		if not enemies.has(id):
 			continue
 		var known := stage(id, entries[id], flags)
 		var cell := make_button(grid, "", _show_page.bind(id, str(enemies[id].name)))
-		cell.custom_minimum_size = Vector2(100, 100)
+		cell.custom_minimum_size = Vector2.ONE * CELL_SIZE
 		var art := _art(id, known.met)
 		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 		cell.add_child(art)
@@ -68,6 +70,11 @@ func _build() -> void:
 	if not first.is_empty():
 		_show_page(first, str(enemies[first].name))
 	make_back_button()
+
+
+func _fit_grid(grid: GridContainer) -> void:
+	var gap := grid.get_theme_constant("h_separation")
+	grid.columns = clampi(floori((scroll.size.x - 16.0 + gap) / (CELL_SIZE + gap)), 1, COLUMNS)
 
 
 func _art(id: String, met: bool) -> TextureRect:

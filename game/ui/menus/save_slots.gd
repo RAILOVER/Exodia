@@ -5,11 +5,7 @@ const AUTOMATIC_SLOT := SLOT_COUNT + 1
 const DEFAULT_DIRECTORY := "user://"
 const LEGACY_FILENAME := "camp-save.json"
 const LEGACY_ROOMS := {"outside": "z0_outside", "guardroom": "z0_guardroom", "upper_city": "z1_upper_city"}
-const ZONE_IDS := {
-	"z0": "z0_gates", "z1": "z1_upper_city", "z2": "z2_vat_gardens", "z3": "z3_passage",
-	"z4": "z4_undercity", "z5": "z5_scientist_home", "z6": "z6_laboratory", "z7": "z7_medusa_heart",
-	"z8": "z8_catacombs", "z9": "z9_chapel", "z10": "z10_docks", "z11": "z11_circus",
-}
+const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 
 var base_dir: String
 
@@ -115,9 +111,8 @@ static func _record(slot: int, snapshot: Dictionary, play_time_sec: int, saved_a
 	map_id = LEGACY_ROOMS.get(map_id, map_id)
 	var zone_id: Variant = snapshot.get("zone", snapshot.get("zone_id", ""))
 	var zone_key: String = zone_id.to_lower().get_slice("_", 0) if zone_id is String else ""
-	if zone_key not in ZONE_IDS:
-		zone_key = map_id.get_slice("_", 0)
-	var canonical_zone: String = ZONE_IDS.get(zone_key, "")
+	var map_zone: String = map_id.get_slice("_", 0)
+	var canonical_zone := ""
 	var party: Variant = snapshot.get("party")
 	if not party is Array or party.size() != 3:
 		return {}
@@ -135,9 +130,19 @@ static func _record(slot: int, snapshot: Dictionary, play_time_sec: int, saved_a
 			"portrait_index": index,
 		})
 	var zone_name := "Zone inconnue"
-	if not canonical_zone.is_empty():
-		var zone := _read_json("res://data/zones/%s/zone.json" % canonical_zone)
-		zone_name = str(zone.get("name", zone_name))
+	for key: String in [zone_key, map_zone]:
+		if key.is_empty():
+			continue
+		for folder: String in ZoneCatalog.directories():
+			if folder.get_slice("_", 0) != key:
+				continue
+			var zone := _read_json(ZoneCatalog.ROOT.path_join(folder).path_join("zone.json"))
+			if not zone.is_empty():
+				canonical_zone = folder
+				zone_name = str(zone.get("name", zone_name))
+				break
+		if not canonical_zone.is_empty():
+			break
 	return {
 		"slot": slot, "empty": false, "saved_at": saved_at, "play_time_sec": maxi(0, play_time_sec),
 		"zone_id": canonical_zone if not canonical_zone.is_empty() else str(zone_id),

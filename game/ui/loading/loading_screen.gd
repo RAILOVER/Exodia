@@ -24,6 +24,11 @@ static func find(tree: SceneTree) -> CanvasLayer:
 	return tree.root.get_node_or_null(NODE_NAME) as CanvasLayer
 
 
+static func is_covering(tree: SceneTree) -> bool:
+	var loader := find(tree)
+	return loader != null and loader.visible
+
+
 static func show_screen(tree: SceneTree, hint := "") -> void:
 	var loader := find(tree)
 	if loader != null:
@@ -97,11 +102,12 @@ func open(hint := "") -> void:
 		_tween.kill()
 	_hint.text = hint
 	_screen.modulate.a = 1.0
-	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not visible:
 		_shown_at = Time.get_ticks_msec()
 	visible = true
 	set_process(true)
+	set_process_input(true)
 	_animate(0.0)
 
 
@@ -123,22 +129,19 @@ func close() -> void:
 func cover(action: Callable, hint := "") -> void:
 	open(hint)
 	_busy = true
-	_screen.mouse_filter = Control.MOUSE_FILTER_STOP
-	set_process_input(true)
 	# deux images : l'anneau est à l'écran avant le blocage du chargement
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if action.is_valid():
 		action.call()
 	_busy = false
-	set_process_input(false)
-	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	close()
 
 
 func _finish() -> void:
 	visible = false
 	set_process(false)
+	set_process_input(false)
 
 
 func _input(_event: InputEvent) -> void:
