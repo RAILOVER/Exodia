@@ -6,11 +6,23 @@
   "rooms": {
     "z2_room": {
       "name": "Parvis des cuves",
-      "size": [15, 11],
-      "spawn": [7, 5],
+      "size": [
+        15,
+        11
+      ],
+      "spawn": [
+        7,
+        5
+      ],
       "formation": [
-        [0, 1],
-        [-1, 1]
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
       ],
       "tiles": [
         "###############",
@@ -64,7 +76,10 @@
           "name": "Ville haute",
           "to_zone": "z1_upper_city",
           "to_room": "z1_upper_city",
-          "to_spawn": [10, 2]
+          "to_spawn": [
+            10,
+            2
+          ]
         },
         {
           "id": "z2_to_z3",
@@ -122,11 +137,23 @@
     },
     "z2_nave": {
       "name": "Grande nef des cuves",
-      "size": [17, 13],
-      "spawn": [8, 10],
+      "size": [
+        17,
+        13
+      ],
+      "spawn": [
+        8,
+        10
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "#################",
@@ -183,6 +210,24 @@
           "y": 2,
           "terrain": "z2_vat_nave",
           "name": "Émergé des cuves"
+        },
+        {
+          "id": "z2_deep_vat_plaque",
+          "glyph": "?",
+          "x": 13,
+          "y": 10,
+          "name": "Plaque de la cuve perpétuelle",
+          "proposition": "[PROPOSITION]",
+          "text": "« Cycle perpétuel — verrouillage automatique à l’immersion. » Sous le verre, les joints sont soudés de l’intérieur et les dormeurs voisins sourient sans bouger."
+        },
+        {
+          "id": "z2_deep_vat_punitive",
+          "dialogue": "z2_deep_vat_dlg",
+          "glyph": "V",
+          "x": 14,
+          "y": 10,
+          "name": "Cuve de repos profond",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
@@ -193,7 +238,10 @@
           "y": 11,
           "name": "Parvis des cuves",
           "to_room": "z2_room",
-          "to_spawn": [7, 2]
+          "to_spawn": [
+            7,
+            2
+          ]
         },
         {
           "id": "z2_nave_to_nursery",
@@ -246,11 +294,23 @@
     },
     "z2_basins": {
       "name": "Bassins de vidange",
-      "size": [15, 11],
-      "spawn": [7, 1],
+      "size": [
+        15,
+        11
+      ],
+      "spawn": [
+        7,
+        1
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "###############",
@@ -308,7 +368,10 @@
           "y": 1,
           "name": "Parvis des cuves",
           "to_room": "z2_room",
-          "to_spawn": [7, 8]
+          "to_spawn": [
+            7,
+            8
+          ]
         }
       ],
       "lights": [
@@ -342,11 +405,23 @@
     },
     "z2_nursery": {
       "name": "Galerie des conduites",
-      "size": [13, 11],
-      "spawn": [1, 5],
+      "size": [
+        13,
+        11
+      ],
+      "spawn": [
+        1,
+        5
+      ],
       "formation": [
-        [0, -1],
-        [0, 1]
+        [
+          0,
+          -1
+        ],
+        [
+          0,
+          1
+        ]
       ],
       "tiles": [
         "#############",
@@ -389,7 +464,10 @@
           "y": 5,
           "name": "Grande nef des cuves",
           "to_room": "z2_nave",
-          "to_spawn": [14, 6]
+          "to_spawn": [
+            14,
+            6
+          ]
         }
       ],
       "lights": [
@@ -412,11 +490,23 @@
     },
     "z2_conservatory": {
       "name": "Serre noyée",
-      "size": [13, 11],
-      "spawn": [11, 5],
+      "size": [
+        13,
+        11
+      ],
+      "spawn": [
+        11,
+        5
+      ],
       "formation": [
-        [0, -1],
-        [0, 1]
+        [
+          0,
+          -1
+        ],
+        [
+          0,
+          1
+        ]
       ],
       "tiles": [
         "#############",
@@ -460,7 +550,10 @@
           "y": 5,
           "name": "Grande nef des cuves",
           "to_room": "z2_nave",
-          "to_spawn": [2, 6]
+          "to_spawn": [
+            2,
+            6
+          ]
         }
       ],
       "lights": [

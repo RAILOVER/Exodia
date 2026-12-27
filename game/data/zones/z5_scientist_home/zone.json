@@ -202,6 +202,24 @@
           "glyph": "?",
           "fragment": "z5_clock_seen",
           "text": "Le balancier bat toujours. Personne ne l’a remontée depuis cinquante ans."
+        },
+        {
+          "id": "z5_cake_clue",
+          "glyph": "?",
+          "x": 11,
+          "y": 7,
+          "name": "Assiette sur le buffet",
+          "proposition": "[PROPOSITION]",
+          "text": "Le gâteau de la table est devenu pierre depuis des années, mais cette part-ci fume doucement. Une odeur de sucre chaud mêlée d’ozone flotte autour."
+        },
+        {
+          "id": "z5_punitive_cake",
+          "dialogue": "z5_punitive_cake_dlg",
+          "glyph": "!",
+          "x": 12,
+          "y": 7,
+          "name": "Part de gâteau intacte",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [

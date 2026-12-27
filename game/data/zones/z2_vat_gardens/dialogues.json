@@ -88,5 +88,68 @@
         ]
       }
     }
+  },
+  "z2_deep_vat_dlg": {
+    "name": "Cuve de repos profond",
+    "npc": "z2_deep_vat_punitive",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 13,
+    "start": "z2_deep_vat_prompt",
+    "nodes": {
+      "z2_deep_vat_prompt": {
+        "text": "Medusa chuchote d’un ton radieux : « Entrez dans la cuve. Un seul cycle rend toutes vos forces. Obéissez : vous êtes fatigué, c’est autorisé. »",
+        "options": [
+          {
+            "id": "z2_deep_vat_enter",
+            "label": "Entrer dans la cuve ouverte",
+            "effects": {
+              "cutscene": "vat_fatal",
+              "defeat": "z2_deep_vat_death"
+            }
+          },
+          {
+            "id": "z2_deep_vat_wedge",
+            "label": "Bloquer le clapet avec une torche et fouiller le rebord (1 torche)",
+            "cost": {
+              "torch": 1
+            },
+            "effects": {
+              "flag": "z2_deep_vat_looted",
+              "items": {
+                "potion": 1
+              },
+              "text": "La torche coince le verrou. Tu récupères une potion sur la ceinture d’un ancien envoyé sans jamais franchir le verre."
+            }
+          },
+          {
+            "id": "z2_deep_vat_check",
+            "label": "Observer le sourire des dormeurs voisins (Perspicacité DD 13)",
+            "skill": "insight",
+            "dc": 13,
+            "effects": {
+              "flag": "z2_deep_vat_seen_through",
+              "humanism": 2,
+              "text": "Leurs sourires sont figés depuis des années. Le clapet ne s’ouvre que dans un sens."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "La chaleur dorée te donne le vertige, mais tu te forces à détourner les yeux."
+            }
+          },
+          {
+            "id": "z2_deep_vat_leave",
+            "label": "Refuser et reculer",
+            "effects": {
+              "flag": "z2_deep_vat_refused",
+              "text": "Tu refermes tes poings et t’éloignes de la vitre tiède."
+            }
+          }
+        ]
+      }
+    }
   }
 }

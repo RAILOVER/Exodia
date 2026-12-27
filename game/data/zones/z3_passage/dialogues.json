@@ -77,5 +77,55 @@
         ]
       }
     }
+  },
+  "z3_punitive_well_dlg": {
+    "name": "Bouche d’égout béante",
+    "npc": "z3_punitive_well",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z3_well_prompt",
+    "nodes": {
+      "z3_well_prompt": {
+        "text": "Au fond du puits étroit, un éclat brille dans la vase. Une corde usée pend le long de la paroi humide.",
+        "options": [
+          {
+            "id": "z3_well_jump",
+            "label": "Sauter dans le conduit pour saisir ce qui brille",
+            "effects": {
+              "cutscene": "z3_well_death",
+              "defeat": "z3_well_death"
+            }
+          },
+          {
+            "id": "z3_well_climb",
+            "label": "Descendre prudemment en s’arc-boutant (Athlétisme DD 14)",
+            "skill": "athletics",
+            "dc": 14,
+            "effects": {
+              "flag": "z3_well_cleared",
+              "items": {
+                "potion": 1
+              },
+              "text": "Tu te retiens aux fissures de pierre, attrapes une fiole intacte et remontes avant que l’eau ne monte."
+            },
+            "failure": {
+              "cutscene": "z3_well_death",
+              "defeat": "z3_well_death"
+            }
+          },
+          {
+            "id": "z3_well_leave",
+            "label": "Laisser le puits",
+            "effects": {
+              "flag": "z3_well_refused",
+              "text": "Tu t’écartes du rebord glissant."
+            }
+          }
+        ]
+      }
+    }
   }
 }

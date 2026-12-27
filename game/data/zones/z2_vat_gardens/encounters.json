@@ -20,7 +20,8 @@
     "min_loss": 5,
     "rounds": 5,
     "drain_humanism": 3,
-    "drain_hp": 2
+    "drain_hp": 2,
+    "enter_cutscene": "vat_enter"
   },
   "z2_vat_caretaker": {
     "name": "La Gardienne des cuves",

@@ -37,51 +37,161 @@
   "z1_refugee": {
     "name": "Le réfugié des arcades",
     "npc": "z1_refugee",
-    "target": ["class:confessor", "highest_humanism", "random"],
+    "target": [
+      "class:confessor",
+      "highest_humanism",
+      "random"
+    ],
     "interpose_dc": 12,
     "start": "z1_refugee_intro",
     "nodes": {
       "z1_refugee_intro": {
         "text": "À l’abri sous l’arcade, il désigne un visage derrière le meneur.",
         "options": [
-          {"id": "z1_refugee_give_ration", "label": "Partager une ration avec le réfugié des arcades",
-           "cost": {"ration": 1},
-           "effects": {"items": {"scrap": 2}, "humanism": 2, "flag": "z1_refugee_helped",
-                       "text": "Il vous donne du métal. « N’acceptez pas les yeux de verre du Péager. »"}},
-          {"id": "z1_refugee_ask_city", "label": "Demander ce que les habitants attendent ici",
-           "next": "z1_refugee_city"},
-          {"id": "z1_refugee_leave", "label": "Le laisser à l’abri sous son arcade"}
+          {
+            "id": "z1_refugee_give_ration",
+            "label": "Partager une ration avec le réfugié des arcades",
+            "cost": {
+              "ration": 1
+            },
+            "effects": {
+              "items": {
+                "scrap": 2
+              },
+              "humanism": 2,
+              "flag": "z1_refugee_helped",
+              "text": "Il vous donne du métal. « N’acceptez pas les yeux de verre du Péager. »"
+            }
+          },
+          {
+            "id": "z1_refugee_ask_city",
+            "label": "Demander ce que les habitants attendent ici",
+            "next": "z1_refugee_city"
+          },
+          {
+            "id": "z1_refugee_leave",
+            "label": "Le laisser à l’abri sous son arcade"
+          }
         ]
       },
       "z1_refugee_city": {
         "text": "« Ils attendent une voix qui leur dise quand rentrer, manger, dormir. »",
         "options": [
-          {"id": "z1_refugee_return", "label": "Lui demander si vous pouvez faire autre chose", "next": "z1_refugee_intro"},
-          {"id": "z1_refugee_leave_city", "label": "Le laisser à l’abri sous son arcade"}
+          {
+            "id": "z1_refugee_return",
+            "label": "Lui demander si vous pouvez faire autre chose",
+            "next": "z1_refugee_intro"
+          },
+          {
+            "id": "z1_refugee_leave_city",
+            "label": "Le laisser à l’abri sous son arcade"
+          }
         ]
       }
     }
   },
   "z1_watch_locker_dlg": {
     "name": "Casier de maintenance",
-    "target": ["highest:int", "random"],
+    "target": [
+      "highest:int",
+      "random"
+    ],
     "interpose_dc": 10,
     "start": "z1_locker_intro",
     "nodes": {
       "z1_locker_intro": {
         "text": "Le voyant du casier est éteint. La serrure est encore en place.",
         "options": [
-          {"id": "z1_locker_technology", "label": "Court-circuiter le verrou dans le boîtier du casier",
-           "skill": "technology", "dc": 12, "on_fail_next": "z1_locker_intro",
-           "failure": {"text": "Une étincelle jaillit du boîtier. Le verrou ne bouge pas."},
-           "effects": {"items": {"scrap": 2, "ration": 1}, "flag": "z1_locker_opened",
-                       "text": "Le verrou cède : une ration et deux pièces de ferraille."}},
-          {"id": "z1_locker_athletics", "label": "Faire levier sous la porte du casier",
-           "skill": "athletics", "dc": 12, "on_fail_next": "z1_locker_intro",
-           "failure": {"text": "La tôle plie sous l’effort, mais la porte reste fermée."},
-           "effects": {"items": {"scrap": 2, "ration": 1}, "flag": "z1_locker_opened",
-                       "text": "Le verrou cède : une ration et deux pièces de ferraille."}},
-          {"id": "z1_locker_leave", "label": "Laisser le casier en place et s’éloigner"}
+          {
+            "id": "z1_locker_technology",
+            "label": "Court-circuiter le verrou dans le boîtier du casier",
+            "skill": "technology",
+            "dc": 12,
+            "on_fail_next": "z1_locker_intro",
+            "failure": {
+              "text": "Une étincelle jaillit du boîtier. Le verrou ne bouge pas."
+            },
+            "effects": {
+              "items": {
+                "scrap": 2,
+                "ration": 1
+              },
+              "flag": "z1_locker_opened",
+              "text": "Le verrou cède : une ration et deux pièces de ferraille."
+            }
+          },
+          {
+            "id": "z1_locker_athletics",
+            "label": "Faire levier sous la porte du casier",
+            "skill": "athletics",
+            "dc": 12,
+            "on_fail_next": "z1_locker_intro",
+            "failure": {
+              "text": "La tôle plie sous l’effort, mais la porte reste fermée."
+            },
+            "effects": {
+              "items": {
+                "scrap": 2,
+                "ration": 1
+              },
+              "flag": "z1_locker_opened",
+              "text": "Le verrou cède : une ration et deux pièces de ferraille."
+            }
+          },
+          {
+            "id": "z1_locker_leave",
+            "label": "Laisser le casier en place et s’éloigner"
+          }
+        ]
+      }
+    }
+  },
+  "z1_punitive_chute_dlg": {
+    "name": "Trappe de conformité",
+    "npc": "z1_punitive_chute",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z1_chute_prompt",
+    "nodes": {
+      "z1_chute_prompt": {
+        "text": "La voix de Medusa grésille dans la trappe : « Raccourci vers les réserves autorisé ! Laissez-vous glisser pour éviter les patrouilles ! »",
+        "options": [
+          {
+            "id": "z1_chute_jump",
+            "label": "Se laisser glisser dans la trappe",
+            "effects": {
+              "cutscene": "z1_chute_death",
+              "defeat": "z1_chute_death"
+            }
+          },
+          {
+            "id": "z1_chute_probe",
+            "label": "Sonder le conduit avec une lame (Investigation DD 12)",
+            "skill": "investigation",
+            "dc": 12,
+            "effects": {
+              "flag": "z1_chute_avoided",
+              "items": {
+                "ration": 1
+              },
+              "text": "La lame heurte les mâchoires d’un compacteur. En reculant, tu récupères une ration coincée sur le rebord."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "La lame glisse ; le grondement métallique en bas suffit à te faire reculer."
+            }
+          },
+          {
+            "id": "z1_chute_leave",
+            "label": "Reculer loin de la trappe",
+            "effects": {
+              "flag": "z1_chute_refused",
+              "text": "Personne ne descend. La voix répète son invitation dans le vide."
+            }
+          }
         ]
       }
     }

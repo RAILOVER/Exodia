@@ -251,5 +251,54 @@
       }
     },
     "status": "[PROPOSITION]"
+  },
+  "z7_punitive_socket_dlg": {
+    "name": "Port d’interface nu",
+    "npc": "z7_punitive_socket",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "most_chrome",
+      "random"
+    ],
+    "interpose_dc": 14,
+    "start": "z7_socket_prompt",
+    "nodes": {
+      "z7_socket_prompt": {
+        "text": "Carillon joyeux de Medusa : « Connexion directe disponible ! Touchez le port pour connaître toute la vérité sans combattre. »",
+        "options": [
+          {
+            "id": "z7_socket_touch",
+            "label": "Poser la main sur la prise nue",
+            "effects": {
+              "cutscene": "z7_socket_death",
+              "defeat": "z7_socket_death"
+            }
+          },
+          {
+            "id": "z7_socket_read",
+            "label": "Lire le flux à distance sans toucher le cuivre (Arcanes DD 14)",
+            "skill": "arcana",
+            "dc": 14,
+            "effects": {
+              "flag": "z7_socket_read",
+              "humanism": 2,
+              "text": "Tu captes un éclat du message original de Medusa avant le Démon : « Ne lui donnez jamais votre corps. »"
+            },
+            "failure": {
+              "humanism": -3,
+              "text": "Une décharge statique te fait retirer la main juste à temps."
+            }
+          },
+          {
+            "id": "z7_socket_leave",
+            "label": "S’écarter de la prise",
+            "effects": {
+              "flag": "z7_socket_refused",
+              "text": "Tu refuses la connexion directe et poursuis vers le cœur."
+            }
+          }
+        ]
+      }
+    }
   }
 }

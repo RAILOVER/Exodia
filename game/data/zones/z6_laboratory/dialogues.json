@@ -72,5 +72,50 @@
         ]
       }
     }
+  },
+  "z6_punitive_vial_dlg": {
+    "name": "Ampoule d’élixir d’Exodia",
+    "npc": "z6_punitive_vial",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z6_vial_prompt",
+    "nodes": {
+      "z6_vial_prompt": {
+        "text": "L’ampoule vert toxique pulse dans le verre : « Régénération cellulaire — Essai 19 ». L’étiquette est à moitié grattée.",
+        "options": [
+          {
+            "id": "z6_vial_inject",
+            "label": "S’injecter l’ampoule",
+            "effects": {
+              "cutscene": "z6_vial_death",
+              "defeat": "z6_vial_death"
+            }
+          },
+          {
+            "id": "z6_vial_seal",
+            "label": "Sceller l’ampoule avec une ration de chiffon (1 ration)",
+            "cost": {
+              "ration": 1
+            },
+            "effects": {
+              "flag": "z6_vial_sealed",
+              "humanism": 2,
+              "text": "Tu neutralises et cales la seringue dans son étui. Personne ne s’y piquera."
+            }
+          },
+          {
+            "id": "z6_vial_leave",
+            "label": "Laisser l’ampoule sur la paillasse",
+            "effects": {
+              "flag": "z6_vial_refused",
+              "text": "Tu recules loin du liquide lumineux."
+            }
+          }
+        ]
+      }
+    }
   }
 }
