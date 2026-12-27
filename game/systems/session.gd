@@ -10,6 +10,7 @@ const Stories = preload("res://systems/stories.gd")
 const Checks = preload("res://systems/checks.gd")
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
+const Items = preload("res://systems/items.gd")
 const START_ZONE := "z0_gates"
 const LEGACY_ROOMS := {"outside": "z0_outside", "guardroom": "z0_guardroom", "upper_city": "z1_upper_city"}
 const LEGACY_Z0_FLAGS := ["headless_seen", "bridge_seen", "refugee_wound", "password_hint",
@@ -39,6 +40,7 @@ func _init(authority: bool = true, seed_value: int = -1) -> void:
 	_dice = Dice.new(seed_value)
 	_data = ZoneCatalog.load_gameplay()
 	_data.characters = ZoneCatalog.read_dictionary("res://data/characters.json")
+	_data.characters.weapons.merge(Items.weapons())
 	_whispers = ZoneCatalog.read_dictionary("res://data/mist_whispers.json").get("lines", [])
 	_state = {"revision": 0, "mode": "creation", "party": [{}, {}, {}], "leader": 0}
 	_combat = Combat.new(self)
@@ -262,7 +264,7 @@ func _map_command(command: Dictionary, actor: int) -> bool:
 				"potion":
 					if not _pay(actor, {"potion": 1}): return false
 					hero.hp = mini(int(hero.hp_max), int(hero.hp) + int(_dice.damage(4, 2, 2).total))
-				_: return false
+				_: return Items.use(self, actor, option)
 			return true
 		"interact":
 			if not option is String:
@@ -346,6 +348,8 @@ func _interact(event: Dictionary, actor: int, command: Dictionary, unseen_contac
 	var method: Variant = command.get("method")
 	if event.has("to_room"):
 		return _use_exit(event, actor)
+	if event.has("pickup"):
+		return Items.pickup(self, actor, event)
 	match event.get("action", ""):
 		"camp":
 			if method == "anchor" and hero.get("anchor_used", false): return false
@@ -537,6 +541,8 @@ func _roll(actor: int, dc: int, bonuses: Dictionary, label: String, edge: int = 
 func _check(actor: int, skill: String, dc: int, label: String, edge: int = 0, extras: Dictionary = {}) -> Dictionary:
 	var hero: Dictionary = _state.party[actor]
 	var bonuses: Dictionary = extras.duplicate()
+	var gear: int = Items.bonus(hero, "skills", skill)
+	if gear != 0: bonuses["objets"] = gear
 	bonuses[skill] = Characters.skill_bonus(hero, skill, _data.characters)
 	if hero.lineage == "marcher" and skill == "persuasion" and _state.context.get("id") == "z0_refugee":
 		edge -= 1
@@ -555,6 +561,8 @@ func _save(actor: int, stat: String, dc: int, label: String) -> Dictionary:
 		var dist: int = absi(int(a[0]) - int(b[0])) + absi(int(a[1]) - int(b[1]))
 		bonuses["lien"] = int(hero.rank == bonded.rank if _state.mode == "combat" else dist <= 2)
 		bonuses["humanisme"] = int(hero.tier == "whole")
+	var gear: int = Items.bonus(hero, "saves", stat)
+	if gear != 0: bonuses["objets"] = gear
 	var edge: int = 0
 	if label in ["charm", "terror"]:
 		edge -= int(hero.humanism < 50)

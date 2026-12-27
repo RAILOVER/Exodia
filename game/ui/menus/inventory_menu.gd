@@ -1,5 +1,7 @@
 extends "res://ui/menus/menu_overlay.gd"
 
+const Catalog = preload("res://systems/items.gd")
+
 const ITEMS := {
 	"torch": ["Torche", "Éclairage"], "ration": ["Ration", "Provisions"], "lantern": ["Lanterne", "Éclairage"],
 	"oil": ["Fiole d’huile", "Éclairage"], "bandage": ["Bandage", "Soins"], "potion": ["Potion", "Soins"],
@@ -118,7 +120,8 @@ static func _normalize(inventory: Variant) -> Dictionary:
 			result[id].count += quantity
 			continue
 		var category := "Objet de quête" if id.contains("key") or item.get("quest", false) else "Objet"
-		var defaults: Array = ITEMS.get(id, ["Objet non identifié", category])
+		var known: Dictionary = Catalog.definition(id)
+		var defaults: Array = ITEMS.get(id, [known.get("name", "Objet non identifié"), known.get("category", category)])
 		result[id] = {"id": id, "name": item.get("name", defaults[0]), "category": defaults[1],
-			"count": quantity, "description": item.get("description", "")}
+			"count": quantity, "description": item.get("description", known.get("description", ""))}
 	return result

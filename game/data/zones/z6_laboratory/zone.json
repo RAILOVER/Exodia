@@ -296,7 +296,9 @@
           "fragment": "z6_cutoff_found",
           "once": true,
           "text": "Une tringle peinte en rouge rejoint la courroie. À chaque secousse, l’homme serre les dents."
-        }
+        },
+        {"id": "z6_pickup_piston_maul", "name": "Ramasser", "glyph": "*", "x": 5, "y": 5, "pickup": "it_piston_maul", "fragment": "z6_pickup_piston_maul_taken", "once": true},
+        {"id": "z6_pickup_medusa_lens", "name": "Ramasser", "glyph": "*", "x": 8, "y": 2, "pickup": "it_medusa_lens", "fragment": "z6_pickup_medusa_lens_taken", "once": true}
       ],
       "exits": [
         {
@@ -381,7 +383,8 @@
           "y": 3,
           "glyph": "+",
           "dialogue": "z6_supplies"
-        }
+        },
+        {"id": "z6_pickup_surgeon_kit", "name": "Ramasser", "glyph": "*", "x": 2, "y": 2, "pickup": "it_surgeon_kit", "fragment": "z6_pickup_surgeon_kit_taken", "once": true}
       ],
       "exits": [
         {
@@ -456,7 +459,8 @@
           "glyph": "!",
           "enemy": "z6_returned",
           "terrain": "z6_gallery"
-        }
+        },
+        {"id": "z6_pickup_coolant_vial", "name": "Ramasser", "glyph": "*", "x": 9, "y": 5, "pickup": "it_coolant_vial", "fragment": "z6_pickup_coolant_vial_taken", "once": true}
       ],
       "exits": [
         {

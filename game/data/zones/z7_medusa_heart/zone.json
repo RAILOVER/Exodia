@@ -162,7 +162,8 @@
           "y": 6,
           "name": "Port d’interface nu",
           "proposition": "[PROPOSITION]"
-        }
+        },
+        {"id": "z7_pickup_relay_plate", "name": "Ramasser", "glyph": "*", "x": 10, "y": 1, "pickup": "it_relay_plate", "fragment": "z7_pickup_relay_plate_taken", "once": true}
       ],
       "exits": [
         {
@@ -257,7 +258,8 @@
           "glyph": "?",
           "dialogue": "z7_medusa_fragment",
           "requires_flag": "z7_scene_s9_embrace_done"
-        }
+        },
+        {"id": "z7_pickup_party_card", "name": "Ramasser", "glyph": "*", "x": 1, "y": 1, "pickup": "it_party_card", "fragment": "z7_pickup_party_card_taken", "once": true}
       ],
       "exits": [
         {

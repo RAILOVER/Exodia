@@ -3,6 +3,7 @@ extends RefCounted
 const Characters = preload("res://systems/characters.gd")
 const Mist = preload("res://systems/mist.gd")
 const Checks = preload("res://systems/checks.gd")
+const Items = preload("res://systems/items.gd")
 
 var _owner: WeakRef
 var _session: RefCounted:
@@ -40,6 +41,7 @@ func open(id: String, terrain: String, surprise: bool = false, completion: Strin
 		var dex: int = int(def.dex) if slot == 3 else Characters.modifier(party[slot].abilities.dex)
 		var score: int = _session._dice.die(4) + dex
 		if slot != 3 and party[slot].feat == "alert": score += 2
+		if slot != 3: score += Items.initiative(party[slot])
 		initiatives.append({"slot": slot, "score": score, "dex": dex, "tie": _session._dice.die(1000)})
 	initiatives.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a.score != b.score: return a.score > b.score
@@ -201,6 +203,8 @@ func command(cmd: Dictionary, actor: int) -> bool:
 			if ally.hp > 0:
 				ally.death_failures = 0
 				ally.death_successes = 0
+		"item":
+			if not Items.use(_session, actor, target, true): return false
 		"talk":
 			if not _talk(actor, target): return false
 		"spare":

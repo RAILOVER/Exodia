@@ -13,6 +13,7 @@ const Characters = preload("res://systems/characters.gd")
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
+const Items = preload("res://systems/items.gd")
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
@@ -671,6 +672,11 @@ func _inventory_actions(hero: Dictionary, parent: Control) -> void:
 		_action("Poser la lanterne (%d)" % hero.lantern_ticks, "light", hero.slot, {"option": "drop_lantern"}, parent)
 	_action("Passer à l’arrière" if hero.rank == "front" else "Passer à l’avant", "rank", hero.slot,
 		{"option": "back" if hero.rank == "front" else "front"}, parent)
+	for id: String in hero.items:
+		if Items.usable(hero, id):
+			_action(Items.definition(id).name, "use", hero.slot, {"option": id}, parent)
+	for slot: String in hero.get("gear", {}):
+		_action("Ranger : " + Items.definition(hero.gear[slot]).name, "use", hero.slot, {"option": Items.UNEQUIP + slot}, parent)
 
 func _discard_pause() -> void:
 	if _pause_overlay != null:
