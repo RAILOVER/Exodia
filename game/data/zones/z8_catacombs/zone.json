@@ -1,0 +1,529 @@
+{
+  "id": "z8_catacombs",
+  "short_id": "z8",
+  "name": "Les Catacombes des dormeurs",
+  "entry_room": "z8_chute",
+  "proposition": "[PROPOSITION]",
+  "rooms": {
+    "z8_chute": {
+      "name": "La goulotte",
+      "size": [
+        11,
+        7
+      ],
+      "spawn": [
+        3,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "####...####",
+        "##.......##",
+        "#.........#",
+        "##.......##",
+        "####...####",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z8_fallen_tags",
+          "name": "Tas d’étiquettes",
+          "glyph": "?",
+          "x": 5,
+          "y": 2,
+          "fragment": "z8_tags_read",
+          "text": "Des bracelets de cuve. Chacun porte un nom, une date d’entrée. Aucune date de sortie."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z8_chute_to_drain",
+          "name": "Remonter au conduit",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z3_drain",
+          "to_spawn": [
+            4,
+            4
+          ],
+          "to_zone": "z3_passage"
+        },
+        {
+          "id": "z8_chute_to_ossuary",
+          "name": "L’ossuaire",
+          "glyph": ">",
+          "x": 9,
+          "y": 3,
+          "to_room": "z8_ossuary",
+          "to_spawn": [
+            2,
+            3
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z8_chute_lamp",
+          "name": "Lampe de chute",
+          "x": 4,
+          "y": 3,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.95
+    },
+    "z8_ossuary": {
+      "name": "L’ossuaire",
+      "size": [
+        11,
+        7
+      ],
+      "spawn": [
+        2,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "####...####",
+        "#.........#",
+        "#.........#",
+        "#...##....#",
+        "###########",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z8_tag_wall",
+          "name": "Mur de numéros",
+          "glyph": "?",
+          "x": 3,
+          "y": 2,
+          "fragment": "z8_numbers_read",
+          "text": "Des rangées de numéros gravés. La dernière colonne est fraîche."
+        },
+        {
+          "id": "z8_gleaner_evt",
+          "name": "Glaneur d’étiquettes",
+          "glyph": "!",
+          "x": 7,
+          "y": 3,
+          "enemy": "z8_tag_gleaner",
+          "terrain": "z8_ossuary"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z8_ossuary_to_chute",
+          "name": "La goulotte",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z8_chute",
+          "to_spawn": [
+            8,
+            3
+          ]
+        },
+        {
+          "id": "z8_ossuary_to_vigil",
+          "name": "La veille",
+          "glyph": ">",
+          "x": 5,
+          "y": 1,
+          "to_room": "z8_vigil",
+          "to_spawn": [
+            5,
+            4
+          ]
+        },
+        {
+          "id": "z8_ossuary_to_gutter",
+          "name": "Le caniveau",
+          "glyph": ">",
+          "x": 9,
+          "y": 3,
+          "to_room": "z8_gutter",
+          "to_spawn": [
+            2,
+            3
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z8_ossuary_candle",
+          "name": "Bougie votive",
+          "x": 4,
+          "y": 2,
+          "radius": 1,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.97
+    },
+    "z8_vigil": {
+      "name": "La veille du fossoyeur",
+      "size": [
+        11,
+        7
+      ],
+      "spawn": [
+        5,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "###.....###",
+        "#.........#",
+        "#.........#",
+        "###.....###",
+        "####...####",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z8_camp",
+          "name": "Feu de camp",
+          "glyph": "F",
+          "x": 3,
+          "y": 3,
+          "action": "camp"
+        },
+        {
+          "id": "z8_gravedigger",
+          "name": "Le Fossoyeur",
+          "glyph": "?",
+          "x": 7,
+          "y": 2,
+          "dialogue": "z8_digger"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z8_vigil_to_ossuary",
+          "name": "L’ossuaire",
+          "glyph": ">",
+          "x": 5,
+          "y": 5,
+          "to_room": "z8_ossuary",
+          "to_spawn": [
+            5,
+            2
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z8_vigil_fire",
+          "name": "Lanterne du fossoyeur",
+          "x": 6,
+          "y": 2,
+          "radius": 2,
+          "lit": true
+        },
+        {
+          "id": "z8_vigil_brazier",
+          "name": "Brasero",
+          "x": 4,
+          "y": 3,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.9
+    },
+    "z8_gutter": {
+      "name": "Le caniveau des cuves",
+      "size": [
+        11,
+        7
+      ],
+      "spawn": [
+        2,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "###.....###",
+        "#.........#",
+        "#...===...#",
+        "#.........#",
+        "###########",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z8_sump_clue",
+          "name": "Gobelet renversé",
+          "glyph": "?",
+          "x": 4,
+          "y": 2,
+          "fragment": "z8_sump_warned",
+          "text": "Un gobelet au bord du puisard. Autour, des traces de genoux. Aucune ne repart."
+        },
+        {
+          "id": "z8_sump",
+          "name": "Puisard lumineux",
+          "glyph": "O",
+          "x": 6,
+          "y": 2,
+          "dialogue": "z8_sump_dlg",
+          "proposition": "[PROPOSITION]"
+        },
+        {
+          "id": "z8_sac_evt",
+          "name": "Outre gorgée",
+          "glyph": "!",
+          "x": 8,
+          "y": 4,
+          "enemy": "z8_drain_sac",
+          "terrain": "z8_gutter"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z8_gutter_to_ossuary",
+          "name": "L’ossuaire",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z8_ossuary",
+          "to_spawn": [
+            8,
+            3
+          ]
+        },
+        {
+          "id": "z8_gutter_to_niches",
+          "name": "Les niches",
+          "glyph": ">",
+          "x": 9,
+          "y": 3,
+          "to_room": "z8_niches",
+          "to_spawn": [
+            2,
+            3
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z8_gutter_glow",
+          "name": "Lueur du caniveau",
+          "x": 5,
+          "y": 2,
+          "radius": 1,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.96
+    },
+    "z8_niches": {
+      "name": "Les niches",
+      "size": [
+        11,
+        7
+      ],
+      "spawn": [
+        2,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#.#.#.#.#.#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "####...####",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z8_unwoken_evt",
+          "name": "La Dormeuse",
+          "glyph": "?",
+          "x": 7,
+          "y": 1,
+          "encounter": "z8_unwoken"
+        },
+        {
+          "id": "z8_niche_names",
+          "name": "Noms à la craie",
+          "glyph": "?",
+          "x": 3,
+          "y": 1,
+          "fragment": "z8_names_read",
+          "text": "Des noms à la craie sous chaque niche. Une même main. Elle a essayé de les retenir."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z8_niches_to_gutter",
+          "name": "Le caniveau",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z8_gutter",
+          "to_spawn": [
+            8,
+            3
+          ]
+        },
+        {
+          "id": "z8_niches_to_furnace",
+          "name": "Le four",
+          "glyph": ">",
+          "x": 5,
+          "y": 5,
+          "to_room": "z8_furnace",
+          "to_spawn": [
+            5,
+            2
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z8_niche_lamp",
+          "name": "Veilleuse",
+          "x": 6,
+          "y": 3,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true
+        }
+      ],
+      "fog_density": 0.98
+    },
+    "z8_furnace": {
+      "name": "Le four de Medusa",
+      "size": [
+        11,
+        7
+      ],
+      "spawn": [
+        5,
+        2
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "####...####",
+        "##.......##",
+        "#.........#",
+        "#...===...#",
+        "##.......##",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z8_porter_evt",
+          "name": "Porteur du four",
+          "glyph": "!",
+          "x": 7,
+          "y": 3,
+          "enemy": "z8_ash_porter",
+          "terrain": "z8_furnace"
+        },
+        {
+          "id": "z8_register",
+          "name": "Registre du four",
+          "glyph": "?",
+          "x": 3,
+          "y": 5,
+          "fragment": "z8_register_read",
+          "text": "MEDUSA — évacuation. « Dormeur vidé. Rendement nul. Prélèvement transmis au Coeur. » La dernière ligne date de ce matin. La voix a signé en souriant.",
+          "requires_flag": "z8_ash_porter_done"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z8_furnace_to_niches",
+          "name": "Les niches",
+          "glyph": ">",
+          "x": 5,
+          "y": 1,
+          "to_room": "z8_niches",
+          "to_spawn": [
+            5,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z8_furnace_mouth",
+          "name": "Gueule du four",
+          "x": 5,
+          "y": 3,
+          "radius": 2,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.93
+    }
+  }
+}

@@ -524,6 +524,15 @@
               0
             ]
           ]
+        },
+        {
+          "id": "z3_to_catacombs",
+          "name": "Trappe des dormeurs",
+          "glyph": ">",
+          "x": 4,
+          "y": 4,
+          "to_zone": "z8_catacombs",
+          "to_room": "z8_chute"
         }
       ],
       "lights": [

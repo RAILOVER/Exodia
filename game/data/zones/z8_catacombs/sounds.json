@@ -1,0 +1,138 @@
+{
+  "footsteps": {
+    "z8_chute": "step_stone",
+    "z8_ossuary": "step_stone",
+    "z8_vigil": "step_stone",
+    "z8_gutter": "step_stone",
+    "z8_niches": "step_stone",
+    "z8_furnace": "step_stone"
+  },
+  "music": {
+    "map:z8_chute": null,
+    "map:z8_ossuary": null,
+    "map:z8_vigil": null,
+    "map:z8_gutter": null,
+    "map:z8_niches": null,
+    "map:z8_furnace": null,
+    "combat:z8_tag_gleaner": "music_combat",
+    "combat:z8_drain_sac": "music_combat",
+    "combat:z8_gravedigger": "music_combat",
+    "combat:z8_unwoken_husk": "music_combat",
+    "combat:z8_ash_porter": "music_combat",
+    "special:z8_unwoken": null
+  },
+  "ambience": {
+    "map:z8_chute": "amb_guardroom",
+    "map:z8_ossuary": "amb_guardroom",
+    "map:z8_vigil": "amb_guardroom",
+    "map:z8_gutter": "amb_special",
+    "map:z8_niches": "amb_special",
+    "map:z8_furnace": "amb_guardroom",
+    "special:z8_unwoken": "amb_special",
+    "combat:z8_tag_gleaner": null,
+    "combat:z8_drain_sac": null,
+    "combat:z8_gravedigger": null,
+    "combat:z8_unwoken_husk": null,
+    "combat:z8_ash_porter": null
+  },
+  "ambience_details": {
+    "map:z8_chute": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        22
+      ]
+    },
+    "map:z8_ossuary": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        22
+      ]
+    },
+    "map:z8_vigil": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        22
+      ]
+    },
+    "map:z8_gutter": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        22
+      ]
+    },
+    "map:z8_niches": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        22
+      ]
+    },
+    "map:z8_furnace": {
+      "cues": [
+        "detail_drip"
+      ],
+      "interval": [
+        9,
+        22
+      ]
+    }
+  },
+  "map_transitions": {
+    "z3_drain>z8_chute": {
+      "cue": "climb_stairs"
+    },
+    "z8_chute>z3_drain": {
+      "cue": "climb_stairs"
+    }
+  },
+  "events": {
+    "combat_started": {
+      "cases": {
+        "z8_tag_gleaner": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z8_drain_sac": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z8_gravedigger": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z8_unwoken_husk": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        },
+        "z8_ash_porter": {
+          "cues": [
+            "combat_start",
+            "enemy_appears"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,308 @@
+{
+  "z8_tag_gleaner": {
+    "name": "Glaneur d’étiquettes",
+    "actions": 2,
+    "hp": 38,
+    "ac": 12,
+    "dex": 2,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 6,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Sac",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Crochet",
+        "hp": 6,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z8_gleaner_hook",
+        "name": "Crochet à bracelets",
+        "zone": "right_arm",
+        "hit": 7,
+        "die": 6,
+        "bonus": 6,
+        "injury_dc": 11
+      },
+      {
+        "id": "z8_gleaner_shove",
+        "name": "Coup d’épaule",
+        "zone": "torso",
+        "hit": 5,
+        "die": 4,
+        "bonus": 5
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  },
+  "z8_drain_sac": {
+    "name": "Outre gorgée",
+    "actions": 2,
+    "hp": 55,
+    "ac": 10,
+    "dex": -1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 8,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 8,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z8_sac_burst",
+        "name": "Crevaison verte",
+        "zone": "torso",
+        "hit": 7,
+        "die": 8,
+        "bonus": 7,
+        "telegraph": true,
+        "cooldown": 3,
+        "injury_dc": 12
+      },
+      {
+        "id": "z8_sac_grip",
+        "name": "Poigne molle",
+        "zone": "left_arm",
+        "hit": 6,
+        "die": 6,
+        "bonus": 5
+      },
+      {
+        "id": "z8_sac_roll",
+        "name": "Masse",
+        "zone": "torso",
+        "hit": 5,
+        "die": 6,
+        "bonus": 3
+      }
+    ],
+    "loot": {
+      "potion": 1
+    }
+  },
+  "z8_gravedigger": {
+    "name": "Le Fossoyeur",
+    "actions": 2,
+    "hp": 46,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Sourire",
+        "hp": 7,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Lanterne",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Pelle",
+        "hp": 9,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 7,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z8_digger_cleave",
+        "name": "Grand coup de pelle",
+        "zone": "right_arm",
+        "hit": 7,
+        "die": 8,
+        "bonus": 8,
+        "telegraph": true,
+        "cooldown": 3,
+        "injury_dc": 12
+      },
+      {
+        "id": "z8_digger_jab",
+        "name": "Manche",
+        "zone": "right_arm",
+        "hit": 6,
+        "die": 6,
+        "bonus": 5
+      },
+      {
+        "id": "z8_digger_kick",
+        "name": "Coup de botte",
+        "zone": "torso",
+        "hit": 5,
+        "die": 4,
+        "bonus": 4
+      }
+    ],
+    "loot": {
+      "oil": 1,
+      "bandage": 1
+    }
+  },
+  "z8_unwoken_husk": {
+    "name": "Dormeuse arrachée",
+    "actions": 2,
+    "hp": 42,
+    "ac": 11,
+    "dex": 3,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 6,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Câbles gauches",
+        "hp": 7,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Câbles droits",
+        "hp": 7,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z8_husk_cable",
+        "name": "Câble de cuve",
+        "zone": "left_arm",
+        "hit": 7,
+        "die": 6,
+        "bonus": 6,
+        "ranged": true,
+        "sight": true
+      },
+      {
+        "id": "z8_husk_clutch",
+        "name": "Berceau de bras",
+        "zone": "right_arm",
+        "hit": 7,
+        "die": 6,
+        "bonus": 6
+      },
+      {
+        "id": "z8_husk_fall",
+        "name": "Chute sur toi",
+        "zone": "torso",
+        "hit": 6,
+        "die": 4,
+        "bonus": 5
+      }
+    ],
+    "trauma_die": 6,
+    "trauma_dc": 12,
+    "loot": {}
+  },
+  "z8_ash_porter": {
+    "name": "Porteur du four",
+    "actions": 2,
+    "hp": 68,
+    "ac": 13,
+    "dex": 0,
+    "rank": "front",
+    "zones": {
+      "head": {
+        "name": "Optique",
+        "hp": 8,
+        "aim": -4
+      },
+      "left_arm": {
+        "name": "Pince",
+        "hp": 9,
+        "aim": -2
+      },
+      "right_arm": {
+        "name": "Tisonnier",
+        "hp": 9,
+        "aim": -2
+      },
+      "left_leg": {
+        "name": "Chenille gauche",
+        "hp": 9,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Chenille droite",
+        "hp": 9,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z8_porter_feed",
+        "name": "Enfournement",
+        "zone": "left_arm",
+        "hit": 8,
+        "die": 8,
+        "bonus": 8,
+        "telegraph": true,
+        "cooldown": 3,
+        "injury_dc": 12
+      },
+      {
+        "id": "z8_porter_poker",
+        "name": "Tisonnier rouge",
+        "zone": "right_arm",
+        "hit": 7,
+        "die": 8,
+        "bonus": 6
+      },
+      {
+        "id": "z8_porter_ram",
+        "name": "Poussée",
+        "zone": "torso",
+        "hit": 6,
+        "die": 4,
+        "bonus": 5
+      }
+    ],
+    "loot": {
+      "scrap": 3,
+      "potion": 1
+    }
+  }
+}
