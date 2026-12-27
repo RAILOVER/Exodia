@@ -30,6 +30,7 @@ Modèle de `docs/ROADMAP.md`. Sources dans `game/art_source/zones/z8_catacombs/<
 ## Cuisson
 
 ```bash
-python3 tools/ascii_bake/bake.py --kind map --src game/art_source/zones/z8_catacombs/<salle>.png --out game/assets/baked/zones/z8_catacombs/<salle>.png
-python3 tools/ascii_bake/bake.py --kind sprite --style lit --src game/art_source/zones/z8_catacombs/<id>.png --out game/assets/baked/<enemies|npcs>/<id>.png
+python3 game/art_source/zones/z8_catacombs/bake_z8.py
 ```
+
+Images produites avec `generate_image`. Les décors sont éclaircis (gamma 0,65) avant `bake_map` ; la veille est recadrée pour couvrir toute la grille. Sprites en `--style lit`.
