@@ -1,5 +1,6 @@
 extends Control
 
+const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
 const MODES: Array[String] = [NetTransport.MODE_SOLO, NetTransport.MODE_ENET, NetTransport.MODE_STEAM]
 const ACCENT: Color = Color("#e7ae79")
 const MUTED: Color = Color("#b7a8a1")
@@ -321,6 +322,7 @@ func _on_session_ended() -> void:
 		_game_view = null
 		for panel: Control in _lobby_panels:
 			panel.show()
+		LoadingScreen.flash(get_tree())
 	_write_status("DÉCONNECTÉ // Session fermée.")
 	_refresh()
 
@@ -353,6 +355,7 @@ func _open_game_view() -> void:
 	for panel: Control in _lobby_panels:
 		panel.hide()
 	add_child(_game_view)
+	LoadingScreen.flash(get_tree())
 
 
 func _on_event(event: Dictionary) -> void:

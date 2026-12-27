@@ -13,6 +13,7 @@ const Characters = preload("res://systems/characters.gd")
 const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const ZoneCatalog = preload("res://systems/zone_catalog.gd")
 const Mist = preload("res://systems/mist.gd")
+const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
@@ -52,6 +53,7 @@ var _primary_context: Dictionary = {}
 var _end_card_overlay: Control
 var _end_menu: MenuList
 var _end_card_visible := false
+var _shown_zone := ""
 
 func bind_coop(coop: CoopSession) -> void:
 	_coop = coop
@@ -217,6 +219,10 @@ func _render(snapshot: Dictionary) -> void:
 	_state = snapshot
 	if _end_card_visible:
 		return
+	var zone := str(_state.get("zone", ""))
+	if not _shown_zone.is_empty() and zone != _shown_zone:
+		LoadingScreen.flash(get_tree())
+	_shown_zone = zone
 	if _state.mode != "defeat" and _game_over != null:
 		_game_over.hide()
 		_game_over.queue_free()
@@ -299,6 +305,8 @@ func _show_game_over() -> void:
 	add_child(_game_over)
 
 func _event(event: Dictionary) -> void:
+	if event.type in ["checkpoint", "restored"] and is_inside_tree():
+		LoadingScreen.flash(get_tree())
 	match event.type:
 		"roll":
 			var bonuses: Array[String] = []
@@ -650,6 +658,7 @@ func _update_pause() -> void:
 
 func _on_pause_saved(slot_index: int) -> void:
 	save_slot_index = slot_index
+	LoadingScreen.flash(get_tree())
 	if _session != null:
 		_session.remember_camp_checkpoint()
 
@@ -842,7 +851,7 @@ func _return_to_title() -> void:
 	var audio := _audio_director()
 	if audio != null and audio.has_method("unbind_session"):
 		audio.call("unbind_session")
-	get_tree().change_scene_to_file(TITLE_SCENE)
+	LoadingScreen.change_scene(get_tree(), TITLE_SCENE)
 
 func _render_vat(passage: Label, choices: Control) -> void:
 	var c: Dictionary = _state.context

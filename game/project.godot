@@ -9,6 +9,8 @@ config/description="RPG d'horreur co-op en vue de dessus, rendu ASCII (nom provi
 run/main_scene="res://ui/title/title_screen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=0
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
 
 [display]
 
@@ -25,6 +27,7 @@ buses/default_bus_layout="res://audio/default_bus_layout.tres"
 [autoload]
 
 AudioDirector="*res://audio/audio_director.gd"
+Loader="*res://ui/loading/loading_screen.gd"
 
 [gui]
 

@@ -8,28 +8,26 @@ const SaveSlots = preload("res://ui/menus/save_slots.gd")
 const OptionsMenu = preload("res://ui/menus/options_menu.gd")
 const SaveLoadMenu = preload("res://ui/menus/save_load_menu.gd")
 const CreditsMenu = preload("res://ui/menus/credits_menu.gd")
+const LoadingScreen = preload("res://ui/loading/loading_screen.gd")
 
 const REF := Vector2(1920, 1080)
-const WARNING := Color(0.59, 0.57, 0.52)
 const BASE_BRIGHTNESS := 0.45
 const MIST_GLYPHS := "·∘:~░"
-const BANNER := [
-	["#####", "#    ", "#### ", "#    ", "#    ", "#    ", "#####"],
-	["#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"],
-	["#####", "#   #", "#   #", "#   #", "#   #", "#   #", "#####"],
-	["#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "],
-	["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "#####"],
-	[" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
-]
+const EMBLEM_PATH := "res://assets/baked/branding/emblem_a.png"
+const WORDMARK_PATH := "res://assets/baked/branding/wordmark.png"
+const JESTER_PATH := "res://assets/baked/branding/jester_shadow.png"
+const JESTER_PERIOD := 12.0
+const JESTER_CROSSING := 3.6
+const JESTER_DELAY := 1.5
+const FOG := Color(0.47, 0.43, 0.5)
 
 var _background: TextureRect
 var _mist: Control
-var _banner: Label
-var _copy_band: ColorRect
-var _tagline: Label
-var _warning: Label
+var _fog: GradientTexture2D
+var _jester: TextureRect
+var _emblem: TextureRect
+var _wordmark: TextureRect
 var _menu_panel: Panel
-var _menu_tag: Label
 var _menu: MenuList
 var _settings := SettingsStore.new()
 var _slots := SaveSlots.new()
@@ -47,7 +45,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_background()
-	_build_copy()
+	_build_logo()
 	_build_menu()
 	resized.connect(_layout)
 	_layout()
@@ -58,11 +56,26 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _settings.get_value("reduced_flicker"):
 		_background.modulate = Color(BASE_BRIGHTNESS, BASE_BRIGHTNESS, BASE_BRIGHTNESS)
+		_jester.hide()
 		return
 	_elapsed += delta
 	var light := BASE_BRIGHTNESS + sin(_elapsed * 1.2) * 0.014 + sin(_elapsed * 7.0) * 0.004
 	_background.modulate = Color(light, light, light)
 	_mist.queue_redraw()
+	_move_jester()
+
+
+func _move_jester() -> void:
+	var time := fposmod(_elapsed - JESTER_DELAY, JESTER_PERIOD)
+	_jester.visible = _elapsed >= JESTER_DELAY and time < JESTER_CROSSING
+	if not _jester.visible:
+		return
+	var progress := time / JESTER_CROSSING
+	var width := _jester.size.x
+	# il regarde vers la droite : il traverse de gauche à droite en sautillant
+	_jester.position = Vector2(lerpf(-width, size.x, progress),
+		_origin.y + (330 - absf(sin(time * 5.0)) * 26.0) * _scale)
+	_jester.modulate.a = 0.72 * minf(1.0, sin(progress * PI) * 2.0)
 
 
 func _build_background() -> void:
@@ -81,6 +94,14 @@ func _build_background() -> void:
 	_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_background)
+
+	var falloff := Gradient.new()
+	falloff.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	_fog = GradientTexture2D.new()
+	_fog.gradient = falloff
+	_fog.fill = GradientTexture2D.FILL_RADIAL
+	_fog.fill_from = Vector2(0.5, 0.5)
+	_fog.fill_to = Vector2(1.0, 0.5)
 
 	_mist = Control.new()
 	_mist.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -109,6 +130,13 @@ func _build_background() -> void:
 
 
 func _draw_mist() -> void:
+	for index in range(14):
+		var cloud := Vector2(560 + (index % 4) * 130, 150 + (index % 3) * 45) * _scale
+		var span := _mist.size.x + cloud.x
+		var speed := (14.0 + (index % 5) * 7.0) * (1.0 if index % 2 == 0 else -1.0)
+		var x := fposmod(index * 397.0 + _elapsed * speed, span) - cloud.x
+		var y := _mist.size.y * (0.62 + (index % 5) * 0.085) + sin(_elapsed * 0.4 + index) * 18.0
+		_mist.draw_texture_rect(_fog, Rect2(Vector2(x, y - cloud.y / 2.0), cloud), false, Color(FOG, 0.11))
 	var width := _mist.size.x + 48.0
 	for index in range(105):
 		var lane := index % 5
@@ -120,32 +148,26 @@ func _draw_mist() -> void:
 			maxi(10, int(19 * _scale)), Color(Style.BONE, alpha))
 
 
-func _build_copy() -> void:
-	_banner = _label(_banner_text(), Style.RED, 38, HORIZONTAL_ALIGNMENT_CENTER)
-	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
-	_banner.add_theme_constant_override("outline_size", 3)
-	add_child(_banner)
-	_copy_band = ColorRect.new()
-	_copy_band.color = Color(0, 0, 0, 0.65)
-	_copy_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_copy_band)
-	_tagline = _label("Trois envoyés. Une chaussée noyée de nuit.", Style.BONE, 27, HORIZONTAL_ALIGNMENT_CENTER)
-	add_child(_tagline)
-	_warning = _label("Si un envoyé tombe, les trois tombent.", WARNING, 21, HORIZONTAL_ALIGNMENT_CENTER)
-	add_child(_warning)
-	_footer = _label("v%s · alpha" % ProjectSettings.get_setting("application/config/version"), Style.GREY, 18,
+func _build_logo() -> void:
+	_jester = _art(JESTER_PATH)
+	_jester.hide()
+	_emblem = _art(EMBLEM_PATH)
+	_wordmark = _art(WORDMARK_PATH)
+	_footer = _label("v%s" % ProjectSettings.get_setting("application/config/version"), Style.GREY, 16,
 		HORIZONTAL_ALIGNMENT_RIGHT)
 	_footer.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(_footer)
 
-func _banner_text() -> String:
-	var rows: Array[String] = []
-	for row in range(7):
-		var glyphs: Array[String] = []
-		for letter: Array in BANNER:
-			glyphs.append(str(letter[row]))
-		rows.append("  ".join(glyphs))
-	return "\n".join(rows)
+
+func _art(path: String) -> TextureRect:
+	var art := TextureRect.new()
+	art.texture = load(path)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
+	return art
 
 
 func _build_menu() -> void:
@@ -163,13 +185,6 @@ func _build_menu() -> void:
 	_menu.set_entry_enabled(0, _slots.has_any_save())
 	_menu.selected_index = 0
 	_menu.grab_focus()
-
-	_menu_tag = _label(" MENU ", Style.BONE, 18, HORIZONTAL_ALIGNMENT_LEFT)
-	var tag_style := StyleBoxFlat.new()
-	tag_style.bg_color = Color.BLACK
-	_menu_tag.add_theme_stylebox_override("normal", tag_style)
-	_menu_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_menu_tag)
 
 
 func _label(text: String, color: Color, ref_size: float, alignment: HorizontalAlignment) -> Label:
@@ -191,21 +206,14 @@ func _layout() -> void:
 		return
 	_scale = minf(size.x / REF.x, size.y / REF.y)
 	_origin = Vector2((size.x - REF.x * _scale) / 2.0, (size.y - REF.y * _scale) / 2.0)
-	if _banner == null:
+	if _emblem == null:
 		return
-	_banner.position = _rp(40, 50)
-	_banner.size = Vector2(1840, 380) * _scale
-	_banner.add_theme_font_size_override("font_size", maxi(9, int(round(38 * _scale))))
-	_banner.add_theme_constant_override("outline_size", maxi(2, int(round(3 * _scale))))
-	_copy_band.position = Vector2(0, _origin.y + 438 * _scale)
-	_copy_band.size = Vector2(size.x, 94 * _scale)
-	_tagline.position = _rp(160, 448)
-	_tagline.size = Vector2(1600, 44) * _scale
-	_tagline.add_theme_font_size_override("font_size", maxi(9, int(round(27 * _scale))))
-	_warning.position = _rp(160, 484)
-	_warning.size = Vector2(1600, 36) * _scale
-	_warning.add_theme_font_size_override("font_size", maxi(9, int(round(21 * _scale))))
-	_menu_panel.position = _rp(620, 548)
+	_emblem.position = _rp(110, 24)
+	_emblem.size = Vector2(_emblem.texture.get_size()) * _scale
+	_wordmark.position = Vector2(_rp(500, 844).x - _wordmark.texture.get_width() * _scale / 2.0, _rp(500, 844).y)
+	_wordmark.size = Vector2(_wordmark.texture.get_size()) * _scale
+	_jester.size = Vector2(_jester.texture.get_size()) * 0.9 * _scale
+	_menu_panel.position = _rp(1150, 330)
 	var menu_font_size: int = maxi(9, int(round(26 * _scale)))
 	_menu.font_size = menu_font_size
 	var menu_separation: int = maxi(2, int(round(4 * _scale)))
@@ -217,18 +225,15 @@ func _layout() -> void:
 		panel_height += button.get_combined_minimum_size().y
 	var rows: int = _menu.get_entries().size()
 	panel_height += menu_separation * maxi(0, rows - 1)
-	_menu_panel.size = Vector2(680 * _scale, panel_height)
+	_menu_panel.size = Vector2(580 * _scale, panel_height)
 	_menu_panel.add_theme_stylebox_override("panel", _menu_panel_style())
 	_menu.offset_left = 18 * _scale
 	_menu.offset_top = 16 * _scale
 	_menu.offset_right = -18 * _scale
 	_menu.offset_bottom = -12 * _scale
-	_menu_tag.position = _rp(642, 537)
-	_menu_tag.size = Vector2(100, 28) * _scale
-	_menu_tag.add_theme_font_size_override("font_size", maxi(9, int(round(18 * _scale))))
 	_footer.position = _rp(1220, 1028)
 	_footer.size = Vector2(640, 34) * _scale
-	_footer.add_theme_font_size_override("font_size", maxi(9, int(round(18 * _scale))))
+	_footer.add_theme_font_size_override("font_size", maxi(9, int(round(16 * _scale))))
 
 
 func _menu_panel_style() -> StyleBoxFlat:
@@ -254,7 +259,7 @@ func _on_menu_activated(index: int) -> void:
 			screen.slot_selected.connect(_launch_saved)
 			_open_overlay(screen)
 		3:
-			get_tree().change_scene_to_file("res://ui/lobby/lobby_screen.tscn")
+			LoadingScreen.change_scene(get_tree(), "res://ui/lobby/lobby_screen.tscn")
 		4:
 			var screen := OptionsMenu.new()
 			screen.settings = _settings
@@ -268,7 +273,6 @@ func _on_menu_activated(index: int) -> void:
 func _open_overlay(screen: Control) -> void:
 	_overlay = screen
 	_menu_panel.hide()
-	_menu_tag.hide()
 	screen.closed.connect(_close_overlay)
 	add_child(screen)
 
@@ -280,7 +284,6 @@ func _close_overlay() -> void:
 	_overlay.queue_free()
 	_overlay = null
 	_menu_panel.show()
-	_menu_tag.show()
 	_menu.set_entry_enabled(0, _slots.has_any_save())
 	_menu.grab_focus()
 
@@ -291,6 +294,10 @@ func _launch_saved(slot: int, record: Dictionary) -> void:
 
 
 func _launch_gates(is_demo: bool, record: Dictionary = {}, slot := -1) -> void:
+	LoadingScreen.run(get_tree(), _swap_to_gates.bind(is_demo, record, slot))
+
+
+func _swap_to_gates(is_demo: bool, record: Dictionary, slot: int) -> void:
 	var gates := GatesScene.instantiate()
 	gates.set("demo", is_demo)
 	gates.set("initial_checkpoint", record.get("snapshot", {}))
