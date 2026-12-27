@@ -1,4 +1,98 @@
 {
+  "z6_failed_trial_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "L’éprouvette se brise derrière toi."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Déplier lentement le linge",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La créature cesse de reculer."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Laisser la lumière à terre entre vous",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "medicine",
+          "dc": 12,
+          "advantage_flag": "z6_supplicie_freed",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Elle suit la lumière, pas vos pas."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Lui tendre le poing fermé",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
+  "z6_pump_patrol_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "L’automate tourne avant la courroie."
+      },
+      "acts": [
+        {
+          "id": "hesitate",
+          "label": "Se taire pendant le battement de la pompe",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "L’automate suspend un geste."
+          }
+        },
+        {
+          "id": "reassure",
+          "label": "Faire signe pendant le creux du battement",
+          "mercy": 2,
+          "min_mercy": 1,
+          "skill": "technology",
+          "dc": 12,
+          "advantage_flag": "z6_voice_split",
+          "retry_on_failure": true,
+          "effects": {
+            "stun": true,
+            "text": "Le battant cesse de battre contre la butée."
+          }
+        },
+        {
+          "id": "provoke",
+          "label": "Marteler le bâti",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "scrap": 1
+        }
+      }
+    }
+  },
   "z6_supplicie": {
     "name": "Le Supplicié",
     "npc": "z6_supplicie",
@@ -52,6 +146,13 @@
       }
     },
     "verbs": [
+      {
+        "id": "z6_supplicie_bargain_open",
+        "label": "Demander où la courroie l’emporte",
+        "dialogue": "z6_supplicie_bargain",
+        "excludes_flag": "z6_supplicie_bargain_done",
+        "actor_only": true
+      },
       {
         "id": "z6_stop_drive",
         "label": "Arrêter le mécanisme",
@@ -162,5 +263,54 @@
         "map_flag": "z6_cutoff_found"
       }
     ]
+  },
+  "z6_returned_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "spare_only": false,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il te frappe comme si tu venais de donner l’ordre."
+      },
+      "acts": [
+        {
+          "id": "show_cloth",
+          "label": "Montrer ses mains vides",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "L’homme serre le manteau au lieu d’avancer."
+          }
+        },
+        {
+          "id": "name_order",
+          "label": "Nommer l’ordre, sans imiter la voix",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Il laisse tomber le manteau."
+          },
+          "min_mercy": 1,
+          "skill": "insight",
+          "dc": 12,
+          "advantage_flag": "z6_other_account",
+          "retry_on_failure": true
+        },
+        {
+          "id": "repeat_order",
+          "label": "Lui redonner la consigne",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "flag": "z6_returned_spared",
+        "humanism": 3
+      },
+      "killed_effects": {
+        "flag": "z6_returned_slain"
+      }
+    }
   }
 }

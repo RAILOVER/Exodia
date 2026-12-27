@@ -16,7 +16,7 @@ static func battle(zone: String, id: String) -> Texture2D:
 	return _resolve(_room_path(zone, id) + "_battle.png", fallback)
 
 static func enemy(id: String) -> Texture2D:
-	var fallback := BAKED + "battle/%s_battle.png" % LEGACY_ENEMIES.get(id, id)
+	var fallback := BAKED + ("npcs/z0_seductress.png" if id == "z0_mantis_bride" else "battle/%s_battle.png" % LEGACY_ENEMIES.get(id, id))
 	return _resolve(BAKED + "enemies/" + id + ".png", fallback)
 
 static func npc(id: String) -> Texture2D:

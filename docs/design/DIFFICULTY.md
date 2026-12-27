@@ -25,11 +25,13 @@ Taux de victoire de face, 100 combats par ennemi, groupe des trois fiches prête
 | z6_returned | normal | 55–70 % | 65 % | 16,3 | 100 % |
 | z6_pump_patrol | normal | 55–70 % | 58 % | 6,8 | 100 % |
 | z7_wire_vessel | normal | 55–70 % | 62 % | 5,1 | 100 % |
-| z7_hollow_chorus | normal | 55–70 % | 68 % | 8,8 | 100 % |
+| z7_hollow_chorus | non létal | — | 0 % sans Parler | 49,9 | 100 % |
 | z7_demon, sans préparation | boss final | 15–30 % | 22 % | 8,8 | 100 % |
 | z7_demon, avec préparation | boss final | 45–60 % | 52 % | 6,5 | 100 % |
 
 Réglages : la plupart des ennemis agissent deux fois par tour (trois pour le Rampant de la brume et le Vaisseau de fils). Un round de surprise ne donne qu'une action, et un ennemi s'arrête après une annonce pour laisser le temps de réagir. Le Reflet a 2,5 fois les PV de l'original.
+
+Le Chœur creux ne peut plus être tué : il faut utiliser **Parler** pour remplir sa jauge de Pitié, puis l’épargner. Le banc d’essai sans Parler ne mesure pas les chances de le résoudre ; les 0 % ne sont pas comparables aux cibles des combats ordinaires.
 
 Ces chiffres remplacent le critère « mort face à la Sentinelle sous 5 % » de `VERTICAL_SLICE.md` § 6.6.
 

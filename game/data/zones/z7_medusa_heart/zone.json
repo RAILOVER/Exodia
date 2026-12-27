@@ -7,11 +7,23 @@
   "rooms": {
     "z7_room": {
       "name": "Sas du Cœur",
-      "size": [11, 8],
-      "spawn": [3, 4],
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        3,
+        4
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "###########",
@@ -85,11 +97,23 @@
     },
     "z7_conduit": {
       "name": "Galerie des câbles",
-      "size": [12, 8],
-      "spawn": [2, 4],
+      "size": [
+        12,
+        8
+      ],
+      "spawn": [
+        2,
+        4
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "############",
@@ -120,6 +144,24 @@
           "fragment": "z7_unauthorized_key_heard",
           "once": true,
           "text": "« Identifiant non autorisé. Retirez la clé. » La même syllabe se répète, étouffée par le bourdonnement."
+        },
+        {
+          "id": "z7_socket_clue",
+          "glyph": "?",
+          "x": 3,
+          "y": 6,
+          "name": "Cadavre devant la prise",
+          "proposition": "[PROPOSITION]",
+          "text": "Un envoyé d’une expédition précédente est agenouillé devant le port de cuivre, les doigts soudés au métal. Ses yeux sont brûlés."
+        },
+        {
+          "id": "z7_punitive_socket",
+          "dialogue": "z7_punitive_socket_dlg",
+          "glyph": "O",
+          "x": 2,
+          "y": 6,
+          "name": "Port d’interface nu",
+          "proposition": "[PROPOSITION]"
         }
       ],
       "exits": [
@@ -130,7 +172,10 @@
           "y": 4,
           "glyph": ">",
           "to_room": "z7_room",
-          "to_spawn": [8, 4]
+          "to_spawn": [
+            8,
+            4
+          ]
         },
         {
           "id": "z7_conduit_to_archive",
@@ -164,11 +209,23 @@
     },
     "z7_archive": {
       "name": "Chambre de mémoire",
-      "size": [10, 8],
-      "spawn": [4, 6],
+      "size": [
+        10,
+        8
+      ],
+      "spawn": [
+        4,
+        6
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "##########",
@@ -191,7 +248,9 @@
         },
         {
           "id": "z7_three_truths_evt",
-          "requires_all_flags": ["z5_night_version_demon"],
+          "requires_all_flags": [
+            "z5_night_version_demon"
+          ],
           "name": "Superposer les trois traces",
           "x": 7,
           "y": 4,
@@ -208,7 +267,10 @@
           "y": 6,
           "glyph": ">",
           "to_room": "z7_conduit",
-          "to_spawn": [6, 2]
+          "to_spawn": [
+            6,
+            2
+          ]
         }
       ],
       "lights": [
@@ -226,11 +288,23 @@
     },
     "z7_antechamber": {
       "name": "Antichambre de l’étreinte",
-      "size": [11, 8],
-      "spawn": [2, 5],
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        2,
+        5
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "###########",
@@ -280,7 +354,10 @@
           "y": 5,
           "glyph": ">",
           "to_room": "z7_conduit",
-          "to_spawn": [9, 6]
+          "to_spawn": [
+            9,
+            6
+          ]
         },
         {
           "id": "z7_ante_to_sanctum",
@@ -307,11 +384,23 @@
     },
     "z7_sanctum": {
       "name": "Le Cœur de Medusa",
-      "size": [13, 10],
-      "spawn": [6, 8],
+      "size": [
+        13,
+        10
+      ],
+      "spawn": [
+        6,
+        8
+      ],
       "formation": [
-        [-1, 0],
-        [1, 0]
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
       ],
       "tiles": [
         "#############",
@@ -362,7 +451,10 @@
           "y": 8,
           "glyph": ">",
           "to_room": "z7_antechamber",
-          "to_spawn": [8, 4]
+          "to_spawn": [
+            8,
+            4
+          ]
         }
       ],
       "lights": [

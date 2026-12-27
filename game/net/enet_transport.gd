@@ -112,7 +112,7 @@ func poll() -> void:
 		var result: Dictionary = _mapping.take_result()
 		if not result.is_empty():
 			if result.address.is_empty():
-				upnp_finished.emit(result.message + " Using the entered host; forward UDP manually for Internet play if needed.")
+				upnp_finished.emit(result.message + " L’adresse saisie reste utilisable. Pour jouer par Internet, redirigez le port UDP manuellement si nécessaire.")
 			else:
 				_public_host = result.address
 				upnp_finished.emit(result.message)

@@ -12,6 +12,11 @@
         "text": "Des bocaux scellés. Des mèches. Tout est rangé pour deux.",
         "options": [
           {
+            "id": "z5_pantry_choice",
+            "label": "Éprouver le bouchon du dernier bocal",
+            "next": "choice"
+          },
+          {
             "id": "z5_take_supplies",
             "label": "Prendre les vivres et la lumière",
             "effects": {
@@ -28,6 +33,59 @@
             "effects": {
               "humanism": 3
             }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Le verre tient, la cire non. Le bocal peut être ouvert sans répandre ce qu’il contient.",
+        "options": [
+          {
+            "id": "z5_pantry_choice_check",
+            "label": "Le faire pivoter au creux d’un linge",
+            "skill": "sleight",
+            "dc": 11,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "wounded_disadvantage": true
+          },
+          {
+            "id": "z5_pantry_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z5_pantry_open"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Sous la cire se trouvent deux provisions encore sèches.",
+        "options": [
+          {
+            "id": "z5_pantry_choice_accept",
+            "label": "Prendre les provisions intactes",
+            "effects": {
+              "flag": "z5_pantry_unsealed",
+              "items": {
+                "ration": 2
+              }
+            }
+          },
+          {
+            "id": "z5_pantry_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z5_pantry_open"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "La cire tombe en miettes sur les autres bocaux. Mieux vaut ne pas les ouvrir.",
+        "options": [
+          {
+            "id": "z5_pantry_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z5_pantry_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z5_pantry_open"
           }
         ]
       }
@@ -61,6 +119,11 @@
         "text": "« C’est ce soir. J’ai fait le gâteau moi-même, sans recette validée. Deux assiettes. Il a promis. Il n’a pas ri en promettant.\n\nDix-neuf heures. J’ai mangé un peu, pour ne pas avoir l’air d’attendre.\n\nVingt heures. La bougie, je l’allumerai quand il sera là.\n\nIl a sûrement oublié l’heure. Il n’oublie pas, lui. On lui dit de rester, et il reste.\n\nJe vais le chercher. »",
         "options": [
           {
+            "id": "z5_notebook_choice",
+            "label": "Mettre les deux heures de la page en regard",
+            "next": "choice"
+          },
+          {
             "id": "z5_keep_memory",
             "label": "Retenir ses mots",
             "effects": {
@@ -74,6 +137,63 @@
             "effects": {
               "flag": "z5_notebook_read"
             }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Tu repères la même pression dans les deux traits. Elle a attendu avant d’ajouter la dernière ligne.",
+        "options": [
+          {
+            "id": "z5_notebook_choice_check",
+            "label": "Distinguer la note d’heure du souvenir",
+            "skill": "investigation",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "dark_disadvantage": true,
+            "failure": {
+              "flag": "z5_notebook_read"
+            }
+          },
+          {
+            "id": "z5_notebook_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z5_page_two"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Rien sur cette page ne dit qu’il est rentré. La marge ne corrige pas cette absence.",
+        "options": [
+          {
+            "id": "z5_notebook_choice_accept",
+            "label": "Garder la page telle qu’elle est",
+            "effects": {
+              "flag": "z5_notebook_read",
+              "humanism": 2,
+              "flags": [
+                "z5_notebook_hour"
+              ]
+            }
+          },
+          {
+            "id": "z5_notebook_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z5_page_two"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Tu ne retrouves plus l’ordre des traits. La page te revient néanmoins en mémoire.",
+        "options": [
+          {
+            "id": "z5_notebook_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z5_notebook_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z5_page_two"
           }
         ]
       }
@@ -102,6 +222,11 @@
         "text": "« Il a reçu la consigne. Il l’a lue. Il a dit d’accord, sans lever la tête. Il n’a pas oublié : il a choisi le plus facile. Elle l’a compris avant toi. Je peux te rendre cette soirée. Il resterait. »",
         "options": [
           {
+            "id": "z5_mirror_vision_choice",
+            "label": "Mettre à l’épreuve la soirée promise",
+            "next": "choice"
+          },
+          {
             "id": "z5_answer_truth",
             "label": "« Elle est partie le chercher. Par amour. »",
             "requires_flag": "z5_notebook_read",
@@ -127,6 +252,117 @@
               "humanism": -5,
               "flag": "z5_night_version_demon",
               "text": "Tu détaches les yeux trop tard."
+            }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Les deux assiettes sont là. La voix ne dit jamais ce qui se passe après le gâteau.",
+        "options": [
+          {
+            "id": "z5_mirror_vision_choice_check",
+            "label": "Nommer le détail que la voix n’a pas changé",
+            "skill": "insight",
+            "dc": 13,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z5_notebook_hour",
+            "on_fail_fight": {
+              "enemy": "z5_reflection",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": [
+                "z5_reflection_done"
+              ]
+            }
+          },
+          {
+            "id": "z5_mirror_vision_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z5_vision_two"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "L’image revient. Cette fois, la seconde place reste vide.",
+        "options": [
+          {
+            "id": "z5_mirror_vision_choice_accept",
+            "label": "Garder l’image sans la croire",
+            "effects": {
+              "flag": "z5_night_version_demon",
+              "humanism": 2,
+              "flags": [
+                "z5_mirror_doubt"
+              ]
+            }
+          },
+          {
+            "id": "z5_mirror_vision_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z5_vision_two"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Les assiettes bougent sans bruit.",
+        "options": [
+          {
+            "id": "z5_mirror_vision_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z5_mirror_vision_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z5_vision_two"
+          }
+        ]
+      }
+    }
+  },
+  "z5_punitive_cake_dlg": {
+    "name": "Part de gâteau intacte",
+    "npc": "z5_punitive_cake",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 12,
+    "start": "z5_cake_prompt",
+    "nodes": {
+      "z5_cake_prompt": {
+        "text": "Une voix douce chuchote près de ton oreille : « Goûte. Elle l’a fait pour toi avant que tout ne s’arrête. »",
+        "options": [
+          {
+            "id": "z5_cake_eat",
+            "label": "Goûter la part fraîche",
+            "effects": {
+              "cutscene": "z5_cake_death",
+              "defeat": "z5_cake_death"
+            }
+          },
+          {
+            "id": "z5_cake_inspect",
+            "label": "Examiner la pâte de près (Médecine DD 12)",
+            "skill": "medicine",
+            "dc": 12,
+            "effects": {
+              "flag": "z5_cake_exposed",
+              "humanism": 3,
+              "text": "Sous le mirage doré, ce ne sont que du verre pilé et des fils noirs. Tu reposes l’assiette."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "L’odeur sucrée te serre la gorge, mais tu résistes à l’envie d’y goûter."
+            }
+          },
+          {
+            "id": "z5_cake_leave",
+            "label": "Reposer l’assiette",
+            "effects": {
+              "flag": "z5_cake_refused",
+              "text": "Rien n’est frais dans cette maison."
             }
           }
         ]

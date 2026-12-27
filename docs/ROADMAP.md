@@ -2,11 +2,13 @@
 
 Lire d'abord : `README.md`, `docs/BRIEF.md`, `docs/design/VERTICAL_SLICE.md`, `docs/dev/GAMEPLAY.md`, `docs/dev/NETWORK.md`, `tools/ascii_mock/README.md`.
 
-## État : alpha assemblée
+## État : alpha assemblée — intégration de la vague 2
 
 - [x] Zones Z0 à Z7 jouables d'un bout à l'autre, cinq fins, solo et co-op à 3.
 - [x] Partie complète testée (`game/systems/tests/test_alpha_e2e.gd`).
-- [x] Équilibrage simulé à la difficulté demandée (`docs/design/DIFFICULTY.md`).
+- [x] Scène commune pour les dialogues, les rencontres, les cuves et les combats ; Parler, jets et Pitié dans les combats.
+- [x] Menus et thème communs ; l’immersion et les choix punitifs fatals déclenchent leurs cinématiques, puis la défaite si un envoyé meurt.
+- [x] Équilibrage simulé des combats livrés de face (`docs/design/DIFFICULTY.md`).
 - [x] Exports Windows et Linux.
 - [ ] Validation du créateur (captures, difficulté, textes `[PROPOSITION]`).
 

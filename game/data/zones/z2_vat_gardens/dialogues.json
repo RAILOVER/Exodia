@@ -48,6 +48,11 @@
         "text": "« Dans la cuve, j’arrive toujours à temps. Ici, je ne sais même plus pour quoi. »",
         "options": [
           {
+            "id": "z2_sleeper_dialogue_choice",
+            "label": "Le faire parler de son réveil",
+            "next": "choice"
+          },
+          {
             "id": "z2_sleeper_stay",
             "label": "Rester près de lui un instant",
             "effects": {
@@ -57,6 +62,63 @@
           {
             "id": "z2_sleeper_depart",
             "label": "Rejoindre la cordée"
+          }
+        ]
+      },
+      "choice": {
+        "text": "Chaque fois que tu nommes la cuve, il cherche un verre qui n’est plus là.",
+        "options": [
+          {
+            "id": "z2_sleeper_dialogue_choice_check",
+            "label": "L’aider à distinguer le souffle du bruit des pompes",
+            "skill": "medicine",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure"
+          },
+          {
+            "label": "Veiller à ses côtés sans répondre",
+            "class_id": "confessor",
+            "min_humanism": 65,
+            "id": "z2_sleeper_dialogue_choice_alternate",
+            "next": "choice_success"
+          },
+          {
+            "id": "z2_sleeper_dialogue_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z2_sleeper_answer"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Il compte ses propres respirations. À la quatrième, il ouvre la main.",
+        "options": [
+          {
+            "id": "z2_sleeper_dialogue_choice_accept",
+            "label": "Battre le rythme une dernière fois",
+            "effects": {
+              "flag": "z2_sleeper_breath_hint",
+              "humanism": 3
+            }
+          },
+          {
+            "id": "z2_sleeper_dialogue_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z2_sleeper_answer"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Son regard se fixe de nouveau sur le verre.",
+        "options": [
+          {
+            "id": "z2_sleeper_dialogue_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z2_sleeper_dialogue_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z2_sleeper_answer"
           }
         ]
       }
@@ -75,6 +137,11 @@
         "text": "Sous le papier huilé : un bandage et une ration sèche.",
         "options": [
           {
+            "id": "z2_drain_cache_dlg_choice",
+            "label": "Écouter avant de déplier le papier",
+            "next": "choice"
+          },
+          {
             "id": "z2_cache_collect",
             "label": "Prendre les provisions",
             "effects": {
@@ -83,6 +150,223 @@
                 "ration": 1
               },
               "flag": "z2_drain_cache_taken"
+            }
+          }
+        ]
+      },
+      "choice": {
+        "text": "Quelque chose bat dans le drain. Les vivres sont à portée, mais le papier est pris dans la grille.",
+        "options": [
+          {
+            "id": "z2_drain_cache_dlg_choice_check",
+            "label": "Retirer le papier sans faire vibrer le métal",
+            "skill": "sleight",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "wounded_disadvantage": true,
+            "on_fail_fight": {
+              "enemy": "z2_mire_leech",
+              "starts": "enemy",
+              "terrain": "z2_vat_basins",
+              "unless_flag": "z2_mire_leech_done",
+              "also_complete": [
+                "z2_mire_leech_done"
+              ]
+            },
+            "failure": {
+              "text": "La grille se soulève avant que tu relâches le papier."
+            }
+          },
+          {
+            "id": "z2_drain_cache_dlg_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "z2_cache_open"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "Le paquet se défait dans tes mains. La grille reste muette.",
+        "options": [
+          {
+            "id": "z2_drain_cache_dlg_choice_accept",
+            "label": "Emporter le paquet intact",
+            "effects": {
+              "flag": "z2_drain_cache_taken",
+              "items": {
+                "bandage": 1,
+                "ration": 1
+              },
+              "flags": [
+                "z2_drain_quiet"
+              ]
+            }
+          },
+          {
+            "id": "z2_drain_cache_dlg_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "z2_cache_open"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Le battement cesse. L’eau remonte entre les fentes.",
+        "options": [
+          {
+            "id": "z2_drain_cache_dlg_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z2_drain_cache_dlg_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "z2_cache_open"
+          }
+        ]
+      }
+    }
+  },
+  "z2_caretaker_breath": {
+    "status": "[PROPOSITION]",
+    "name": "La veille des cuves",
+    "target": [
+      "class:surgeon",
+      "highest:wis"
+    ],
+    "interpose_dc": 12,
+    "start": "start",
+    "nodes": {
+      "start": {
+        "text": "La Gardienne suit du doigt une buée qui revient par petits à-coups.",
+        "options": [
+          {"id": "z2_caretaker_breath_leave", "label": "Revenir à l’échange précédent"},
+          {
+            "id": "z2_caretaker_breath_choice",
+            "label": "Demander ce qu’elle attend de la pompe",
+            "next": "choice"
+          }
+        ]
+      },
+      "choice": {
+        "text": "La Gardienne vous fait signe de compter les pauses, pas les battements.",
+        "options": [
+          {
+            "id": "z2_caretaker_breath_choice_check",
+            "label": "Marquer la pause ensemble",
+            "skill": "insight",
+            "dc": 12,
+            "next": "choice_success",
+            "on_fail_next": "choice_failure",
+            "advantage_flag": "z2_sleeper_breath_hint",
+            "on_fail_fight": {
+              "enemy": "z2_vat_warden",
+              "starts": "enemy",
+              "terrain": "east_trail",
+              "also_complete": [
+                "z2_vat_caretaker_done"
+              ]
+            }
+          },
+          {
+            "id": "z2_caretaker_breath_choice_withdraw",
+            "label": "Renoncer et revenir",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_success": {
+        "text": "« C’est ça. Ils ne vous entendent plus. Vous pouvez passer. »",
+        "options": [
+          {
+            "id": "z2_caretaker_breath_choice_accept",
+            "label": "Respecter le silence des dormeurs",
+            "effects": {
+              "flag": "z2_caretaker_calmed",
+              "humanism": 2,
+              "flags": [
+                "z2_vat_caretaker_done"
+              ]
+            }
+          },
+          {
+            "id": "z2_caretaker_breath_choice_refuse",
+            "label": "Ne rien accepter",
+            "next": "start"
+          }
+        ]
+      },
+      "choice_failure": {
+        "text": "Elle serre le rebord ; la buée tremble.",
+        "options": [
+          {
+            "id": "z2_caretaker_breath_choice_accept_failure",
+            "label": "En rester là"
+          },
+          {
+            "id": "z2_caretaker_breath_choice_recover",
+            "label": "Revenir sans insister",
+            "next": "start"
+          }
+        ]
+      }
+    }
+  },
+  "z2_deep_vat_dlg": {
+    "name": "Cuve de repos profond",
+    "npc": "z2_deep_vat_punitive",
+    "proposition": "[PROPOSITION]",
+    "target": [
+      "lowest_humanism",
+      "random"
+    ],
+    "interpose_dc": 13,
+    "start": "z2_deep_vat_prompt",
+    "nodes": {
+      "z2_deep_vat_prompt": {
+        "text": "Medusa chuchote d’un ton radieux : « Entrez dans la cuve. Un seul cycle rend toutes vos forces. Obéissez : vous êtes fatigué, c’est autorisé. »",
+        "options": [
+          {
+            "id": "z2_deep_vat_enter",
+            "label": "Entrer dans la cuve ouverte",
+            "effects": {
+              "cutscene": "vat_fatal",
+              "defeat": "z2_deep_vat_death"
+            }
+          },
+          {
+            "id": "z2_deep_vat_wedge",
+            "label": "Bloquer le clapet avec une torche et fouiller le rebord (1 torche)",
+            "cost": {
+              "torch": 1
+            },
+            "effects": {
+              "flag": "z2_deep_vat_looted",
+              "items": {
+                "potion": 1
+              },
+              "text": "La torche coince le verrou. Tu récupères une potion sur la ceinture d’un ancien envoyé sans jamais franchir le verre."
+            }
+          },
+          {
+            "id": "z2_deep_vat_check",
+            "label": "Observer le sourire des dormeurs voisins (Perspicacité DD 13)",
+            "skill": "insight",
+            "dc": 13,
+            "effects": {
+              "flag": "z2_deep_vat_seen_through",
+              "humanism": 2,
+              "text": "Leurs sourires sont figés depuis des années. Le clapet ne s’ouvre que dans un sens."
+            },
+            "failure": {
+              "humanism": -2,
+              "text": "La chaleur dorée te donne le vertige, mais tu te forces à détourner les yeux."
+            }
+          },
+          {
+            "id": "z2_deep_vat_leave",
+            "label": "Refuser et reculer",
+            "effects": {
+              "flag": "z2_deep_vat_refused",
+              "text": "Tu refermes tes poings et t’éloignes de la vitre tiède."
             }
           }
         ]

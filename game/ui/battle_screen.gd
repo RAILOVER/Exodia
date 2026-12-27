@@ -13,6 +13,8 @@ const FONT_PATH := "res://assets/fonts/JetBrainsMono-Bold.ttf"
 const BAKED := "res://assets/baked/battle/"
 const ZoneArt = preload("res://ui/zone_art.gd")
 const Combat = preload("res://systems/combat.gd")
+const Checks = preload("res://systems/checks.gd")
+const StoryPanel = preload("res://ui/story_panel.gd")
 
 # --- repère de référence de la maquette (v9batt3.py / v8c.py) ---
 const REF := Vector2(1842, 1580)
@@ -60,6 +62,11 @@ var _target_panel: PanelContainer
 var _target_rows: Array[Dictionary] = []
 var _target_line: Line2D
 var _flash: ColorRect
+var _story_panel: StoryPanel
+var _response: Label
+var _can_control: Callable
+var _talk_open := false
+var _target_caption := " CIBLE "
 var _shake_t := 0.0
 
 var _state: Dictionary = {}
@@ -130,6 +137,19 @@ func _ready() -> void:
 	_build_command_panel()
 	_build_target_panel()
 	_build_cards()
+	_story_panel = StoryPanel.new()
+	_story_panel.hide()
+	_story_panel.command_requested.connect(func(kind: String, actor: int, fields: Dictionary) -> void:
+		command_requested.emit(kind, actor, fields))
+	add_child(_story_panel)
+	_response = Label.new()
+	_response.hide()
+	_response.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_response.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_response.add_theme_font_override("font", _font)
+	_response.add_theme_stylebox_override("normal", _panel_style(BLOOD, false))
+	_response.add_theme_color_override("font_color", BONE)
+	add_child(_response)
 
 	_flash = ColorRect.new()
 	_flash.color = Color(0.55, 0.05, 0.04, 0.0)
@@ -209,8 +229,13 @@ func _layout() -> void:
 		_cards[i].size = Vector2((CARD_W - CARD_GAP) * _scale, CMD_RECT.size.y * _scale)
 	# panneau de ciblage
 	_target_panel.position = _rp(TARGET_RECT.position.x, TARGET_RECT.position.y)
-	_target_panel.size = Vector2(TARGET_RECT.size.x, _target_panel_height()) * _scale
+	_target_panel.size = Vector2(_target_width(), _target_panel_height()) * _scale
 	_layout_target_rows()
+	_story_panel.position = _rp(250, 564)
+	_story_panel.size = Vector2(1342, 656) * _scale
+	_response.position = _rp(58, 154)
+	_response.size = Vector2(670, 0) * _scale
+	_response.add_theme_font_size_override("font_size", _font_size(24))
 	_layout_card_contents()
 	_layout_titles()
 	_update_target_line()
@@ -231,9 +256,9 @@ func _layout_titles() -> void:
 		_target_title = Label.new()
 		_target_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_target_title.add_theme_color_override("font_color", BONE)
-		_target_title.text = " CIBLE "
 		add_child(_target_title)
-	if _state.get("mode") == "combat" and _actor >= 0 and _actor < _state.party.size() and not _state.party[_actor].is_empty():
+	_target_title.text = _target_caption
+	if _actor >= 0 and _actor < _state.get("party", []).size() and not _state.party[_actor].is_empty():
 		_cmd_title.text = " " + str(_state.party[_actor].name).to_upper() + " "
 	for label in [_cmd_title, _target_title]:
 		label.add_theme_font_override("font", _font)
@@ -254,7 +279,7 @@ func _title_bg() -> StyleBoxFlat:
 
 
 func _update_target_line() -> void:
-	if _target_panel.visible and is_inside_tree():
+	if _target_panel.visible and not _talk_open and is_inside_tree():
 		_target_line.points = PackedVector2Array([_rp(AIM_FROM.x, AIM_FROM.y), _rp(AIM_TO.x, AIM_TO.y)])
 	else:
 		_target_line.points = PackedVector2Array()
@@ -268,25 +293,70 @@ func _font_size(ref_px: float) -> int:
 # données
 # ---------------------------------------------------------------------------
 
-func show_snapshot(snapshot: Dictionary, catalog: Dictionary) -> void:
+func show_snapshot(snapshot: Dictionary, catalog: Dictionary, can_control: Callable = Callable()) -> void:
+	var previous_mode: String = _state.get("mode", "")
 	_state = snapshot
 	_catalog = catalog
-	if _state.get("mode") != "combat":
+	_can_control = can_control if can_control.is_valid() else func(_slot: int) -> bool: return true
+	var mode: String = _state.get("mode", "")
+	if mode not in ["combat", "dialogue", "special", "vat"]:
 		visible = false
 		return
 	visible = true
 	if _cmd_panel == null:
 		return  # appelé avant _ready : _ready rejouera show_snapshot
 	var c: Dictionary = _state.context
-	_actor = int(c.order[c.index])
+	var combat: bool = mode == "combat"
+	if previous_mode != mode: _close_target_panel()
+	_actor = int(c.order[c.index]) if combat else int(c.engaged if mode == "special" and c.engaged >= 0 else c.actor)
 	var room_id := str(_state.get("map", "z0_outside"))
 	var room: Dictionary = _catalog.get("rooms", {}).get(room_id, {})
-	_bg.texture = ZoneArt.battle(room.get("zone", _state.get("zone", "z0_gates")), room_id)
-	_monster.texture = ZoneArt.enemy(c.id)
-	_fill_commands()
+	var zone: String = room.get("zone", _state.get("zone", "z0_gates"))
+	_bg.texture = ZoneArt.battle(zone, room_id)
+	if _bg.texture.resource_path.is_empty():
+		_bg.texture = ZoneArt.room(zone, room_id)
+	_cmd_panel.visible = combat
+	_story_panel.visible = not combat
+	if combat:
+		_monster.texture = ZoneArt.enemy(c.id)
+		_fill_commands()
+		var notes: Array[String] = []
+		if not c.story_source.is_empty():
+			if c.surprised_enemy: notes.append("Vous avez pris l’adversaire de court.")
+			if c.surprise: notes.append("La cordée est prise de court.")
+		var roll: String = Checks.roll_text(c.story_roll)
+		if not roll.is_empty(): notes.append(roll)
+		if not c.get("talk_feedback", "").is_empty(): notes.append(c.talk_feedback)
+		_response.text = "\n".join(notes)
+		_response.visible = not notes.is_empty()
+	elif mode == "vat":
+		_monster.texture = null
+		_response.hide()
+	else:
+		var def: Dictionary = _catalog.encounters[c.id] if mode == "special" else _catalog.dialogues[c.id]
+		var npc: String = def.get("npc", "")
+		if npc.is_empty() and c.has("parent"):
+			var parent: Dictionary = c.parent.context
+			var parent_table: Dictionary = _catalog.encounters if c.parent.mode == "special" else _catalog.dialogues
+			npc = parent_table[parent.id].get("npc", "")
+		_monster.texture = ZoneArt.npc(npc) if not npc.is_empty() else null
+		_response.hide()
 	_fill_cards()
 	_layout()
+	if mode == "vat":
+		_story_panel.begin_vat(_state.party[_actor].name, _scale)
+	elif not combat:
+		_story_panel.show_story(_state, _catalog, _can_control, _scale)
 
+func finish_story_on_key(event: InputEvent) -> bool:
+	return _story_panel.finish_on_key(event)
+
+func show_feedback(message: String) -> void:
+	if _story_panel.visible:
+		_story_panel.show_feedback(message)
+	else:
+		_response.text = message
+		_response.show()
 
 func flash_damage() -> void:
 	var tween := create_tween()
@@ -316,12 +386,7 @@ func _fill_commands() -> void:
 		{"label": "Attaquer", "kind": "submenu", "sub": "attack"},
 		{"label": "Techniques", "kind": "submenu", "sub": "techniques"},
 	]
-	var enemy: Dictionary = _catalog.enemies[c.id]
-	var talks: Array = []
-	for row: Dictionary in enemy.get("talk", []):
-		if not c.talked.has(row.id) and (not row.has("class_id") or row.class_id == hero.class_id):
-			talks.append(row)
-	if not talks.is_empty():
+	if c.foe.mercy_goal > 0 or not Combat.talk_choices(_state, _catalog, _actor).is_empty():
 		_menu.append({"label": "Parler", "kind": "submenu", "sub": "talk"})
 	_menu.append({"label": "Objets", "kind": "submenu", "sub": "items"})
 	_menu.append({"label": "Garde", "kind": "submenu", "sub": "guard"})
@@ -409,6 +474,8 @@ func _zone_effect(zone: String) -> String:
 
 func _open_submenu(sub: String) -> void:
 	_submenu.clear()
+	_talk_open = sub == "talk"
+	_target_caption = " CIBLE "
 	_nav = {"zone": "", "power": false, "secondary": false, "step": "zones"}
 	var c: Dictionary = _state.context
 	var enemy: Dictionary = _catalog.enemies[c.id]
@@ -449,9 +516,16 @@ func _open_submenu(sub: String) -> void:
 				_submenu.append({"label": "(aucune technique)", "effect": "", "fields": {}})
 			_target_panel.visible = true
 		"talk":
-			for row: Dictionary in enemy.get("talk", []):
-				if not c.talked.has(row.id) and (not row.has("class_id") or row.class_id == hero.class_id):
-					_submenu.append({"label": row.label, "effect": "", "fields": {"option": "talk", "target": row.id}})
+			var goal: int = c.foe.mercy_goal
+			var mercy: int = c.foe.mercy
+			_target_caption = " PARLER " if goal <= 0 else " PITIÉ · %s%s " % ["◆".repeat(mercy), "◇".repeat(goal - mercy)]
+			for row: Dictionary in Combat.talk_choices(_state, _catalog, _actor):
+				var detail: String = "%s · DD %d" % [_catalog.characters.skills[row.skill].name, row.dc] if row.has("skill") else ""
+				_submenu.append({"label": row.label, "effect": detail, "fields": {"option": "talk", "target": row.id}})
+			if goal > 0 and mercy >= goal:
+				_submenu.push_front({"label": "Épargner", "effect": "Mettre fin à l’affrontement", "fields": {"option": "spare"}})
+			if _submenu.is_empty():
+				_submenu.append({"label": "Plus rien à dire", "effect": "", "fields": {}})
 			_target_panel.visible = true
 		"items":
 			if hero.torch_lit:
@@ -530,6 +604,9 @@ func _target_row_height() -> float:
 	# réelles dépassent les 4 lignes de la maquette (adaptation déterministe)
 	return TARGET_ROW_H
 
+func _target_width() -> float:
+	return 520.0 if _talk_open else TARGET_RECT.size.x
+
 
 func _target_panel_height() -> float:
 	var count := 0
@@ -600,7 +677,7 @@ func _layout_target_rows() -> void:
 		if row.entry.get("toggle", false):
 			_refresh_attack_toggle(button)
 			continue
-		var w: float = TARGET_RECT.size.x * _scale - 20.0 * _scale
+		var w: float = _target_width() * _scale - 20.0 * _scale
 		button.position = Vector2(10.0 * _scale, (26.0 + rows_seen * row_h) * _scale)
 		button.size = Vector2(w, row_h * _scale)
 		# les lignes compressées réduisent la fonte en proportion (17 px mesuré
@@ -632,6 +709,7 @@ func _on_target_chosen(entry: Dictionary, sub: String) -> void:
 
 func _close_target_panel() -> void:
 	_target_panel.visible = false
+	_talk_open = false
 	_submenu.clear()
 	_nav.power = false
 	_nav.secondary = false
