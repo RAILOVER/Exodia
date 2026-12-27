@@ -7,6 +7,12 @@ const ITEMS := {
 	"oil": ["Fiole d’huile", "Éclairage"], "bandage": ["Bandage", "Soins"], "potion": ["Potion", "Soins"],
 	"coins": ["Pièces", "Monnaie"], "scrap": ["Ferraille", "Matériaux"],
 	"key": ["Clé", "Objet de quête"], "quest_item": ["Objet de quête", "Objet de quête"],
+	"postern_key": ["Clé de la poterne", "Objet de quête"],
+	"z9_key_mold": ["Empreinte de la Clef Ancienne", "Objet de quête"],
+	"insignia": ["Insigne", "Effets personnels"], "prayer_book": ["Livre de prières", "Effets personnels"],
+	"lockpicks": ["Crochets de serrurier", "Outils"], "notebook": ["Carnet", "Effets personnels"],
+	"signet": ["Chevalière", "Effets personnels"], "snare": ["Collet", "Outils"],
+	"hood": ["Cagoule", "Effets personnels"], "flute": ["Flûte", "Effets personnels"],
 }
 
 var state: Dictionary = {}

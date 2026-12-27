@@ -178,6 +178,22 @@
             "effects": {
               "flag": "z7_three_versions_gathered"
             }
+          },
+          {
+            "id": "z7_hear_docks_version",
+            "label": "Se rappeler la version du quai",
+            "requires_flag": "z10_fourth_version",
+            "next": "z7_docks_version"
+          }
+        ]
+      },
+      "z7_docks_version": {
+        "text": "La passeuse n’a rien vu du clic. Elle se souvient du couvre-feu de Medusa et du passage qu’elle lui a montré quand elle a refusé de la faire traverser.",
+        "options": [
+          {
+            "id": "z7_return_from_docks_version",
+            "label": "Revenir aux trois récits",
+            "next": "z7_demon_vision"
           }
         ]
       },

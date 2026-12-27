@@ -64,6 +64,18 @@ func _full_route() -> void:
 	expect(not state().flags.has("z7_three_versions_gathered"), "the fourth version does not gather the three")
 	if use("z10_cabin_to_pontoon") and use("z10_pontoon_to_quay") and use("z10_quay_to_stair") and use("z10_stair_to_z4"):
 		expect_room("z4_undercity", "z4_room")
+		_acknowledge_at_medusa()
+
+
+func _acknowledge_at_medusa() -> void:
+	session._place("z7_archive")
+	session._stories.open_dialogue("z7_medusa_fragment")
+	for option: String in ["z7_read_testimony", "z7_compare_vision", "z7_hear_docks_version"]:
+		if not say(option): return
+	expect(state().context.node == "z7_docks_version" and not state().flags.has("z7_three_versions_gathered"),
+		"the fourth account is acknowledged without gathering the three versions")
+	if not say("z7_return_from_docks_version") or not say("z7_gather_versions"): return
+	expect(state().flags.has("z7_three_versions_gathered"), "normal gathering remains available after the optional account")
 
 
 func _hear_ferrywoman() -> void:

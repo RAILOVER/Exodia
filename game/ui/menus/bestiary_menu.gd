@@ -20,7 +20,7 @@ var page: HBoxContainer
 static func load_entries(root: String = ROOT) -> Dictionary:
 	var found := {}
 	var files := Array(DirAccess.get_files_at(root))
-	files.sort()
+	files.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for file: String in files:
 		if file.ends_with(".json"):
 			found.merge(Catalog.read_dictionary(root.path_join(file)))

@@ -22,7 +22,8 @@ const BONE := Color(0.886, 0.831, 0.706)
 const GREY := Color(0.47, 0.455, 0.424)
 const RED := Color(0.784, 0.157, 0.141)
 const PANEL_BG := Color(0, 0, 0, 0.84)
-const ITEM_NAMES := {"ration": "ration", "torch": "torche", "potion": "potion"}
+const ITEM_NAMES := {"ration": "Ration", "torch": "Torche", "potion": "Potion",
+	"z9_key_mold": "Empreinte de la Clef Ancienne"}
 const SIGILS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%&*"
 
 var demo := false
@@ -692,10 +693,10 @@ func _inventory_actions(hero: Dictionary, parent: Control) -> void:
 		var implant: Dictionary = _data.implants.get(id, {})
 		if not implant.is_empty() and Shop.available_power(hero, implant, id, _state):
 			_action(implant.name, "use_implant", hero.slot, {"target": id}, parent)
-	for item: String in ITEM_NAMES:
+	for item: String in ["ration", "torch", "potion"]:
 		var count := int(hero.items.get(item, 0))
 		if count > 0 and (item != "torch" or light_hand):
-			_action("%s ×%d" % [ITEM_NAMES[item].capitalize(), count], "use", hero.slot, {"option": item}, parent)
+			_action("%s ×%d" % [ITEM_NAMES[item], count], "use", hero.slot, {"option": item}, parent)
 	if hero.get("torch_lit", false):
 		_action("Éteindre la torche (%d)" % hero.torch_steps, "light", hero.slot, {"option": "extinguish_torch"}, parent)
 	elif light_hand and hero.get("torch_steps", 0) > 0:

@@ -1,0 +1,37 @@
+{
+  "z9_acolyte": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z9_acolyte_checked"
+    ],
+    "lore": "Son encensoir répand la brume verte sous les cierges de Medusa."
+  },
+  "z9_cantor": {
+    "weak": "head",
+    "weak_flags": [
+      "z9_cantor_checked"
+    ],
+    "lore": "Son porte-voix donne au moindre ordre de Medusa le ton d’un cantique."
+  },
+  "z9_censor": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z9_censor_checked"
+    ],
+    "lore": "Ses ciseaux imposent le silence là où un Fidèle voudrait poser une question."
+  },
+  "z9_zealot": {
+    "weak": "head",
+    "weak_flags": [
+      "z9_zealot_checked"
+    ],
+    "lore": "Il porte au visage le sourire que Medusa imprime sur ses écrans."
+  },
+  "z9_preacher": {
+    "weak": "head",
+    "weak_flags": [
+      "z9_preacher_checked"
+    ],
+    "lore": "Sa mitre-écran bénit les Fidèles de la même voix qui leur ordonne de plier le genou."
+  }
+}

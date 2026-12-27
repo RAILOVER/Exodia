@@ -10,6 +10,7 @@ const SaveSlots = preload("res://ui/menus/save_slots.gd")
 const SettingsStore = preload("res://ui/menus/settings_store.gd")
 const SaveLoadOverlay = preload("res://ui/menus/save_load_menu.gd")
 const PauseOverlay = preload("res://ui/menus/pause_menu.gd")
+const InventoryOverlay = preload("res://ui/menus/inventory_menu.gd")
 const GameOverOverlay = preload("res://ui/menus/game_over_menu.gd")
 
 var _failures := 0
@@ -299,6 +300,16 @@ func _out_of_game_menus() -> void:
 	_expect(not defeat.menu.is_entry_enabled(0) and root.gui_get_focus_owner() == defeat.menu,
 		"game over without checkpoint focuses the menu and disables retry")
 	defeat.free()
+	for cause: String in ["z8_sump_death", "z9_confession_death", "z10_sluice_death",
+		"z11_jester_box_death", "z11_candle_death"]:
+		_expect(GameOverOverlay._cause_label(cause) == "Victime d’un piège", "optional-zone trap label: " + cause)
+	var items := InventoryOverlay._normalize({"z9_key_mold": 1, "insignia": 1, "prayer_book": 1,
+		"lockpicks": 1, "notebook": 1, "signet": 1, "snare": 1, "hood": 1, "flute": 1, "unknown": 1})
+	_expect(items.z9_key_mold.name == Gates.ITEM_NAMES.z9_key_mold and items.z9_key_mold.category == "Objet de quête",
+		"the key mold is named and listed with quest items")
+	for id: String in ["insignia", "prayer_book", "lockpicks", "notebook", "signet", "snare", "hood", "flute"]:
+		_expect(items[id].name != "Objet non identifié", "background item is named: " + id)
+	_expect(items.unknown.name == "Objet non identifié", "unknown item keeps the fallback label")
 
 	title._menu.activated.emit(2)
 	var load_overlay := title._overlay as Control

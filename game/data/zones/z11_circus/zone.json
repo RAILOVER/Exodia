@@ -125,6 +125,14 @@
           "fragment": "z11_banner_seen",
           "once": true,
           "text": "« BON ANNIVERSAIRE ». Les lettres sont peintes à la main. Dessous, quelqu’un a ajouté au charbon : « Il n’est pas venu. Je l’ai raccompagnée jusqu’au bord. »"
+        },
+        {
+          "id": "z11_merchant_jester_fence",
+          "name": "Le Receleur du Chapiteau",
+          "x": 2,
+          "y": 3,
+          "glyph": "$",
+          "merchant": "merchant_z11_jester_fence"
         }
       ],
       "exits": [

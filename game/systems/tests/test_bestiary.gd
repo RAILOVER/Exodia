@@ -1,6 +1,7 @@
 extends ZoneTestBase
 
 const Bestiary = preload("res://ui/menus/bestiary_menu.gd")
+const Catalog = preload("res://systems/zone_catalog.gd")
 const PauseMenu = preload("res://ui/menus/pause_menu.gd")
 const Balance = preload("res://systems/balance.gd")
 const Checks = preload("res://systems/checks.gd")
@@ -23,6 +24,12 @@ func run_zone() -> void:
 func _data() -> void:
 	var entries := Bestiary.load_entries()
 	var catalog: Dictionary = session.catalog()
+	for zone: String in ["z8_catacombs", "z9_chapel", "z10_docks", "z11_circus"]:
+		var enemies := Catalog.read_dictionary("res://data/zones/%s/enemies.json" % zone)
+		expect(not enemies.is_empty(), "optional zone has enemies: " + zone)
+		for id: String in enemies:
+			expect(entries.has(id), "optional-zone enemy in bestiary: " + id)
+			expect(ResourceLoader.exists("res://assets/baked/enemies/%s.png" % id), "optional-zone enemy has art: " + id)
 	var placed := {}
 	for room: Dictionary in catalog.rooms.values():
 		for event: Dictionary in room.interactions:

@@ -8,6 +8,7 @@ const MEMORY := "z6_motive_read"
 func run_zone() -> void:
 	if not expect(spawn_solo(), "create party"): return
 	_catalog_and_placement()
+	_circus_shop()
 	_purchase_and_use()
 	_payments_and_checkpoint()
 	_checks_and_combat()
@@ -35,6 +36,15 @@ func _grafter() -> void:
 	session._to_map()
 	session._place("z1_upper_city", [8, 12])
 	expect(interact("z1_merchant_grafter"), "open grafter from exploration")
+
+func _circus_shop() -> void:
+	session._place("z11_midway", [4, 4])
+	expect(not dispatch("interact", {"option": "z11_merchant_jester_fence"}), "distant circus shop is unavailable")
+	session._place("z11_midway")
+	if not interact("z11_merchant_jester_fence"): return
+	expect(state().mode == "shop" and state().context.merchant == "merchant_z11_jester_fence",
+		"the fence opens the circus shop")
+	expect(_shop("close") and state().mode == "map", "closing the circus shop returns to the midway")
 
 func _purchase_and_use() -> void:
 	_grafter()

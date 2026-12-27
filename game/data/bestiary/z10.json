@@ -1,0 +1,37 @@
+{
+  "z10_drowned_porter": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z10_drowned_porter_checked"
+    ],
+    "lore": "Le quai est noyé, mais il porte encore son dernier ballot au son des consignes de Medusa."
+  },
+  "z10_net_mender": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z10_net_mender_checked"
+    ],
+    "lore": "Il raccommode ses filets pour un débarcadère que le couvre-feu garde vide."
+  },
+  "z10_lamp_eel": {
+    "weak": "head",
+    "weak_flags": [
+      "z10_lamp_eel_checked"
+    ],
+    "lore": "Les câbles des fanaux de Medusa éclairent encore son passage sous l’eau."
+  },
+  "z10_mooring_crab": {
+    "weak": "right_arm",
+    "weak_flags": [
+      "z10_mooring_crab_checked"
+    ],
+    "lore": "Une pince de grue du quai lui sert de carapace et de bras."
+  },
+  "z10_curfew_warden": {
+    "weak": "left_arm",
+    "weak_flags": [
+      "z10_curfew_warden_checked"
+    ],
+    "lore": "Sa cloche répète le couvre-feu qui a fermé le bac le soir de l’anniversaire."
+  }
+}
