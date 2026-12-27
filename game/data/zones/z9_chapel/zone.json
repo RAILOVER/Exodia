@@ -1,0 +1,585 @@
+{
+  "id": "z9_chapel",
+  "short_id": "z9",
+  "name": "La Chapelle de Medusa",
+  "proposition": "[PROPOSITION]",
+  "entry_room": "z9_parvis",
+  "rooms": {
+    "z9_parvis": {
+      "name": "Parvis des Fidèles",
+      "size": [
+        17,
+        13
+      ],
+      "spawn": [
+        8,
+        10
+      ],
+      "tiles": [
+        "#################",
+        "########.########",
+        "########.########",
+        "###.#.......#.###",
+        "#.#.#.......###.#",
+        "#...............#",
+        "#...............#",
+        "#...............#",
+        "###...........###",
+        "###...........###",
+        "########.########",
+        "########.########",
+        "#################"
+      ],
+      "events": [
+        {
+          "id": "z9_parvis_acolyte",
+          "x": 8,
+          "y": 5,
+          "name": "Acolyte à l’encensoir",
+          "glyph": "A",
+          "range": 1,
+          "enemy": "z9_acolyte",
+          "terrain": "upper_city"
+        },
+        {
+          "id": "z9_parvis_board",
+          "x": 11,
+          "y": 9,
+          "name": "Lire le tableau des offices",
+          "glyph": "T",
+          "range": 1,
+          "fragment": "z9_office_board",
+          "once": true,
+          "text": "« Office de la Voix : à toute heure. Venez comme vous êtes. Repartez comme on vous le dit. »"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z9_to_city",
+          "x": 8,
+          "y": 11,
+          "name": "Retour aux arcades",
+          "glyph": "v",
+          "range": 1,
+          "to_room": "z1_west_arcade",
+          "to_spawn": [
+            9,
+            12
+          ],
+          "to_zone": "z1_upper_city"
+        },
+        {
+          "id": "z9_parvis_to_nave",
+          "x": 8,
+          "y": 1,
+          "name": "Entrer dans la nef",
+          "glyph": "^",
+          "range": 1,
+          "to_room": "z9_nave",
+          "to_spawn": [
+            9,
+            12
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z9_parvis_lamp",
+          "x": 8,
+          "y": 9,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z9_parvis_candles",
+          "x": 8,
+          "y": 3,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Cierges du porche"
+        }
+      ],
+      "fog_density": 0.5
+    },
+    "z9_nave": {
+      "name": "Nef de la Voix",
+      "size": [
+        19,
+        15
+      ],
+      "spawn": [
+        9,
+        12
+      ],
+      "tiles": [
+        "###################",
+        "#########.#########",
+        "#########.#########",
+        "#...#.##...#.##...#",
+        "#...####...####...#",
+        "#.................#",
+        "#..#####...#####..#",
+        "#.................#",
+        "#...####...####...#",
+        "#...#.........#...#",
+        "#...####...####...#",
+        "#...#.#......##...#",
+        "#.....#......#....#",
+        "#########.#########",
+        "###################"
+      ],
+      "events": [
+        {
+          "id": "z9_camp",
+          "x": 3,
+          "y": 12,
+          "name": "Feu des cierges fondus",
+          "glyph": "F",
+          "range": 1,
+          "action": "camp"
+        },
+        {
+          "id": "z9_nave_cantor",
+          "x": 9,
+          "y": 5,
+          "name": "Chantre au porte-voix",
+          "glyph": "C",
+          "range": 1,
+          "enemy": "z9_cantor",
+          "terrain": "upper_city"
+        },
+        {
+          "id": "z9_hymnal",
+          "x": 15,
+          "y": 12,
+          "name": "Feuilleter le livre des chants",
+          "glyph": "?",
+          "range": 1,
+          "fragment": "z9_hymnal_read",
+          "once": true,
+          "text": "Chaque chant finit par la même ligne, réécrite à la main : « Elle sourit, donc tout va bien. »"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z9_nave_to_parvis",
+          "x": 9,
+          "y": 13,
+          "name": "Vers le parvis",
+          "glyph": "v",
+          "range": 1,
+          "to_room": "z9_parvis",
+          "to_spawn": [
+            8,
+            2
+          ]
+        },
+        {
+          "id": "z9_nave_to_confessional",
+          "x": 1,
+          "y": 7,
+          "name": "Vers les confessionnaux",
+          "glyph": "<",
+          "range": 1,
+          "to_room": "z9_confessional",
+          "to_spawn": [
+            10,
+            5
+          ]
+        },
+        {
+          "id": "z9_nave_to_pulpit",
+          "x": 9,
+          "y": 1,
+          "name": "Vers la chaire",
+          "glyph": "^",
+          "range": 1,
+          "to_room": "z9_pulpit",
+          "to_spawn": [
+            7,
+            10
+          ]
+        },
+        {
+          "id": "z9_nave_to_reliquary",
+          "x": 17,
+          "y": 7,
+          "name": "Vers le reliquaire",
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z9_reliquary",
+          "to_spawn": [
+            2,
+            5
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z9_camp_light",
+          "x": 3,
+          "y": 12,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z9_nave_chandelier",
+          "x": 9,
+          "y": 7,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Lustre de la nef"
+        }
+      ],
+      "fog_density": 0.6
+    },
+    "z9_confessional": {
+      "name": "Confessionnaux",
+      "size": [
+        13,
+        11
+      ],
+      "spawn": [
+        10,
+        5
+      ],
+      "tiles": [
+        "#############",
+        "#############",
+        "#############",
+        "###..###..###",
+        "#....###....#",
+        "#....###....#",
+        "#....###...##",
+        "#....###...##",
+        "###........##",
+        "###........##",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z9_confessional_censor",
+          "x": 8,
+          "y": 8,
+          "name": "Censeur aux ciseaux",
+          "glyph": "S",
+          "range": 1,
+          "enemy": "z9_censor",
+          "terrain": "upper_city"
+        },
+        {
+          "id": "z9_booth_scratch",
+          "x": 5,
+          "y": 5,
+          "name": "Lire les griffures",
+          "glyph": "?",
+          "range": 1,
+          "proposition": "[PROPOSITION]",
+          "text": "Sous la grille, des ongles ont gravé : « La porte se ferme. On ne ressort pas pardonné. On ne ressort pas. »"
+        },
+        {
+          "id": "z9_punitive_booth",
+          "x": 6,
+          "y": 7,
+          "name": "Confessionnal ouvert",
+          "glyph": "O",
+          "range": 1,
+          "dialogue": "z9_punitive_booth_dlg",
+          "proposition": "[PROPOSITION]"
+        },
+        {
+          "id": "z9_votive_wall",
+          "x": 10,
+          "y": 3,
+          "name": "Regarder le mur des ex-voto",
+          "glyph": "?",
+          "range": 1,
+          "fragment": "z9_votive_seen",
+          "once": true,
+          "proposition": "[PROPOSITION]",
+          "text": "Le même visage de femme, cent fois, peint de mémoire. Les plus anciens sourient à peine. Les plus récents ont la bouche trop large et les yeux rouges."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z9_confessional_to_nave",
+          "x": 11,
+          "y": 5,
+          "name": "Vers la nef",
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z9_nave",
+          "to_spawn": [
+            2,
+            7
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z9_confessional_lamp",
+          "x": 9,
+          "y": 7,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z9_confessional_candle",
+          "x": 2,
+          "y": 3,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Cierge des aveux"
+        }
+      ],
+      "fog_density": 0.65
+    },
+    "z9_pulpit": {
+      "name": "La Chaire",
+      "size": [
+        15,
+        13
+      ],
+      "spawn": [
+        7,
+        10
+      ],
+      "tiles": [
+        "###############",
+        "#######.#######",
+        "######...######",
+        "######.#.######",
+        "######.#.######",
+        "#...##...##...#",
+        "#.............#",
+        "#..###...###..#",
+        "#.............#",
+        "#..###...###..#",
+        "##...........##",
+        "#.............#",
+        "###############"
+      ],
+      "events": [
+        {
+          "id": "z9_sermon",
+          "x": 7,
+          "y": 4,
+          "name": "Écouter le sermon",
+          "glyph": "!",
+          "range": 1,
+          "dialogue": "z9_sermon_dlg",
+          "proposition": "[PROPOSITION]"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z9_pulpit_to_nave",
+          "x": 7,
+          "y": 11,
+          "name": "Vers la nef",
+          "glyph": "v",
+          "range": 1,
+          "to_room": "z9_nave",
+          "to_spawn": [
+            9,
+            2
+          ]
+        },
+        {
+          "id": "z9_pulpit_to_sanctuary",
+          "x": 7,
+          "y": 1,
+          "name": "Porte du sanctuaire",
+          "glyph": "H",
+          "range": 1,
+          "to_room": "z9_sanctuary",
+          "to_spawn": [
+            6,
+            8
+          ],
+          "requires_flag": "z9_sermon_dlg_done"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z9_pulpit_screen",
+          "x": 7,
+          "y": 3,
+          "radius": 3,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.55
+    },
+    "z9_reliquary": {
+      "name": "Reliquaire",
+      "size": [
+        13,
+        11
+      ],
+      "spawn": [
+        2,
+        5
+      ],
+      "tiles": [
+        "#############",
+        "#############",
+        "########.####",
+        "#..##....##.#",
+        "#.....##....#",
+        "#.....##....#",
+        "#.##..##.####",
+        "#..#.....##.#",
+        "#..#.....##.#",
+        "#############",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z9_reliquary_zealot",
+          "x": 5,
+          "y": 5,
+          "name": "Zélote au masque riant",
+          "glyph": "Z",
+          "range": 1,
+          "enemy": "z9_zealot",
+          "terrain": "upper_city"
+        },
+        {
+          "id": "z9_reliquary_ledger",
+          "x": 8,
+          "y": 2,
+          "name": "Lire le registre des reliques",
+          "glyph": "T",
+          "range": 1,
+          "fragment": "z9_ledger_read",
+          "once": true,
+          "proposition": "[PROPOSITION]",
+          "text": "« An 0. Une servante du cœur a pressé la Clef dans la cire avant que la salle ne se ferme. À garder loin de la Voix. » La dernière phrase est raturée."
+        },
+        {
+          "id": "z9_relic",
+          "x": 6,
+          "y": 5,
+          "name": "Ouvrir le reliquaire",
+          "glyph": "K",
+          "range": 1,
+          "dialogue": "z9_relic_dlg",
+          "requires_flag": "z9_zealot_done",
+          "proposition": "[PROPOSITION]"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z9_reliquary_to_nave",
+          "x": 1,
+          "y": 5,
+          "name": "Vers la nef",
+          "glyph": "<",
+          "range": 1,
+          "to_room": "z9_nave",
+          "to_spawn": [
+            16,
+            7
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z9_reliquary_lamp",
+          "x": 3,
+          "y": 5,
+          "radius": 3,
+          "lit": true
+        },
+        {
+          "id": "z9_reliquary_candles",
+          "x": 9,
+          "y": 5,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Cierges du reliquaire"
+        }
+      ],
+      "fog_density": 0.7
+    },
+    "z9_sanctuary": {
+      "name": "Sanctuaire de la Voix joyeuse",
+      "size": [
+        13,
+        11
+      ],
+      "spawn": [
+        6,
+        8
+      ],
+      "tiles": [
+        "#############",
+        "#############",
+        "#############",
+        "#############",
+        "#...##.##...#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "######.######",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z9_altar",
+          "x": 6,
+          "y": 3,
+          "name": "S’approcher de l’autel",
+          "glyph": "M",
+          "range": 1,
+          "dialogue": "z9_altar_dlg",
+          "proposition": "[PROPOSITION]"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z9_sanctuary_to_pulpit",
+          "x": 6,
+          "y": 9,
+          "name": "Vers la chaire",
+          "glyph": "v",
+          "range": 1,
+          "to_room": "z9_pulpit",
+          "to_spawn": [
+            7,
+            2
+          ]
+        },
+        {
+          "id": "z9_sanctuary_shortcut",
+          "x": 11,
+          "y": 5,
+          "name": "Escalier des sacristains",
+          "glyph": ">",
+          "range": 1,
+          "to_room": "z9_parvis",
+          "to_spawn": [
+            13,
+            6
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z9_altar_screen",
+          "x": 6,
+          "y": 2,
+          "radius": 3,
+          "lit": true
+        }
+      ],
+      "fog_density": 0.45
+    }
+  }
+}

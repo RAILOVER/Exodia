@@ -1,0 +1,311 @@
+{
+  "z9_acolyte": {
+    "name": "Acolyte à l’encensoir",
+    "actions": 2,
+    "hp": 45,
+    "ac": 12,
+    "dex": 1,
+    "rank": "front",
+    "proposition": "[PROPOSITION]",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z9_censer_swing",
+        "name": "Coup d’encensoir",
+        "zone": "right_arm",
+        "hit": 6,
+        "die": 6,
+        "bonus": 7
+      },
+      {
+        "id": "z9_green_smoke",
+        "name": "Fumée verte",
+        "zone": "torso",
+        "hit": 6,
+        "die": 4,
+        "bonus": 7,
+        "ranged": true
+      }
+    ],
+    "loot": {
+      "coins": 3,
+      "torch": 1
+    }
+  },
+  "z9_cantor": {
+    "name": "Chantre au porte-voix",
+    "actions": 2,
+    "hp": 41,
+    "ac": 13,
+    "dex": 1,
+    "rank": "front",
+    "proposition": "[PROPOSITION]",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 7,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z9_hymn_blast",
+        "name": "Cantique assourdissant",
+        "zone": "head",
+        "hit": 5,
+        "die": 6,
+        "bonus": 5,
+        "ranged": true
+      },
+      {
+        "id": "z9_cable_lash",
+        "name": "Fouet de câbles",
+        "zone": "right_arm",
+        "hit": 5,
+        "die": 6,
+        "bonus": 6
+      }
+    ],
+    "loot": {
+      "scrap": 2
+    }
+  },
+  "z9_censor": {
+    "name": "Censeur aux ciseaux",
+    "actions": 2,
+    "hp": 45,
+    "ac": 13,
+    "dex": 1,
+    "rank": "front",
+    "proposition": "[PROPOSITION]",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 8,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z9_shears",
+        "name": "Ciseaux du silence",
+        "zone": "right_arm",
+        "hit": 5,
+        "die": 6,
+        "bonus": 7,
+        "injury_dc": 10
+      },
+      {
+        "id": "z9_lantern_glare",
+        "name": "Éclat de lanterne",
+        "zone": "left_arm",
+        "hit": 5,
+        "die": 4,
+        "bonus": 6,
+        "ranged": true,
+        "sight": true
+      }
+    ],
+    "loot": {
+      "scrap": 1,
+      "bandage": 1
+    }
+  },
+  "z9_zealot": {
+    "name": "Zélote au masque riant",
+    "actions": 2,
+    "hp": 42,
+    "ac": 14,
+    "dex": 2,
+    "rank": "front",
+    "proposition": "[PROPOSITION]",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 5,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 7,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z9_candle_pike",
+        "name": "Pique à cierges",
+        "zone": "right_arm",
+        "hit": 6,
+        "die": 6,
+        "bonus": 6
+      },
+      {
+        "id": "z9_wax_spray",
+        "name": "Cire brûlante",
+        "zone": "left_arm",
+        "hit": 5,
+        "die": 4,
+        "bonus": 5,
+        "ranged": true
+      }
+    ],
+    "loot": {
+      "coins": 4,
+      "potion": 1
+    }
+  },
+  "z9_preacher": {
+    "name": "Prêcheur à la mitre-écran",
+    "actions": 2,
+    "hp": 77,
+    "ac": 15,
+    "dex": 1,
+    "rank": "front",
+    "proposition": "[PROPOSITION]",
+    "zones": {
+      "head": {
+        "name": "Tête",
+        "hp": 8,
+        "aim": -5
+      },
+      "right_arm": {
+        "name": "Bras droit",
+        "hp": 9,
+        "aim": -3
+      },
+      "left_arm": {
+        "name": "Bras gauche",
+        "hp": 8,
+        "aim": -3
+      },
+      "left_leg": {
+        "name": "Jambe gauche",
+        "hp": 6,
+        "aim": -2
+      },
+      "right_leg": {
+        "name": "Jambe droite",
+        "hp": 6,
+        "aim": -2
+      }
+    },
+    "attacks": [
+      {
+        "id": "z9_crozier",
+        "name": "Crosse de consigne",
+        "zone": "right_arm",
+        "hit": 7,
+        "die": 6,
+        "bonus": 9
+      },
+      {
+        "id": "z9_benediction",
+        "name": "Bénédiction cathodique",
+        "zone": "head",
+        "hit": 6,
+        "die": 8,
+        "bonus": 8,
+        "ranged": true,
+        "sight": true
+      },
+      {
+        "id": "z9_prostration",
+        "name": "« À genoux ! »",
+        "zone": "left_arm",
+        "hit": 7,
+        "die": 10,
+        "bonus": 9,
+        "telegraph": true,
+        "cooldown": 2
+      }
+    ],
+    "loot": {
+      "coins": 8,
+      "potion": 1
+    },
+    "trauma_die": 4,
+    "trauma_dc": 12
+  }
+}

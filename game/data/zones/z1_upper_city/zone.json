@@ -325,6 +325,19 @@
             7,
             10
           ]
+        },
+        {
+          "id": "z1_to_chapel",
+          "x": 9,
+          "y": 13,
+          "name": "Vers la chapelle de Medusa",
+          "glyph": "v",
+          "to_room": "z9_parvis",
+          "to_zone": "z9_chapel",
+          "to_spawn": [
+            8,
+            10
+          ]
         }
       ],
       "lights": [
