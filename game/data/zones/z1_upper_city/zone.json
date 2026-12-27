@@ -227,6 +227,7 @@
         "###################"
       ],
       "events": [
+        {"id": "z1_stalled_citizen_evt", "name": "Le Citoyen figé", "x": 1, "y": 4, "glyph": "!", "range": 1, "enemy": "z1_stalled_citizen", "terrain": "z1_west_arcade"},
         {
           "id": "z1_refugee_event",
           "x": 11,
@@ -364,6 +365,7 @@
         "###################"
       ],
       "events": [
+        {"id": "z1_schedule_crier_evt", "name": "Le Crieur d’horaires", "x": 6, "y": 13, "glyph": "!", "range": 1, "enemy": "z1_schedule_crier", "terrain": "z1_east_promenade"},
         {
           "id": "z1_promenade_enforcer",
           "done_flag": "z1_promenade_enforcer_done",
@@ -556,6 +558,7 @@
         "###############"
       ],
       "events": [
+        {"id": "z1_choir_warden_evt", "name": "Le Maître du chœur", "x": 13, "y": 9, "glyph": "!", "range": 1, "enemy": "z1_choir_warden", "terrain": "z1_toll_annex"},
         {
           "id": "z1_annex_enforcer",
           "done_flag": "z1_annex_enforcer_done",

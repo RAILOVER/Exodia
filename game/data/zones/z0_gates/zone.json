@@ -67,6 +67,8 @@
         "########################"
       ],
       "events": [
+        {"id": "z0_grave_porter_evt", "name": "Le Porteur des expéditions", "x": 22, "y": 38, "glyph": "!", "range": 1, "enemy": "z0_grave_porter", "terrain": "z0_outside"},
+        {"id": "z0_mist_crows_evt", "name": "La Nuée de brume", "x": 22, "y": 15, "glyph": "!", "range": 1, "enemy": "z0_mist_crows", "terrain": "z0_outside", "trigger": "contact"},
         {
           "id": "z0_camp",
           "x": 3,
@@ -301,6 +303,7 @@
         "############"
       ],
       "events": [
+        {"id": "z0_gate_winch_evt", "name": "Le Treuil de herse", "x": 10, "y": 11, "glyph": "!", "range": 1, "enemy": "z0_gate_winch", "terrain": "z0_guardroom"},
         {
           "id": "z0_vat",
           "x": 5,

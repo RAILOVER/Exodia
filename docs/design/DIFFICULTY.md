@@ -35,6 +35,37 @@ Le Chœur creux ne peut plus être tué : il faut utiliser **Parler** pour rempl
 
 Ces chiffres remplacent le critère « mort face à la Sentinelle sous 5 % » de `VERTICAL_SLICE.md` § 6.6.
 
+## Bestiaire (24 monstres) [PROPOSITION]
+
+Même banc d’essai. Les monstres d’un même rang partagent quelques gabarits de statistiques, d’où des taux identiques à graines égales.
+
+| Ennemi | Rang | Cible | Victoires | Rounds moyens | Fuite réussie |
+|---|---|---|---|---|---|
+| z0_grave_porter | normal | 55–70 % | 69 % | 4,0 | 100 % |
+| z0_gate_winch | normal | 55–70 % | 69 % | 4,0 | 100 % |
+| z0_mist_crows | normal | 55–70 % | 69 % | 4,0 | 100 % |
+| z1_schedule_crier | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z1_stalled_citizen | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z1_choir_warden | élite | 30–45 % | 35 % | 8,4 | 100 % |
+| z2_failed_sleeper | normal | 55–70 % | 57 % | 6,6 | 100 % |
+| z2_cable_gardener | normal | 55–70 % | 57 % | 6,6 | 100 % |
+| z2_smiling_mask | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z3_echo_walker | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z3_drain_sleeper | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z3_blind_watcher | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z4_scrap_drone | normal | 55–70 % | 57 % | 6,6 | 100 % |
+| z4_hate_preacher | normal | 55–70 % | 57 % | 6,6 | 100 % |
+| z4_cult_beast | élite | 30–45 % | 35 % | 8,4 | 100 % |
+| z5_house_automaton | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z5_candle_mask | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z5_party_guest | normal | 55–70 % | 66 % | 6,0 | 100 % |
+| z6_failed_prototype | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z6_surgeon_arm | élite | 30–45 % | 43 % | 10,2 | 100 % |
+| z6_vat_hound | normal | 55–70 % | 57 % | 6,6 | 100 % |
+| z7_key_keeper | élite | 30–45 % | 35 % | 8,4 | 100 % |
+| z7_obedience_mask | normal | 55–70 % | 65 % | 6,3 | 100 % |
+| z7_old_sleeper | normal | 55–70 % | 65 % | 6,3 | 100 % |
+
 ## Préparer le Démon
 
 | Préparation | Effet |

@@ -34,6 +34,8 @@
         "#########"
       ],
       "events": [
+        {"id": "z3_echo_walker_evt", "name": "Le Marcheur d’écho", "x": 1, "y": 3, "glyph": "!", "range": 1, "enemy": "z3_echo_walker", "terrain": "z3_room"},
+        {"id": "z3_drain_sleeper_evt", "name": "Le Noyé du drain", "x": 7, "y": 3, "glyph": "!", "range": 1, "enemy": "z3_drain_sleeper", "terrain": "z3_room"},
         {
           "id": "z3_grate_report",
           "name": "Rappel du rapport de Medusa",
@@ -270,6 +272,7 @@
         "########"
       ],
       "events": [
+        {"id": "z3_blind_watcher_evt", "name": "Le Guetteur sans lampe", "x": 1, "y": 4, "glyph": "!", "range": 1, "enemy": "z3_blind_watcher", "terrain": "z3_watchpost"},
         {
           "id": "z3_watch_camp",
           "name": "Feu de camp",

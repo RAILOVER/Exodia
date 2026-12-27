@@ -1,0 +1,37 @@
+{
+  "z0_gate_winch": {
+    "weak": "head",
+    "weak_flags": [
+      "z0_gate_winch_weak"
+    ],
+    "lore": "Medusa l’a réglé pour que personne ne ressorte du royaume."
+  },
+  "z0_grave_porter": {
+    "weak": "left_leg",
+    "weak_flags": [
+      "z0_grave_porter_weak"
+    ],
+    "lore": "Il rapporte encore à la porte les affaires des envoyés que Medusa n’a jamais rendus."
+  },
+  "z0_mantis_bride": {
+    "weak": "head",
+    "weak_flags": [
+      "z0_mantis_bride_checked"
+    ],
+    "lore": "Une beauté greffée qui attire les envoyés hors du chemin."
+  },
+  "z0_mist_crows": {
+    "weak": "head",
+    "weak_flags": [
+      "z0_mist_crows_weak"
+    ],
+    "lore": "La brume de Medusa les a soudés en un seul guetteur."
+  },
+  "z0_sentinel": {
+    "weak": "head",
+    "weak_flags": [
+      "z0_sentinel_checked"
+    ],
+    "lore": "Une garde greffée postée à la porte du royaume."
+  }
+}

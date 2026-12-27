@@ -8,6 +8,7 @@ signal saved_to_slot(slot_index: int)
 const InventoryMenu = preload("res://ui/menus/inventory_menu.gd")
 const CharacterSheetMenu = preload("res://ui/menus/character_sheet_menu.gd")
 const JournalMenu = preload("res://ui/menus/journal_menu.gd")
+const BestiaryMenu = preload("res://ui/menus/bestiary_menu.gd")
 const OptionsMenu = preload("res://ui/menus/options_menu.gd")
 const SaveLoadMenu = preload("res://ui/menus/save_load_menu.gd")
 
@@ -33,7 +34,7 @@ func _frame_width() -> float:
 
 
 func _frame_height() -> float:
-	return 510.0
+	return 550.0
 
 
 func _build() -> void:
@@ -41,7 +42,7 @@ func _build() -> void:
 	menu = MenuList.new()
 	menu.font_size = 19
 	menu.set_entries(["Reprendre", "Inventaire", "Personnages", "Journal", "Options",
-		"Sauvegarder", "Retour au menu", "Quitter"])
+		"Sauvegarder", "Bestiaire", "Retour au menu", "Quitter"])
 	menu.set_entry_enabled(5, allow_local_save and at_camp)
 	menu.activated.connect(_activate)
 	body.add_child(menu)
@@ -80,8 +81,12 @@ func _activate(index: int) -> void:
 				screen.slot_saved.connect(saved_to_slot.emit)
 				_open(screen)
 		6:
-			return_to_title_requested.emit()
+			var screen := BestiaryMenu.new()
+			screen.state = state
+			_open(screen)
 		7:
+			return_to_title_requested.emit()
+		8:
 			quit_requested.emit()
 
 

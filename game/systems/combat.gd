@@ -14,6 +14,7 @@ func _init(session: RefCounted) -> void:
 
 func open(id: String, terrain: String, surprise: bool = false, completion: String = "", unseen_contact: bool = false, story: Dictionary = {}) -> void:
 	var def: Dictionary = _session._data.enemies[id]
+	_session._state.flags[id + "_met"] = true
 	var party: Array = _session._state.party
 	_session._refresh_mist()
 	var darkness: bool = _session._state.mist.dark
@@ -281,6 +282,7 @@ func _talk(actor: int, target: Variant) -> bool:
 			c.story_roll = _session._choice_check(actor, row, extras)
 			success = success and c.story_roll.success
 		if success or not row.get("retry_on_failure", false): c.talked[target] = true
+		if success and row.has("skill"): _session._state.flags[c.id + "_checked"] = true
 		var effects: Dictionary = row.get("effects" if success else "failure", {})
 		c.talk_feedback = effects.get("text", "")
 		_session._effect(actor, effects)
