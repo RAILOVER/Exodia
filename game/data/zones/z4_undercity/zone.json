@@ -59,6 +59,15 @@
           "set_flag": "z4_returned_from_below"
         },
         {
+          "id": "z4_to_z10",
+          "name": "Les Docks noyés",
+          "glyph": ">",
+          "x": 2,
+          "y": 6,
+          "to_zone": "z10_docks",
+          "to_room": "z10_stair"
+        },
+        {
           "id": "z4_to_market",
           "name": "Le marché du métal",
           "glyph": ">",

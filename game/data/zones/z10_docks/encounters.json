@@ -1,0 +1,235 @@
+{
+  "z10_drowned_porter_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Il cogne sans vous voir."
+      },
+      "acts": [
+        {
+          "id": "porter_hail",
+          "label": "Héler comme sur un quai",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il s’arrête, la gaffe levée."
+          }
+        },
+        {
+          "id": "porter_rest",
+          "label": "Lui dire que le dernier ballot est rentré",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Ses épaules retombent."
+          },
+          "skill": "persuasion",
+          "dc": 12,
+          "min_mercy": 1,
+          "retry_on_failure": true
+        },
+        {
+          "id": "porter_order",
+          "label": "Lui donner un ordre de Medusa",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2
+      }
+    }
+  },
+  "z10_net_mender_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "L’aiguille file vers votre bouche."
+      },
+      "acts": [
+        {
+          "id": "mender_still",
+          "label": "Rester immobile près du filet",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Il reprend une maille."
+          }
+        },
+        {
+          "id": "mender_thread",
+          "label": "Tendre le fil qu’il a perdu",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Il recoud le vide et vous oublie."
+          },
+          "skill": "sleight",
+          "dc": 12,
+          "min_mercy": 1,
+          "retry_on_failure": true
+        },
+        {
+          "id": "mender_cut",
+          "label": "Tirer sur son filet",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 2,
+        "items": {
+          "bandage": 1
+        }
+      }
+    }
+  },
+  "z10_lamp_eel_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "Le fanal vous aveugle, puis les dents."
+      },
+      "acts": [
+        {
+          "id": "eel_dim",
+          "label": "Voiler vos lumières",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "Son fanal faiblit."
+          }
+        },
+        {
+          "id": "eel_tap",
+          "label": "Frapper l’eau loin de vous",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "Elle suit le bruit dans le noir."
+          },
+          "skill": "survival",
+          "dc": 12,
+          "min_mercy": 1,
+          "retry_on_failure": true
+        },
+        {
+          "id": "eel_grab",
+          "label": "Saisir le fanal",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 1
+      }
+    }
+  },
+  "z10_mooring_crab_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "La pince se referme sur ce qui bouge."
+      },
+      "acts": [
+        {
+          "id": "crab_rope",
+          "label": "Lui jeter un bout d’amarre",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "La machine serre l’amarre."
+          }
+        },
+        {
+          "id": "crab_dock",
+          "label": "Siffler la fin d’accostage",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "La grue se replie."
+          },
+          "skill": "technology",
+          "dc": 12,
+          "min_mercy": 1,
+          "retry_on_failure": true
+        },
+        {
+          "id": "crab_kick",
+          "label": "Frapper la carapace",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "items": {
+          "scrap": 2
+        }
+      }
+    }
+  },
+  "z10_curfew_warden_talk": {
+    "status": "[PROPOSITION]",
+    "combat": {
+      "mercy_goal": 3,
+      "reprisal": {
+        "die": 6,
+        "bonus": 3,
+        "text": "« Retard constaté. » La barrière s’abat."
+      },
+      "acts": [
+        {
+          "id": "warden_hour",
+          "label": "Demander l’heure du dernier bac",
+          "mercy": 1,
+          "effects": {
+            "stun": true,
+            "text": "« Le dernier bac est parti. » Le pavillon grésille."
+          }
+        },
+        {
+          "id": "warden_ribbon",
+          "label": "Lui montrer le ruban de fête",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "« Exception… non prévue. » Il répète le mot exception."
+          },
+          "min_mercy": 1,
+          "requires_flag": "z10_ribbon_seen"
+        },
+        {
+          "id": "warden_day",
+          "label": "Déclarer la journée terminée",
+          "mercy": 2,
+          "effects": {
+            "stun": true,
+            "text": "« Journée close. Bonne nuit. » Il relève la barrière."
+          },
+          "skill": "insight",
+          "dc": 13,
+          "min_mercy": 1,
+          "retry_on_failure": true,
+          "advantage_flag": "z10_timetable_seen"
+        },
+        {
+          "id": "warden_run",
+          "label": "Courir vers le bac",
+          "wrong": true
+        }
+      ],
+      "spared_effects": {
+        "humanism": 3,
+        "flag": "z10_curfew_lifted"
+      }
+    }
+  }
+}

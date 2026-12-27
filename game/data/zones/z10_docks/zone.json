@@ -1,0 +1,576 @@
+{
+  "id": "z10_docks",
+  "short_id": "z10",
+  "name": "Les Docks noyés",
+  "entry_room": "z10_stair",
+  "rooms": {
+    "z10_stair": {
+      "name": "L’escalier noyé",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        2,
+        3
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#...==....#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#...===...#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z10_tide_mark",
+          "name": "Marque de crue",
+          "glyph": "?",
+          "x": 7,
+          "y": 2,
+          "fragment": "z10_tide_mark_seen",
+          "once": true,
+          "text": "La crue a laissé une ligne noire à hauteur d’épaule. Au-dessus, peint en lettres propres : « Medusa vous souhaite une soirée en ordre. »"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z10_stair_to_z4",
+          "name": "Remonter aux bas-fonds",
+          "glyph": ">",
+          "x": 1,
+          "y": 3,
+          "to_room": "z4_room",
+          "to_spawn": [
+            2,
+            5
+          ],
+          "to_zone": "z4_undercity"
+        },
+        {
+          "id": "z10_stair_to_quay",
+          "name": "Le quai des bacs",
+          "glyph": ">",
+          "x": 9,
+          "y": 3,
+          "to_room": "z10_quay",
+          "to_spawn": [
+            2,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z10_stair_lamp",
+          "x": 3,
+          "y": 2,
+          "radius": 2,
+          "lit": true,
+          "toggleable": true,
+          "name": "Lampe de l’escalier"
+        }
+      ],
+      "fog_density": 0.7
+    },
+    "z10_quay": {
+      "name": "Le quai des bacs",
+      "size": [
+        13,
+        9
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#############",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#...======..#",
+        "#....===....#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z10_camp",
+          "name": "Réchaud du quai",
+          "glyph": "*",
+          "x": 2,
+          "y": 6,
+          "action": "camp"
+        },
+        {
+          "id": "z10_timetable",
+          "name": "Horaires du bac",
+          "glyph": "?",
+          "x": 5,
+          "y": 2,
+          "fragment": "z10_timetable_seen",
+          "once": true,
+          "text": "HORAIRES DU BAC. Le dernier départ est barré au fer rouge : « Couvre-feu. Ordre de Medusa. Aucune exception, même les jours de fête. »"
+        },
+        {
+          "id": "z10_ribbon",
+          "name": "Ruban à l’anneau",
+          "glyph": "?",
+          "x": 8,
+          "y": 5,
+          "fragment": "z10_ribbon_seen",
+          "once": true,
+          "text": "Un ruban de fête délavé, noué à un anneau d’amarrage. Quelqu’un a attendu ici assez longtemps pour jouer avec."
+        },
+        {
+          "id": "z10_signal_lamp",
+          "name": "Fanal du bac",
+          "glyph": "!",
+          "x": 10,
+          "y": 2,
+          "dialogue": "z10_signal_lamp"
+        },
+        {
+          "id": "z10_porter_event",
+          "name": "Débardeur noyé",
+          "glyph": "!",
+          "x": 8,
+          "y": 2,
+          "enemy": "z10_drowned_porter",
+          "terrain": "z10_quay"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z10_quay_to_stair",
+          "name": "L’escalier",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z10_stair",
+          "to_spawn": [
+            8,
+            3
+          ]
+        },
+        {
+          "id": "z10_quay_to_warehouse",
+          "name": "L’entrepôt",
+          "glyph": ">",
+          "x": 3,
+          "y": 1,
+          "to_room": "z10_warehouse",
+          "to_spawn": [
+            5,
+            5
+          ]
+        },
+        {
+          "id": "z10_quay_to_pontoon",
+          "name": "Le ponton du couvre-feu",
+          "glyph": ">",
+          "x": 11,
+          "y": 4,
+          "to_room": "z10_pontoon",
+          "to_spawn": [
+            2,
+            4
+          ],
+          "requires_any_flag": [
+            "z10_lamp_lit",
+            "z10_waded"
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z10_quay_brazier",
+          "x": 3,
+          "y": 6,
+          "radius": 3,
+          "lit": false,
+          "toggleable": true,
+          "name": "Brasero du quai"
+        },
+        {
+          "id": "z10_quay_window",
+          "x": 5,
+          "y": 1,
+          "radius": 1,
+          "lit": true,
+          "toggleable": false
+        }
+      ],
+      "fog_density": 0.8
+    },
+    "z10_warehouse": {
+      "name": "L’entrepôt des ballots",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        5,
+        5
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#.........#",
+        "#.==...==.#",
+        "#.=.......#",
+        "#.........#",
+        "#......==.#",
+        "#.........#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z10_bales",
+          "name": "Ballots éventrés",
+          "glyph": "?",
+          "x": 9,
+          "y": 1,
+          "dialogue": "z10_bales"
+        },
+        {
+          "id": "z10_net_event",
+          "name": "Ravaudeur de filets",
+          "glyph": "!",
+          "x": 4,
+          "y": 2,
+          "enemy": "z10_net_mender",
+          "terrain": "z10_warehouse"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z10_warehouse_to_quay",
+          "name": "Le quai",
+          "glyph": ">",
+          "x": 5,
+          "y": 6,
+          "to_room": "z10_quay",
+          "to_spawn": [
+            3,
+            2
+          ]
+        },
+        {
+          "id": "z10_warehouse_to_sluice",
+          "name": "L’écluse",
+          "glyph": ">",
+          "x": 9,
+          "y": 4,
+          "to_room": "z10_sluice",
+          "to_spawn": [
+            2,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z10_warehouse_lantern",
+          "x": 6,
+          "y": 4,
+          "radius": 2,
+          "lit": false,
+          "toggleable": true,
+          "name": "Lanterne de magasinier"
+        }
+      ],
+      "fog_density": 0.85
+    },
+    "z10_sluice": {
+      "name": "L’écluse",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#...===...#",
+        "#...===...#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#...===...#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z10_sluice_warning",
+          "name": "Avis rouillé",
+          "glyph": "?",
+          "x": 2,
+          "y": 2,
+          "fragment": "z10_sluice_warning_seen",
+          "once": true,
+          "text": "« Vanne sous tension de marée. La grille retombe seule. Trois éclusiers y sont restés. Ne descendez JAMAIS sous la grille. »"
+        },
+        {
+          "id": "z10_punitive_sluice",
+          "name": "Coffret sous la grille",
+          "glyph": "X",
+          "x": 8,
+          "y": 2,
+          "dialogue": "z10_punitive_sluice",
+          "proposition": "[PROPOSITION]"
+        },
+        {
+          "id": "z10_eel_event",
+          "name": "Anguille-fanal",
+          "glyph": "!",
+          "x": 7,
+          "y": 4,
+          "enemy": "z10_lamp_eel",
+          "terrain": "z10_sluice"
+        },
+        {
+          "id": "z10_crab_event",
+          "name": "Crabe d’amarrage",
+          "glyph": "!",
+          "x": 8,
+          "y": 6,
+          "enemy": "z10_mooring_crab",
+          "terrain": "z10_sluice"
+        }
+      ],
+      "exits": [
+        {
+          "id": "z10_sluice_to_warehouse",
+          "name": "L’entrepôt",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z10_warehouse",
+          "to_spawn": [
+            8,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z10_sluice_glow",
+          "x": 5,
+          "y": 3,
+          "radius": 1,
+          "lit": true,
+          "toggleable": false
+        }
+      ],
+      "fog_density": 0.8
+    },
+    "z10_pontoon": {
+      "name": "Le ponton du couvre-feu",
+      "size": [
+        13,
+        9
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "#############",
+        "#..=====....#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#...........#",
+        "#..=======..#",
+        "#############"
+      ],
+      "events": [
+        {
+          "id": "z10_warden_event",
+          "name": "Le Vigile du couvre-feu",
+          "glyph": "!",
+          "x": 8,
+          "y": 4,
+          "enemy": "z10_curfew_warden",
+          "terrain": "z10_pontoon",
+          "trigger": "contact",
+          "reset_pass_on_leave": true,
+          "range": 2
+        }
+      ],
+      "exits": [
+        {
+          "id": "z10_pontoon_to_quay",
+          "name": "Le quai",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z10_quay",
+          "to_spawn": [
+            10,
+            4
+          ]
+        },
+        {
+          "id": "z10_pontoon_to_cabin",
+          "name": "La cabine de la Passeuse",
+          "glyph": ">",
+          "x": 11,
+          "y": 4,
+          "to_room": "z10_cabin",
+          "to_spawn": [
+            2,
+            4
+          ],
+          "requires_flag": "z10_curfew_warden_done"
+        }
+      ],
+      "lights": [
+        {
+          "id": "z10_pontoon_screen",
+          "x": 9,
+          "y": 2,
+          "radius": 3,
+          "lit": true,
+          "toggleable": false
+        }
+      ],
+      "fog_density": 0.6
+    },
+    "z10_cabin": {
+      "name": "La cabine de la Passeuse",
+      "size": [
+        11,
+        8
+      ],
+      "spawn": [
+        2,
+        4
+      ],
+      "formation": [
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "tiles": [
+        "###########",
+        "#......===#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#.........#",
+        "#..==.....#",
+        "###########"
+      ],
+      "events": [
+        {
+          "id": "z10_ferrywoman",
+          "name": "La Passeuse",
+          "glyph": "V",
+          "x": 7,
+          "y": 3,
+          "dialogue": "z10_ferrywoman"
+        },
+        {
+          "id": "z10_register",
+          "name": "Registre du bac",
+          "glyph": "?",
+          "x": 3,
+          "y": 2,
+          "requires_flag": "z10_fourth_version",
+          "fragment": "z10_register_seen",
+          "once": true,
+          "text": "Dernière ligne du registre, d’une main appliquée : « Une passagère. Refusée. Horaire. » La ligne d’après est restée blanche cinquante ans."
+        }
+      ],
+      "exits": [
+        {
+          "id": "z10_cabin_to_pontoon",
+          "name": "Le ponton",
+          "glyph": ">",
+          "x": 1,
+          "y": 4,
+          "to_room": "z10_pontoon",
+          "to_spawn": [
+            10,
+            4
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "id": "z10_cabin_lamp",
+          "x": 6,
+          "y": 3,
+          "radius": 3,
+          "lit": true,
+          "toggleable": true,
+          "name": "Lampe de la cabine"
+        }
+      ],
+      "fog_density": 0.45
+    }
+  }
+}

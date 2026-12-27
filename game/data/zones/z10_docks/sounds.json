@@ -1,0 +1,61 @@
+{
+  "cues": {
+    "z10_water": {
+      "bus": "Ambience",
+      "files": [
+        "res://audio/ambience/water_pump.ogg"
+      ],
+      "volume_db": -10
+    },
+    "z10_drip": {
+      "bus": "Ambience",
+      "files": [
+        "res://audio/ambience/cave_water_drip.ogg"
+      ],
+      "volume_db": -6
+    },
+    "z10_bell": {
+      "bus": "SFX",
+      "files": [
+        "res://audio/sfx/defeat/church_bell.ogg"
+      ],
+      "volume_db": -12
+    }
+  },
+  "music": {
+    "map:z10_stair": null,
+    "map:z10_quay": null,
+    "map:z10_warehouse": null,
+    "map:z10_sluice": null,
+    "map:z10_pontoon": null,
+    "map:z10_cabin": null
+  },
+  "ambience": {
+    "map:z10_stair": "z10_water",
+    "map:z10_quay": "z10_water",
+    "map:z10_warehouse": "z10_drip",
+    "map:z10_sluice": "z10_water",
+    "map:z10_pontoon": "z10_water",
+    "map:z10_cabin": "z10_drip"
+  },
+  "footsteps": {
+    "z10_stair": "surface_water",
+    "z10_quay": "surface_water",
+    "z10_warehouse": "step_stone",
+    "z10_sluice": "surface_water",
+    "z10_pontoon": "surface_water",
+    "z10_cabin": "step_stone"
+  },
+  "events": {
+    "combat_started": {
+      "cases": {
+        "z10_curfew_warden": {
+          "cues": [
+            "combat_start",
+            "z10_bell"
+          ]
+        }
+      }
+    }
+  }
+}
